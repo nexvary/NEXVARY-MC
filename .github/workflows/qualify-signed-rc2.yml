@@ -1,35 +1,11 @@
 name: MC signed RC2 acceptance
 on:
-  push:
-    branches: [qualification/mc-150-signed]
+  workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
-  fetch:
-    if: github.repository == 'nexvary/NEXVARY-MC' && github.event.before == 'bbbc0f0219245963390daee7209b03ef8520591c' && github.run_attempt == 1
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
-    permissions:
-      contents: write
-    steps:
-      - name: Verify frozen candidate from draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir candidate
-          gh api -H 'Accept: application/octet-stream' repos/nexvary/NEXVARY-MC/releases/assets/917056962 > candidate/NEXVARY-MC-1.5.0.apk
-          echo '8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984  candidate/NEXVARY-MC-1.5.0.apk' | sha256sum -c -
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
-        with:
-          name: signed-candidate-1.5.0
-          path: candidate/NEXVARY-MC-1.5.0.apk
-          retention-days: 1
-          if-no-files-found: error
   verify:
-    needs: fetch
-    permissions:
-      contents: read
-      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -45,6 +21,8 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: signed-candidate-1.5.0
+          run-id: 50860548482
+          github-token: ${{ github.token }}
           path: candidate
       - run: echo '8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984  candidate/NEXVARY-MC-1.5.0.apk' | sha256sum -c -
       - name: Install build tools and fetch official baseline
