@@ -57,10 +57,28 @@ for profile in compact wide; do
     adb shell settings put system user_rotation 0
     # Change the natural dimensions so a portrait-only home screen cannot
     # delay rotation until after the first Activity has been created.
-    if [[ "$profile" == wide ]]; then adb shell wm size 1280x800; fi
+    if [[ "$profile" == wide ]]; then
+        # Android 10 clamps each forced dimension to twice the physical
+        # value. The default CI image is only 320 pixels wide.
+        if [[ "$api" == 29 ]]; then
+            dpi=120
+            adb shell wm size 640x400
+        else
+            adb shell wm size 1280x800
+        fi
+    fi
     adb shell settings put system font_scale "$scale"
     adb shell wm density "$dpi"
     sleep 3
+    if [[ "$profile" == wide ]]; then
+        adb shell am start -W -n "$app/.MainActivity"
+        for i in {1..20}; do
+            if read_device am get-config | grep -E '^config: .*-land-'; then break; fi
+            sleep 1
+        done
+        read_device wm size
+        read_device wm density
+    fi
     adb shell am instrument -w -e appearance "$profile" -e class com.nexvary.mc.AppearanceTest \
         com.nexvary.mc.test/androidx.test.runner.AndroidJUnitRunner | tee "evidence/ui-$profile.txt"
     grep -Eq '^OK \(1 test[s]?\)' "evidence/ui-$profile.txt"
