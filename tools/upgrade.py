@@ -40,6 +40,9 @@ def verify(apk, code, version):
     signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\w+)$", details, re.M)
     require(signers == [CERT], "Unexpected signing certificate")
     if code == 8:
+        # API 29+ selects v3. Also verify the v2 compatibility range explicitly.
+        details = cmd("apksigner", "verify", "--min-sdk-version", "24", "--verbose", "--print-certs", apk).decode()
+        require(re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: (\w+)$", details, re.M) == [CERT], "Unexpected compatibility signer")
         for scheme in (2,3):
             require(re.search(rf"^Verified using v{scheme} .*: true$",details,re.M), "Signing scheme missing")
     flags = cmd("aapt2", "dump", "badging", apk).decode()
@@ -64,6 +67,8 @@ def install(apk, replace=False):
 
 def find_text(label, tap=False):
     end = time.monotonic() + 65
+    last = None
+    down = True
     while time.monotonic() < end:
         raw = cmd("adb", "exec-out", "uiautomator", "dump", "/dev/tty")
         if b"</hierarchy>" not in raw:
@@ -74,6 +79,8 @@ def find_text(label, tap=False):
             if node.get("package") != PACKAGE or node.get("text") != label:
                 continue
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+            if x2 <= x1 or y2-y1 < 24 or node.get("enabled") == "false":
+                continue
             if tap:
                 shell("input", "tap", (x1+x2)//2, (y1+y2)//2)
             return
@@ -81,8 +88,15 @@ def find_text(label, tap=False):
                           and n.get("scrollable") == "true"), None)
         if container is not None:
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", container.get("bounds")))
-            shell("input", "swipe", (x1+x2)//2, y2-(y2-y1)//5,
-                  (x1+x2)//2, y1+(y2-y1)//5, 400)
+            # Avoid flinging past a control or tapping a clipped system-bar edge.
+            visible = [(n.get("text"), n.get("bounds")) for n in container.iter("node")]
+            if visible == last:
+                down = not down
+            last = visible
+            a, b = y1 + (y2-y1)*7//10, y1 + (y2-y1)*3//10
+            if not down:
+                a, b = b, a
+            shell("input", "swipe", (x1+x2)//2, a, (x1+x2)//2, b, 650)
         time.sleep(1)
     raise RuntimeError("Required interface text unavailable: " + label)
 
@@ -186,9 +200,19 @@ def run():
     start()
     find_text(label)
     (evidence/"home.png").write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
+    failures = []
     for asset, mime in [("6.jpg", "image/jpeg"), ("other.png", "image/png"),
                         ("other.webp", "image/webp"), ("heif.b64", "image/heic"), ("metadata.pdf", "application/pdf")]:
-        process(asset, mime, "ar" if upgrade else "en")
+        print("Checking", asset, flush=True)
+        try:
+            process(asset, mime, "ar" if upgrade else "en")
+        except RuntimeError as error:
+            if not str(error).startswith("Required interface text unavailable:"):
+                raise
+            print(asset, str(error), flush=True)
+            failures.append(asset)
+            (evidence/(asset+".failure.png")).write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
+            continue
         (evidence/(asset+".png")).write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
     if upgrade:
         cmd("adb", "reboot")
@@ -212,6 +236,7 @@ def run():
     events = cmd("adb","logcat","-d","-b","events","-s","am_anr","am_crash")
     require(PACKAGE.encode() not in events, "App crash or ANR in emulator log")
     require(sha256(args.candidate.read_bytes()).hexdigest()==result["candidate"],"Candidate changed")
+    require(not failures, "UI verification failed for " + ", ".join(failures))
     result["status"] = "PASS"
     (evidence/"result.json").write_text(json.dumps(result, indent=2)+"\n")
     print(json.dumps(result))
