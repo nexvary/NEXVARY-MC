@@ -7,110 +7,112 @@ on:
     branches: [ main, 'fix/verified-images-1.4' ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   release-gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
       - name: Static release gates
         run: |
           python tools/navigation_integrity_gate.py
           python tools/release_gate.py
-      - uses: actions/setup-java@v5
+          python tools/integrity.py
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Install independent PDF checks
+        run: |
+          if ! command -v pdfsig >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y poppler-utils
+          fi
       - name: Install Gradle
-        uses: gradle/actions/setup-gradle@v5
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
           gradle-version: '8.7'
       - name: Build and lint
         run: |
           python tools/batch.py
+          python tools/stress.py
           ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
+          python tools/pdf_verify.py
           python tools/release_gate.py app/build/outputs/apk/{debug,release}/output-metadata.json
+      - name: Verify release archive, permissions, licenses and icons
+        run: |
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          bash tools/check_package.sh app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Preserve unsigned review build independently of debug artifacts
         run: |
           cd app/build/outputs/apk/release
           sha256sum app-release-unsigned.apk > SHA256SUMS
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: unsigned-candidate-1.4.0
+          name: unsigned-candidate-1.5.0
           path: |
             app/build/outputs/apk/release/app-release-unsigned.apk
             app/build/outputs/apk/release/output-metadata.json
             app/build/outputs/apk/release/SHA256SUMS
       - name: Upload APK and lint report
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: NEXVARY-MC-debug-gate
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/androidTest/debug/*.apk
             app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.txt
+            app/build/reports/pdf/independent.json
+            app/build/test-results/testDebugUnitTest/*.xml
   devices:
     needs: release-gate
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 35]
+        api: [29, 30, 31, 32, 33, 34, 35, 36]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: NEXVARY-MC-debug-gate
           path: app/build
+      - name: Check fixture build tools
+        run: |
+          if ! test -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! test -x "$ANDROID_HOME/build-tools/35.0.0/d8"; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+          fi
       - name: Enable hardware acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
           script: bash tools/device.sh
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         if: always()
         with:
           name: api-${{ matrix.api }}
           path: |
             evidence/
             app/build/reports/androidTests/
-  draft:
-    # Only the explicitly requested review commit can prepare a private draft.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/verified-images-1.4' && github.event.head_commit.message == 'Prepare 1.4.0 review draft with Android evidence'
-    needs: devices
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-          sparse-checkout: |
-            RELEASE.md
-          sparse-checkout-cone-mode: false
-      - name: Create notes-only draft without publishing or signing
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          if gh release view v1.4.0 >/dev/null 2>&1; then
-            echo "Existing release left unchanged"
-            exit 0
-          fi
-          base="https://github.com/$GITHUB_REPOSITORY"
-          sed -e "s|src=\"brand/|src=\"$base/raw/$GITHUB_SHA/brand/|" -e "s|(screenshots/)|($base/tree/$GITHUB_SHA/screenshots/)|" RELEASE.md > notes.md
-          gh release create v1.4.0 --draft --target "$GITHUB_SHA" --title 'NEXVARY MC 1.4.0' --notes-file notes.md

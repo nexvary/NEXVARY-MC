@@ -15,7 +15,7 @@ final class Jpeg {
     }
 
     // Parse every scan, including stuffed FF bytes and restart markers.
-    // Only used to rewrite freshly encoded pixels, never to copy source entropy.
+    // Preserve source entropy only when both oriented decodes match exactly.
     static Set<String> scan(InputStream in, OutputStream out) throws IOException {
         Set<String> fields=new LinkedHashSet<>();
         if(next(in)!=255 || next(in)!=216) throw new IOException();

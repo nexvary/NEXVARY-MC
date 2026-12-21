@@ -1,0 +1,59 @@
+{
+  "scope": "Host JVM writer only. Android rendering requires separate instrumentation.",
+  "source_sha256": "d97ef064b26481a75aa3dd35d983e10ae60759931ca3465c04878c39e2b059a7",
+  "tools": {
+    "PyMuPDF": "1.26.6",
+    "pypdf": "6.21.4",
+    "reportlab": "4.4.9"
+  },
+  "documents": [
+    {
+      "file": "metadata.pdf",
+      "input_sha256": "a5187ce0af352f351b38cdd1c0d8535c973f4d157b04a5ccb2f19993229fbf9f",
+      "output_sha256": "58db5cd69cf311468bf9b1dfa3fe81192d623937203022ee52857ae54bd78d30",
+      "pages": 2,
+      "preview": "pages=2 fields=[XMP, PDF Info, Author, Title, Subject, Keywords, Producer, Creator, CreationDate, ModDate, PDF ID]",
+      "pdftotext_sha256": "c5d864cdcac6e1851bb94bcbc43a480760159b9549bd3f6afaa1608e71a86ebc",
+      "equal_pixels": true,
+      "equal_dimensions": true,
+      "equal_text": true,
+      "metadata_cleared": true
+    },
+    {
+      "file": "r.pdf",
+      "input_sha256": "e09363b61671f852175db1e0e13cf30e2a4dd95471a7dabd4cfc2ff080dcdf7a",
+      "output_sha256": "a948b9c1d162383c966767c849a4ddbc1f2e4c4da85ab3244d82451300988bc1",
+      "pages": 1,
+      "preview": "pages=1 fields=[PDF ID, PDF Info, Author, CreationDate, Creator, Keywords, ModDate, Producer, Subject, Title, Trapped]",
+      "pdftotext_sha256": "02d2358e42ac86014554dec71b4ba1185780bb03f867e481ca6c09db98aed855",
+      "equal_pixels": true,
+      "equal_dimensions": true,
+      "equal_text": true,
+      "metadata_cleared": true
+    },
+    {
+      "file": "m.pdf",
+      "input_sha256": "1a34eb806413d0c370cca381ffdcd584b9aaff17ab5b0dfc23529ba8281dab63",
+      "output_sha256": "d64f528ae2ce05d1d82f19e521c079eab3056cd21c1982fd5102fe190ec53feb",
+      "pages": 1,
+      "preview": "pages=1 fields=[XMP, PDF Info, Title, PDF ID]",
+      "pdftotext_sha256": "84c577e1022de4f4389bb137b568c5316f9db66a4bd5a58247d8189c89a45572",
+      "equal_pixels": true,
+      "equal_dimensions": true,
+      "equal_text": true,
+      "metadata_cleared": true
+    },
+    {
+      "file": "32.pdf",
+      "input_sha256": "8f9771c294ceda6f14f249cd3b2b3d0497761b324245833850643ee1a50ab176",
+      "output_sha256": "9d2cc21cbc861f57686cc1cb6bf2ea661cf8d94f4813e2589b39a00948fa7cfa",
+      "pages": 32,
+      "preview": "pages=32 fields=[PDF ID]",
+      "pdftotext_sha256": "bfea7a577524e561b77e18d52ae31858046f0816634d992da97abc89b12bf497",
+      "equal_pixels": true,
+      "equal_dimensions": true,
+      "equal_text": true,
+      "metadata_cleared": true
+    }
+  ]
+}

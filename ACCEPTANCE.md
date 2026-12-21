@@ -1,3 +1,9 @@
+# 1.5.0 (8) development candidate
+
+[RC2 · A01–A45](docs/v1.5.0/ACCEPTANCE-RC2.ar.md) · [Historical Arabic A01–A45 acceptance matrix and benchmark evidence](docs/v1.5.0/ACCEPTANCE.ar.md) · [Current checks](https://github.com/nexvary/NEXVARY-MC/pull/1/checks)
+
+Release on hold. Production signing, upgrade, signed clean install and public download checks are outstanding. Keep 1.4.0 as the supported public build.
+
 # 1.4.0 (7) release checks
 
 [Version 1.4.0](https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.4.0) is the first public release. The [final build and tests](https://github.com/nexvary/NEXVARY-MC/actions/runs/50742386642) passed eight tests on each of Android 10 and 15. The [publication workflow](https://github.com/nexvary/NEXVARY-MC/actions/runs/50744367667) verified the signed APK after downloading it from GitHub. [Download the test reports and signed-build screenshots](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0-evidence.zip).
