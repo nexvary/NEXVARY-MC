@@ -1,4 +1,4 @@
-NEXVARY MC removes hidden metadata from supported images before you share them.
+NEXVARY MC removes hidden metadata from JPEG copies before you share them.
 
 Features:
 • Fully on-device processing
@@ -9,4 +9,6 @@ Features:
 • RTL support for Arabic, Urdu and Persian
 • Official NEXVARY About and contact page
 
-The F-Droid build contains no advertising SDK, analytics SDK, Firebase or Google Play Services.
+This app contains no advertising SDK, analytics SDK, Firebase or Google Play Services.
+JPEG re-encoding may change quality. Visible faces and names remain.
+https://nexvary.com/ · https://nexvary.net/

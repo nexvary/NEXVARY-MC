@@ -36,7 +36,7 @@ public class DeviceTest {
         return uri;
     }
     @Test public void orientationsAndFormats() throws Exception {
-        String[] corners={"BRGR","RB RG","GRBR","RGRB","BRGR","RBRG","GRBR","RGRB"};
+        String[] corners={"BRGR","RBRG","GRBR","RGRB","BRGR","RBRG","GRBR","RGRB"};
         for(int i=1;i<=8;i++){
             Uri uri=input(i+".jpg");
             MetadataCleaner.Report r=MetadataCleaner.preview(ctx,uri);
@@ -52,7 +52,7 @@ public class DeviceTest {
                 int pixel=b.getPixel(xy[0],xy[1]);
                 actual+=Color.blue(pixel)>200?"B":Color.red(pixel)>200?"R":Color.green(pixel)>100?"G":"?";
             }
-            assertEquals("orientation "+i,corners[i-1].replace(" ",""),actual);
+            assertEquals("orientation "+i,corners[i-1],actual);
             b.recycle();
             assertTrue(f.delete());
         }
@@ -61,6 +61,41 @@ public class DeviceTest {
             try{MetadataCleaner.preview(ctx,u);fail();}catch(MetadataCleaner.Unsupported expected){}
         }
     }
+    @Test public void batchAndChangedSource() throws Exception {
+        // Reuse the identical URI/name. No filename or clock participates in reservation.
+        Uri u=input("1.jpg");
+        MetadataCleaner.Report stale=MetadataCleaner.preview(ctx,u);
+        Map<File,Integer> expected=new HashMap<>();
+        Bitmap bitmap=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888);
+        for(int i=0;i<100;i++){
+            int color=Color.rgb(25*(i%10),25*(i/10),100);
+            bitmap.eraseColor(color);
+            try(OutputStream out=cr.openOutputStream(u,"wt")){
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG,99,out));
+            }
+            MetadataCleaner.Report r=MetadataCleaner.preview(ctx,u);
+            File file=MetadataCleaner.clean(ctx,u,r);
+            assertArrayEquals(r.hash,MetadataCleaner.preview(ctx,u).hash);
+            expected.put(file,color);
+        }
+        bitmap.recycle();
+        assertEquals(100,expected.size());
+        for(Map.Entry<File,Integer> pair:expected.entrySet()){
+            Bitmap result=BitmapFactory.decodeFile(pair.getKey().getPath());
+            int actual=result.getPixel(8,8),color=pair.getValue();
+            assertTrue(Math.abs(Color.red(actual)-Color.red(color))<8);
+            assertTrue(Math.abs(Color.green(actual)-Color.green(color))<8);
+            assertTrue(Math.abs(Color.blue(actual)-Color.blue(color))<8);
+            result.recycle();
+            assertTrue(pair.getKey().delete());
+        }
+        try{MetadataCleaner.clean(ctx,u,stale);fail();}catch(IOException expectedFailure){}
+        try(OutputStream out=cr.openOutputStream(u,"wt")){
+            out.write(new byte[]{-1,-40,-1,-31,0,20,1});
+        }
+        try{MetadataCleaner.preview(ctx,u);fail();}catch(IOException expectedFailure){}
+    }
+
     void waitForWork(MainActivity a) throws Exception {
         long end=SystemClock.elapsedRealtime()+120000;
         while(SystemClock.elapsedRealtime()<end){

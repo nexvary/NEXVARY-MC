@@ -1,0 +1,1 @@
+Keep Nexvary.com and Nexvary.net together as separate links in About, both READMEs and release notes. Preserve the approved brand original and run both Python gates and Android tests before release. Never commit signing material.

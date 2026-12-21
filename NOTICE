@@ -1,1 +1,8 @@
 Copyright 2026 NEXVARY. The NEXVARY name and approved artwork belong to their owner. Apache-2.0 grants no trademark rights.
+
+AndroidX Core and transitive AndroidX components, Kotlin and kotlinx.coroutines
+are distributed under Apache-2.0. See LICENSE.
+metadata-extractor 2.19.0 by Drew Noakes and contributors (Apache-2.0)
+https://github.com/drewnoakes/metadata-extractor
+Adobe XMP Core 6.1.11 (BSD-3-Clause) see LICENSE-XMP.txt.
+JUnit and AndroidX Test are for testing only.
