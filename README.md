@@ -6,6 +6,10 @@
 
 Create a fresh JPEG before sharing a photo. Pick files or share them to NEXVARY MC, review detected fields, then create copies. Each verified result can be saved in Pictures or shared with temporary read access. Original files are never edited. Delete temporary copies after sharing. Leaving the results page loses access to unsaved results. Android may evict cached files.
 
+[Android 10 screenshots](screenshots/)
+
+<img src="screenshots/en-home.png" width="22%" alt="home"> <img src="screenshots/en-review.png" width="22%" alt="review"> <img src="screenshots/en-results.png" width="22%" alt="results"> <img src="screenshots/en-about.png" width="22%" alt="about">
+
 ### What changes
 
 * Baseline and progressive JPEG only. Up to 100 files, 24 MiB each, at most 16 megapixels and fewer on low-memory devices. PNG, WebP, HEIC, animation, multiple pictures, unsupported JPEG modes and trailing attachments are rejected. A renamed file is checked by content.

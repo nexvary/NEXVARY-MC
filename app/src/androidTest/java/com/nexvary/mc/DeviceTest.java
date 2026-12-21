@@ -106,6 +106,53 @@ public class DeviceTest {
         }
         fail("Timed out");
     }
+    @Test public void cancelRevokeAndShare() throws Exception {
+        Uri jpeg=input("1.jpg");
+        MainActivity a=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        try{
+            inst.runOnMainSync(()->{
+                a.showReview(Collections.nCopies(10,jpeg));
+                a.onBackPressed();
+            });
+            waitForWork(a);
+            assertEquals(R.string.cancel,a.state.items.get(9).error);
+            inst.runOnMainSync(()->a.showReview(Collections.singletonList(jpeg)));
+            waitForWork(a);
+            cr.delete(jpeg,null,null);
+            temp.remove(jpeg);
+            inst.runOnMainSync(()->a.process(true));
+            waitForWork(a);
+            assertEquals(R.string.failed,a.state.items.get(0).error);
+            assertNull(a.state.items.get(0).report.copy);
+            Uri good=input("2.jpg");
+            inst.runOnMainSync(()->a.showReview(Collections.singletonList(good)));
+            waitForWork(a);
+            inst.runOnMainSync(()->a.process(true));
+            waitForWork(a);
+            File copy=a.state.items.get(0).report.copy;
+            assertNotNull(copy);
+            List<Intent> intents=new ArrayList<>();
+            Instrumentation.ActivityMonitor monitor=new Instrumentation.ActivityMonitor(){
+                @Override public Instrumentation.ActivityResult onStartActivity(Intent i){
+                    intents.add(i);
+                    return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED,null);
+                }
+            };
+            inst.addMonitor(monitor);
+            try{inst.runOnMainSync(()->a.share(copy));}finally{inst.removeMonitor(monitor);}
+            Intent outgoing=intents.get(0).getParcelableExtra(Intent.EXTRA_INTENT);
+            assertEquals(Intent.ACTION_SEND,outgoing.getAction());
+            assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION,outgoing.getFlags() &
+                (Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+            Uri shared=outgoing.getParcelableExtra(Intent.EXTRA_STREAM);
+            assertEquals("com.nexvary.mc.copies",shared.getAuthority());
+            try(InputStream in=cr.openInputStream(shared)){assertTrue(Jpeg.scan(in,null).isEmpty());}
+            inst.runOnMainSync(a::clear);
+            waitForWork(a);
+            assertFalse(copy.exists());
+        }finally{inst.runOnMainSync(a::finish);}
+    }
+
     void shot(String label) throws Exception {
         inst.waitForIdleSync();
         Thread.sleep(1400);

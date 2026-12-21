@@ -35,6 +35,17 @@ jobs:
           python tools/batch.py
           ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
           python tools/release_gate.py app/build/outputs/apk/{debug,release}/output-metadata.json
+      - name: Preserve unsigned review build independently of debug artifacts
+        run: |
+          cd app/build/outputs/apk/release
+          sha256sum app-release-unsigned.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: unsigned-candidate-1.4.0
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            app/build/outputs/apk/release/output-metadata.json
+            app/build/outputs/apk/release/SHA256SUMS
       - name: Upload APK and lint report
         uses: actions/upload-artifact@v6
         with:
@@ -77,3 +88,29 @@ jobs:
           path: |
             evidence/
             app/build/reports/androidTests/
+  draft:
+    # Only the explicitly requested review commit can prepare a private draft.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/fix/verified-images-1.4' && github.event.head_commit.message == 'Prepare 1.4.0 review draft with Android evidence'
+    needs: devices
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            RELEASE.md
+          sparse-checkout-cone-mode: false
+      - name: Create notes-only draft without publishing or signing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if gh release view v1.4.0 >/dev/null 2>&1; then
+            echo "Existing release left unchanged"
+            exit 0
+          fi
+          base="https://github.com/$GITHUB_REPOSITORY"
+          sed -e "s|src=\"brand/|src=\"$base/raw/$GITHUB_SHA/brand/|" -e "s|(screenshots/)|($base/tree/$GITHUB_SHA/screenshots/)|" RELEASE.md > notes.md
+          gh release create v1.4.0 --draft --target "$GITHUB_SHA" --title 'NEXVARY MC 1.4.0' --notes-file notes.md

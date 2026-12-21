@@ -6,3 +6,5 @@ metadata-extractor 2.19.0 by Drew Noakes and contributors (Apache-2.0)
 https://github.com/drewnoakes/metadata-extractor
 Adobe XMP Core 6.1.11 (BSD-3-Clause) see LICENSE-XMP.txt.
 JUnit and AndroidX Test are for testing only.
+The approved source PNG has SHA-256
+088008e02dc40972aecf91af36dd26380574a9dfe6ac40278863915babb60d21.
