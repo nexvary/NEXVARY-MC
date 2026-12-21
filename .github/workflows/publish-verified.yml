@@ -45,7 +45,7 @@ jobs:
           if grep -Eq 'application-debuggable|android.permission.(INTERNET|READ_MEDIA_IMAGES)' identity; then exit 1; fi
           "$tools/zipalign" -c -P 16 4 "$APK"
           gh api repos/$GITHUB_REPOSITORY/releases > releases.json
-          id=$(jq -er '[.[]|select(.tag_name=="v1.4.0" and .draft==true and .target_commitish=="bc9d84f6eb2a4929cf0bc866da723508ad8df500" and (.assets|length)==0)]|if length==1 then .[0].id else empty end' releases.json)
+          id=$(jq -er '[.[]|select(.tag_name=="v1.4.0" and .draft==true and .id==490723599 and (.target_commitish=="bc9d84f6eb2a4929cf0bc866da723508ad8df500" or .target_commitish=="5a2414ed095159abb0d6f7c3c0094e5104e4bf53"))]|if length==1 then .[0].id else empty end' releases.json)
           echo "DRAFT=$id" >> "$GITHUB_ENV"
       - name: Attach signed APK and publish exact version
         env:
@@ -56,7 +56,21 @@ jobs:
           sed -e "s|src=\"brand/|src=\"$base/raw/$SOURCE/brand/|" -e "s|(screenshots/)|($base/tree/$SOURCE/screenshots/)|" -e 's/ · Candidate//' RELEASE.md > notes.md
           printf '\nSHA-256 (APK)\n\n`%s`\n\nSHA-256 (certificate)\n\n`%s`\n' "$SUM" "$CERT" >>notes.md
           gh api -X PATCH repos/$GITHUB_REPOSITORY/releases/$DRAFT -f target_commitish="$SOURCE" -F body=@notes.md --silent
-          gh release upload v1.4.0 "$APK" SHA256SUMS brand/NEXVARY-MC-Forensic-Lens.png evidence/signed-android-10/*.png NEXVARY-MC-1.4.0-evidence.zip
+          for file in "$APK" SHA256SUMS brand/NEXVARY-MC-Forensic-Lens.png evidence/signed-android-10/*.png NEXVARY-MC-1.4.0-evidence.zip; do
+            name=$(basename "$file")
+            case "$name" in
+              *.png) mime=image/png;;
+              *.apk) mime=application/vnd.android.package-archive;;
+              *.zip) mime=application/zip;;
+              *) mime=text/plain;;
+            esac
+            old=$(jq -r --arg name "$name" --argjson id "$DRAFT" '.[]|select(.id==$id)|.assets[]|select(.name==$name)|.digest' releases.json)
+            if test -n "$old"; then
+              test "$old" = "sha256:$(sha256sum "$file" | cut -d " " -f1)"
+              continue
+            fi
+            gh api "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$DRAFT/assets?name=$name" -X POST -H "Content-Type: $mime" --input "$file" --jq .name
+          done
           mkdir draft-check
           asset=$(gh api repos/$GITHUB_REPOSITORY/releases/$DRAFT --jq '.assets[]|select(.name=="NEXVARY-MC-1.4.0.apk")|.id')
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H 'Accept: application/octet-stream' > "draft-check/$APK"
