@@ -2,11 +2,34 @@ name: MC signed RC2 acceptance
 on:
   push:
     branches: [qualification/mc-150-signed]
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  fetch:
+    if: github.repository == 'nexvary/NEXVARY-MC' && github.event.before == 'bbbc0f0219245963390daee7209b03ef8520591c' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - name: Verify frozen candidate from draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir candidate
+          gh api -H 'Accept: application/octet-stream' repos/nexvary/NEXVARY-MC/releases/assets/917056962 > candidate/NEXVARY-MC-1.5.0.apk
+          echo '8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984  candidate/NEXVARY-MC-1.5.0.apk' | sha256sum -c -
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: signed-candidate-1.5.0
+          path: candidate/NEXVARY-MC-1.5.0.apk
+          retention-days: 1
+          if-no-files-found: error
   verify:
+    needs: fetch
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -18,13 +41,12 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Verify frozen candidate from draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir candidate
-          gh api -H 'Accept: application/octet-stream' repos/nexvary/NEXVARY-MC/releases/assets/917056962 > candidate/NEXVARY-MC-1.5.0.apk
-          echo '8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984  candidate/NEXVARY-MC-1.5.0.apk' | sha256sum -c -
+          ref: cb77cd8b0ec9a4682556f77703fa6918f9cca7f2
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: signed-candidate-1.5.0
+          path: candidate
+      - run: echo '8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984  candidate/NEXVARY-MC-1.5.0.apk' | sha256sum -c -
       - name: Install build tools and fetch official baseline
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
@@ -33,7 +55,7 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-          sed -i '/^    if code == 8:$/a\        details = cmd("apksigner","verify","--min-sdk-version","24","--verbose","--print-certs",apk).decode()' tools/upgrade.py
+
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: ${{ matrix.api }}
