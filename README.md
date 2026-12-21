@@ -4,39 +4,28 @@
 <h1 align="center">NEXVARY MC</h1>
 <p align="center">
   <strong>Clean metadata offline on Android before you share.</strong><br>
-  The public 1.4.0 release cleans supported JPEG metadata. Review location, camera and author categories and save a verified copy while keeping the original.
+  Review metadata in supported images and documents and save a verified copy while keeping the original.
 </p>
 <p align="center">Free and open source · Works offline · No ads, tracking or subscriptions</p>
 <p align="center">
-  <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0.apk"><img src="brand/download-en.svg" width="288" alt="Download APK · NEXVARY MC 1.4.0"></a>
+  <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk"><img src="brand/download-en.svg" width="288" alt="Download APK · NEXVARY MC 1.5.0"></a>
 </p>
 <p align="center">
-  Android 10+ · 5.24 MiB · Apache-2.0<br>
-  <a href="README.ar.md">العربية</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.4.0">Release notes</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/SHA256SUMS">SHA-256</a> · <a href="screenshots/">1.4.0 screenshots</a>
-</p>
-
-<p align="center">
-  <a href="screenshots/en-home.png"><img src="screenshots/en-home.png" width="23%" alt="Choose JPEG photos"></a>
-  <a href="screenshots/en-review.png"><img src="screenshots/en-review.png" width="23%" alt="Review detected metadata"></a>
-  <a href="screenshots/en-results.png"><img src="screenshots/en-results.png" width="23%" alt="Save or share a verified copy"></a>
-  <a href="screenshots/en-about.png"><img src="screenshots/en-about.png" width="23%" alt="About NEXVARY MC"></a>
+  Android 10+ · 5.34 MiB · Apache-2.0<br>
+  <a href="README.ar.md">العربية</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.5.0">Release notes</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/SHA256SUMS">SHA-256</a> · <a href="docs/v1.5.0/screenshots/">1.5.0 screenshots</a>
 </p>
 
 ### Install and verify
 
-[Download the signed APK](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0.apk) on your Android device and open it. If prompted, allow installation from your browser for this installation, then turn that permission off. To check the file, compare its SHA-256 with the value below.
+[Download the signed APK](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk) on your Android device and open it. If prompted, allow installation from your browser for this installation, then turn that permission off. To check the file, compare its SHA-256 with the value below.
 
 ```text
-8dd4c4df0cf5f7200bcf7922effda538b02e2210aca00d6981391a2cbe11085c
+8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984
 ```
 
-### Which version do I need?
+### Supported formats
 
-**The download and screenshots above are for 1.4.0.** That signed release cleans baseline and progressive JPEG only. It renders to sRGB and re-encodes at quality 96, which may change pixels and colors. The screenshots use synthetic data on an Android emulator.
-
-**1.5.0 RC2 · In development** — [Candidate notes](docs/v1.5.0/notes.md) · [Pull request](https://github.com/nexvary/NEXVARY-MC/pull/1)
-
-The table describes the development branch. The signed 1.5.0 download and upgrade checks are pending. Check the [acceptance record](ACCEPTANCE.md) for tested devices and outstanding checks before relying on a format.
+You can update directly from the official 1.4.0 release without uninstalling the app.
 
 | Input | Scope in 1.5.0 | Important limits |
 | --- | --- | --- |
@@ -46,7 +35,7 @@ The table describes the development branch. The signed 1.5.0 download and upgrad
 | HEIC / HEIF | Experimental. Only selected HEVC still images on devices that can decode them. | Keeping HEIC depends on file structure. Conversion to PNG requires your choice and can increase size. Do not assume support for HDR, depth or multi-image photos. |
 | PDF | Restricted to simple, single-revision documents with classic cross-reference tables. Rewrite the file without supported document properties, IDs and XMP. | Up to 8 MiB and 32 pages. Signed, encrypted, annotated and interactive documents, attachments and many modern PDF structures are unsupported. |
 
-### Development preview
+### App screenshots
 
 Real [Android 15 emulator captures](https://github.com/nexvary/NEXVARY-MC/actions/runs/50781136275) using synthetic files. These show the pre-RC2 debug build at `a6ffc0d`. The final interface may differ.
 
@@ -62,7 +51,7 @@ Real [Android 15 emulator captures](https://github.com/nexvary/NEXVARY-MC/action
   <a href="docs/v1.5.0/screenshots/en-results.png"><img src="docs/v1.5.0/screenshots/en-results.png" width="31%" alt="Verification result"></a>
 </p>
 
-### Clean a batch in the development build
+### Clean a batch
 
 1. Select **Choose files**, or select items in another app and use **Share → NEXVARY MC**. For a mixed batch, use the system picker if the sending app hides incompatible targets.
 2. Review the detected categories. Exclude unwanted entries and check duplicate warnings. A container such as EXIF can hold several fields. A count of detected categories can cover more than one personal detail.
@@ -96,10 +85,10 @@ Run device tests on disposable emulators only. They save synthetic examples to P
 
 ```sh
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs NEXVARY-MC-1.4.0.apk
+apksigner verify --verbose --print-certs NEXVARY-MC-1.5.0.apk
 ```
 
-The SHA-256 of the 1.4.0 signing certificate is distinct from the APK digest. For updates, compare the certificate below and install the newer official APK over your existing app. Stop and check the source if Android refuses the update. Do not uninstall to bypass a signer mismatch.
+The SHA-256 of the 1.5.0 signing certificate is distinct from the APK digest. For updates, compare the certificate below and install the newer official APK over your existing app. Stop and check the source if Android refuses the update. Do not uninstall to bypass a signer mismatch.
 
 `0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0`
 

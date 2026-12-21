@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="288" height="56" viewBox="0 0 288 56" role="img" aria-label="Download APK 1.4.0">
-  <title>Download APK 1.4.0</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="288" height="56" viewBox="0 0 288 56" role="img" aria-label="Download APK 1.5.0">
+  <title>Download APK 1.5.0</title>
   <rect x="0.5" y="0.5" width="287" height="55" rx="14" fill="#74d7f9" stroke="#246281"/>
   <path d="M31 16v16m-7-7 7 7 7-7M20 33v6h22v-6" fill="none" stroke="#06202b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
   <g font-family="Arial, sans-serif" text-anchor="middle" fill="#06202b">
     <text x="121" y="35" font-size="19" font-weight="700" direction="ltr">Download APK</text>
     <path d="M207 14v28" stroke="#246281" opacity=".55"/>
-    <text x="247" y="34" font-size="16" font-weight="600">v1.4.0</text>
+    <text x="247" y="34" font-size="16" font-weight="600">v1.5.0</text>
   </g>
 </svg>
