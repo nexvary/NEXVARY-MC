@@ -45,6 +45,24 @@ public class PdfStructureTest {
         reject("/Metadata", "/Sig     ");
     }
 
+    // One vector page, empty annotations and forward indirect stream length.
+    @Test public void indirectLengthRequiresExactClassicIndex() throws IOException {
+        String pdf = new String(Base64.getDecoder().decode("JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCAzMDAgMzAwXS9Db250ZW50cyA0IDAgUi9Bbm5vdHMgW10vUmVzb3VyY2VzPDw+Pj4+CmVuZG9iago0IDAgb2JqCjw8L0xlbmd0aCA1IDAgUj4+CnN0cmVhbQowLjAwMCAwIDAgcmcgMTAgMjAgMTAgODAgcmUgZgplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKMzAKZW5kb2JqCjYgMCBvYmoKPDwvQXV0aG9yKE1DLVBSSVZBVEUpPj4KZW5kb2JqCnhyZWYKMCA3CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMDUgMDAwMDAgbiAKMDAwMDAwMDIwOSAwMDAwMCBuIAowMDAwMDAwMjg5IDAwMDAwIG4gCjAwMDAwMDAzMDcgMDAwMDAgbiAKdHJhaWxlcgo8PC9TaXplIDcvUm9vdCAxIDAgUi9JbmZvIDYgMCBSPj4Kc3RhcnR4cmVmCjM0NgolJUVPRgo="), StandardCharsets.US_ASCII);
+        File src = files.newFile(), dst = files.newFile();
+        Files.write(src.toPath(), pdf.getBytes(StandardCharsets.US_ASCII));
+        new PdfProcessor.Document(src).write(dst);
+        PdfProcessor.Document output = new PdfProcessor.Document(dst);
+        assertEquals(1, output.pages);
+        assertTrue(output.fields.isEmpty());
+        for (String bad : Arrays.asList(pdf.replace("0000000289", "0000000288"),
+                pdf.replace("30\nendobj", "31\nendobj"), pdf.replace("5 0 R", "9 0 R"),
+                pdf.replace("Annots []", "Annots[0]"))) {
+            assertNotEquals(pdf, bad);
+            Files.write(src.toPath(), bad.getBytes(StandardCharsets.US_ASCII));
+            assertThrows(IOException.class, () -> new PdfProcessor.Document(src));
+        }
+    }
+
     @Test public void canonicalRewritingIsIdempotent() throws IOException {
         PdfProcessor.Document input = new PdfProcessor.Document(fixture);
         File first = files.newFile(), second = files.newFile();

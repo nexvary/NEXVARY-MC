@@ -37,16 +37,16 @@ def verify(apk, code, version):
     if code == 7:
         require(digest == OLD, "Unexpected 1.4.0 bytes")
     details = cmd("apksigner", "verify", "--verbose", "--print-certs", apk).decode()
-    signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\w+)$", details, re.M)
+    signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\w+)\r?$", details, re.M)
     require(signers == [CERT], "Unexpected signing certificate")
     if code == 8:
         require(digest == "8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984", "Unexpected 1.5.0 bytes")
     if code >= 8:
         # API 29+ selects v3. Also verify the v2 compatibility range explicitly.
         details = cmd("apksigner", "verify", "--min-sdk-version", "24", "--verbose", "--print-certs", apk).decode()
-        require(re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: (\w+)$", details, re.M) == [CERT], "Unexpected compatibility signer")
+        require(re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: (\w+)\r?$", details, re.M) == [CERT], "Unexpected compatibility signer")
         for scheme in (2,3):
-            require(re.search(rf"^Verified using v{scheme} .*: true$",details,re.M), "Signing scheme missing")
+            require(re.search(rf"^Verified using v{scheme} .*: true\r?$",details,re.M), "Signing scheme missing")
     flags = cmd("aapt2", "dump", "badging", apk).decode()
     require(flags.startswith(f"package: name='{PACKAGE}' versionCode='{code}' versionName='{version}'"),
             "Package or version mismatch")

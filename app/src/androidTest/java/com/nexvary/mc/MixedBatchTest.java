@@ -141,6 +141,32 @@ public class MixedBatchTest {
         for(File f:copies) assertFalse(f.exists());
     }
 
+    @Test public void textClipFallbackAndReselection() throws Exception {
+        Uri damaged=document(null,"image/jpeg","MC-private-test.jpg");
+        Uri valid=document("other.png","image/png","replacement.png");
+        Intent intent=new Intent(ctx,MainActivity.class).setAction(Intent.ACTION_SEND)
+                .setType("image/jpeg").putExtra(Intent.EXTRA_STREAM,damaged)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setClipData(ClipData.newPlainText("note","caption"));
+        activity=(MainActivity)inst.startActivitySync(intent);
+        fixture.waitForWork(activity);
+        MainActivity.Item rejected=activity.state.items.get(0);
+        assertEquals(damaged,rejected.uri);
+        assertTrue(rejected.name.contains("MC-private"));
+        assertNull(rejected.report);
+        assertEquals(5,rejected.probe.size);
+        assertEquals("MC-FMT-004",rejected.issue.code);
+        assertFalse(rejected.issue.report.contains("MC-private"));
+        assertFalse(rejected.issue.report.contains("content:"));
+        inst.runOnMainSync(()->{
+            activity.state.replacing=rejected;
+            activity.onActivityResult(101,Activity.RESULT_OK,new Intent().setData(valid));
+        });
+        fixture.waitForWork(activity);
+        assertEquals("PNG",activity.state.items.get(0).report.format);
+        assertFalse(activity.state.items.get(0).verified());
+    }
+
     @Test public void clipDataBatchRecoveryAndShare() throws Exception {
         String repeated="تجربة-"+UUID.randomUUID()+".jpg";
         Uri jpeg=document("1.jpg","image/jpeg",repeated);
