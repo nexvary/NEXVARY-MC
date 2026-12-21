@@ -53,6 +53,16 @@ public class MainActivity extends Page {
         if(fresh) state=new Session();
         state.owner=this;
         render();
+        if(fresh){
+            Session session=state;
+            Context app=getApplicationContext();
+            session.worker.execute(()->{
+                try{MetadataCleaner.recover(app);}
+                catch(IOException | SecurityException e){
+                    session.main.post(()->{if(session.owner!=null) session.owner.toast(R.string.failed);});
+                }
+            });
+        }
         if(fresh && bundle==null){
             Intent i=getIntent();
             if(Intent.ACTION_SEND.equals(i.getAction())||Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) receive(i);

@@ -24,3 +24,4 @@ for f in $(adb shell run-as com.nexvary.mc ls files | tr -d '\r' | grep -E '^(ar
   adb exec-out run-as com.nexvary.mc cat "files/$f" > "evidence/$f"
 done
 grep -Eq '^OK \([0-9]+ tests?\)' evidence/tests.txt
+bash tools/restart.sh

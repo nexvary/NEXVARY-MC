@@ -29,15 +29,32 @@ final class MetadataCleaner {
             return md.digest();
         }catch(NoSuchAlgorithmException e){throw new AssertionError(e);}
     }
+    // Serialize the first sweep with the first snapshot in each process.
+    // Never remove a verified copy which a receiving app might still be reading.
+    private static boolean swept;
+    static synchronized void recover(Context c) throws IOException {
+        if(swept) return;
+        File[] cache=c.getCacheDir().listFiles();
+        if(cache==null) throw new IOException();
+        for(File f:cache){
+            String name=f.getName();
+            if((name.startsWith("input-") || name.startsWith("encoded-")) && name.endsWith(".tmp"))
+                Files.deleteIfExists(f.toPath());
+        }
+        swept=true;
+    }
+
     static File snapshot(Context c,Uri uri) throws IOException {
+        recover(c);
         if(uri==null || !"content".equals(uri.getScheme()) || "com.nexvary.mc.copies".equals(uri.getAuthority())) throw new Unsupported();
+        File f=null;
         try(InputStream src=c.getContentResolver().openInputStream(uri)){
             if(src==null) throw new IOException();
             BufferedInputStream in=new BufferedInputStream(src);
             in.mark(4);
             if(in.read()!=255 || in.read()!=216 || in.read()!=255) throw new Unsupported();
             in.reset();
-            File f=File.createTempFile("input-", ".tmp",c.getCacheDir());
+            f=File.createTempFile("input-", ".tmp",c.getCacheDir());
             try(OutputStream out=new FileOutputStream(f)){
                 byte[] block=new byte[32768];
                 int total=0;
@@ -46,8 +63,11 @@ final class MetadataCleaner {
                     if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
                     out.write(block,0,n);
                 }
-            }catch(Throwable e){Files.deleteIfExists(f.toPath());throw e;}
+            }
             return f;
+        }catch(Throwable e){
+            if(f!=null) Files.deleteIfExists(f.toPath());
+            throw e;
         }
     }
     static Set<String> inspect(File file) throws IOException {
