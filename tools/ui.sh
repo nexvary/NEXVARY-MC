@@ -3,7 +3,8 @@
 set -euo pipefail
 app=com.nexvary.mc
 read_device(){ adb shell "$@" | tr -d '\r'; }
-case "$(read_device getprop ro.build.version.sdk)" in 29|35|36) ;; *) exit 0 ;; esac
+api="$(read_device getprop ro.build.version.sdk)"
+case "$api" in 29|35|36) ;; *) exit 0 ;; esac
 [[ "$(read_device getprop ro.kernel.qemu)" == 1 || "$(read_device getprop ro.boot.qemu)" == 1 ]] || {
     echo "Refusing to change display settings on physical hardware" >&2
     exit 1
@@ -18,12 +19,28 @@ restore_setting(){
     else adb shell settings put system "$1" "$2"
     fi
 }
+size="$(read_device wm size | awk '/Override size/{print $NF}')"
+set_night(){
+    # Android 10 AOSP locks night mode for the shell UID. Only change the
+    # display on the disposable emulator. Run instrumentation as normal.
+    if [[ "$api" == 29 && "$(read_device id -u)" != 0 ]]; then
+        adb root
+        adb wait-for-device
+        adb shell cmd uimode night "$1"
+        adb unroot
+        adb wait-for-device
+    else
+        adb shell cmd uimode night "$1"
+    fi
+    read_device cmd uimode night | grep -Fx "Night mode: $1"
+}
 restore(){
+    adb shell wm size "${size:-reset}"
     adb shell wm density "${density:-reset}"
     restore_setting user_rotation "$rotation"
     restore_setting accelerometer_rotation "$auto"
     restore_setting font_scale "$font"
-    adb shell cmd uimode night "${night:-no}"
+    set_night "${night:-no}"
 }
 trap restore EXIT
 side="$(read_device wm size | tail -1 | awk -F'[: x]+' '{print $(NF-1)<$NF?$(NF-1):$NF}')"
@@ -31,15 +48,18 @@ side="$(read_device wm size | tail -1 | awk -F'[: x]+' '{print $(NF-1)<$NF?$(NF-
 adb shell settings put system accelerometer_rotation 0
 for profile in compact wide; do
     if [[ "$profile" == compact ]]; then
-        mode=yes; angle=0; scale=1.35; width=340; pattern='night'; count=10
+        mode=yes; scale=1.35; dpi=$((side*160/340)); pattern='night'; count=10
     else
-        mode=no; angle=1; scale=1.0; width=650; pattern='day-wide'; count=2
+        mode=no; scale=1.0; dpi=240; pattern='day-wide'; count=2
     fi
     adb shell am force-stop "$app"
-    adb shell cmd uimode night "$mode"
-    adb shell settings put system user_rotation "$angle"
+    set_night "$mode"
+    adb shell settings put system user_rotation 0
+    # Change the natural dimensions so a portrait-only home screen cannot
+    # delay rotation until after the first Activity has been created.
+    if [[ "$profile" == wide ]]; then adb shell wm size 1280x800; fi
     adb shell settings put system font_scale "$scale"
-    adb shell wm density "$((side*160/width))"
+    adb shell wm density "$dpi"
     sleep 3
     adb shell am instrument -w -e appearance "$profile" -e class com.nexvary.mc.AppearanceTest \
         com.nexvary.mc.test/androidx.test.runner.AndroidJUnitRunner | tee "evidence/ui-$profile.txt"
