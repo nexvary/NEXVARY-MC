@@ -39,9 +39,14 @@ public class RecoveryTest {
                 if(name.endsWith(".tmp")) assertTrue(before.contains(name));
             assertArrayEquals(r.hash,MetadataCleaner.preview(ctx,u).hash);
             try(InputStream in=inst.getContext().getAssets().open("6.jpg");
-                FileOutputStream sink=new FileOutputStream("/dev/full")){
+                OutputStream sink=new OutputStream(){
+                    int left=24;
+                    @Override public void write(int b) throws IOException {
+                        if(--left==0) throw new IOException(new ErrnoException("write",OsConstants.ENOSPC));
+                    }
+                }){
                 try{Jpeg.scan(in,sink);fail("write error suppressed");}
-                catch(IOException expected){assertTrue(expected.getMessage().contains("ENOSPC"));}
+                catch(IOException expected){assertEquals(OsConstants.ENOSPC,((ErrnoException)expected.getCause()).errno);}
             }
         }finally{fixture.cleanup();}
     }

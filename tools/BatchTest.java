@@ -19,6 +19,14 @@ public class BatchTest {
         BatchTest test=new BatchTest(new File(args[0]));
         test.hundredDistinctImagesSameNameAndTimestamp();
         test.progressiveRepeatedCommentsAndTail();
+        if(System.getProperty("os.name").equals("Linux")){
+            try(InputStream in=Files.newInputStream(Path.of("app/src/androidTest/assets/6.jpg"));
+                OutputStream out=new FileOutputStream("/dev/full")){
+                try{Jpeg.scan(in,out);throw new AssertionError("Storage failure suppressed");}
+                catch(IOException expected){assertTrue(expected.getMessage().contains("No space left"));}
+            }
+            System.out.println("PASS real ENOSPC from Linux /dev/full");
+        }
         System.out.println("PASS 100 JPEG copies and progressive marker regression");
     }
 
