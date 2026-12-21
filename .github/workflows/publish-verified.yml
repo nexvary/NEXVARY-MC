@@ -1,0 +1,66 @@
+name: Publish verified NEXVARY MC 1.4.0
+on:
+  push:
+    branches: [release/verified-1.4.0]
+permissions:
+  contents: read
+env:
+  SOURCE: '5a2414ed095159abb0d6f7c3c0094e5104e4bf53'
+  APK: NEXVARY-MC-1.4.0.apk
+  SUM: '8dd4c4df0cf5f7200bcf7922effda538b02e2210aca00d6981391a2cbe11085c'
+  CERT: '0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0'
+  BLOB: '52a545156c86b6806daa1207bc4ba165c3045b28'
+  PROOF: '1c7bcc333813c6380c0ee4444d7996655bc7bd67'
+jobs:
+  release:
+    if: github.event_name == 'push' && github.event.head_commit.message == 'Publish verified NEXVARY MC 1.4.0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.SOURCE }}
+          persist-credentials: false
+      - name: Verify immutable build and current draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE"
+          test "$(gh api repos/$GITHUB_REPOSITORY/actions/runs/50742386642 --jq 'select(.conclusion=="success")|.head_sha')" = "$SOURCE"
+          gh api repos/$GITHUB_REPOSITORY/git/blobs/$BLOB -H 'Accept: application/vnd.github.raw+json' > "$APK"
+          archive=NEXVARY-MC-1.4.0-evidence.zip
+          gh api repos/$GITHUB_REPOSITORY/git/blobs/$PROOF -H 'Accept: application/vnd.github.raw+json' > "$archive"
+          echo "36e3c39fa48a9153f44c569f0c25a44c9a5efcd07ea0c3cb52b739a4ffe577cd  $archive" | sha256sum -c -
+          unzip -q "$archive" 'signed-android-10/*.png' -d evidence
+          echo "$SUM  $APK" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --verbose --print-certs "$APK" | tee signer.txt
+          grep -Fx "Signer #1 certificate SHA-256 digest: $CERT" signer.txt
+          "$tools/aapt2" dump badging "$APK" > identity
+          grep -F "package: name='com.nexvary.mc' versionCode='7' versionName='1.4.0'" identity
+          if grep -Eq 'application-debuggable|android.permission.(INTERNET|READ_MEDIA_IMAGES)' identity; then exit 1; fi
+          "$tools/zipalign" -c -P 16 4 "$APK"
+          gh api repos/$GITHUB_REPOSITORY/releases > releases.json
+          id=$(jq -er '[.[]|select(.tag_name=="v1.4.0" and .draft==true and .target_commitish=="bc9d84f6eb2a4929cf0bc866da723508ad8df500" and (.assets|length)==0)]|if length==1 then .[0].id else empty end' releases.json)
+          echo "DRAFT=$id" >> "$GITHUB_ENV"
+      - name: Attach signed APK and publish exact version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base="https://github.com/$GITHUB_REPOSITORY"
+          sed -e "s|src=\"brand/|src=\"$base/raw/$SOURCE/brand/|" -e "s|(screenshots/)|($base/tree/$SOURCE/screenshots/)|" -e 's/ · Candidate//' RELEASE.md > notes.md
+          printf '\nSHA-256 (APK)\n\n`%s`\n\nSHA-256 (certificate)\n\n`%s`\n' "$SUM" "$CERT" >>notes.md
+          gh api -X PATCH repos/$GITHUB_REPOSITORY/releases/$DRAFT -f target_commitish="$SOURCE" -F body=@notes.md --silent
+          gh release upload v1.4.0 "$APK" SHA256SUMS brand/NEXVARY-MC-Forensic-Lens.png evidence/signed-android-10/*.png NEXVARY-MC-1.4.0-evidence.zip
+          mkdir draft-check
+          asset=$(gh api repos/$GITHUB_REPOSITORY/releases/$DRAFT --jq '.assets[]|select(.name=="NEXVARY-MC-1.4.0.apk")|.id')
+          gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H 'Accept: application/octet-stream' > "draft-check/$APK"
+          cmp "$APK" "draft-check/$APK"
+          gh api -X PATCH repos/$GITHUB_REPOSITORY/releases/$DRAFT -F draft=false -F prerelease=false --jq .html_url
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          TRUSTED_CERT_SHA256="$CERT" bash tools/verify_release.sh "$APK" v1.4.0
