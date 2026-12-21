@@ -1,0 +1,524 @@
+package com.nexvary.mc;
+
+import android.graphics.Bitmap;
+import android.graphics.pdf.PdfRenderer;
+import android.os.ParcelFileDescriptor;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.*;
+import java.util.regex.Pattern;
+import java.util.zip.InflaterInputStream;
+
+/**
+ * NEXVARY PDF Metadata Cleaner. Deliberately limited to single-revision,
+ * generation-zero PDFs with classic xref and direct stream lengths. Never
+ * searches for delimiters inside binary streams, never rasterizes the output.
+ */
+final class PdfProcessor {
+    private static final int MAX_BYTES = 8 * 1024 * 1024, MAX_PAGES = 32;
+    private static final Set<String> PROTECTED = names("Encrypt Sig ByteRange DocMDP Perms DocTimeStamp");
+    private static final Set<String> COMPLEX = names(
+        "Prev XRefStm XRef ObjStm Linearized AcroForm XFA Annots JavaScript JS OpenAction AA " +
+        "EmbeddedFiles EmbeddedFile Filespec AF EF Collection RichMedia Launch GoToR URI " +
+        "PieceInfo OutputIntents EncryptMetadata Crypt SpiderInfo Requirements OCG OCProperties");
+    private static final Set<String> PROPERTIES = names(
+        "Author Title Subject Keywords Creator Producer CreationDate ModDate Trapped");
+    private static final Pattern NUMBER = Pattern.compile("[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)");
+    private static final Pattern UINT = Pattern.compile("[0-9]{1,10}");
+
+    private static Set<String> names(String values) {
+        return new HashSet<>(Arrays.asList(values.split(" ")));
+    }
+
+    static void inspect(File src, MetadataCleaner.Report report) throws IOException {
+        Document doc = new Document(src);
+        report.pages = doc.pages;
+        report.fields.addAll(doc.fields);
+        report.retained.add("PDF content");
+    }
+
+    static void clean(File src, File dst, MetadataCleaner.Report report) throws IOException {
+        Document input = new Document(src);
+        require(input.pages == report.pages);
+        input.write(dst);
+        Document output = new Document(dst);
+        // The normalized graph (including fonts, text maps and ordered
+        // page references) and every retained stream must be identical.
+        require(output.fields.isEmpty() && output.pages == input.pages);
+        require(input.root == output.root && input.live.equals(output.live));
+        for (int id : input.live) {
+            Node a = input.objects.get(id), b = output.objects.get(id);
+            require(a.body().equals(b.body()) && a.length == b.length);
+            for (int i = 0; i < a.length; ++i)
+                require(input.data[a.offset + i] == output.data[b.offset + i]);
+        }
+        compareRendering(src, dst, input.pages);
+    }
+
+    private static PdfRenderer renderer(File file) throws IOException {
+        ParcelFileDescriptor fd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY);
+        try { return new PdfRenderer(fd); }
+        catch (Throwable e) { fd.close(); throw e; }
+    }
+
+    private static void compareRendering(File src, File dst, int pages) throws IOException {
+        // Platform PDFium is independent of our lexer and serializer.
+        try (PdfRenderer before = renderer(src); PdfRenderer after = renderer(dst)) {
+            require(before.getPageCount() == pages && after.getPageCount() == pages);
+            for (int i = 0; i < pages; ++i) {
+                checkCancelled();
+                try (PdfRenderer.Page a = before.openPage(i); PdfRenderer.Page b = after.openPage(i)) {
+                    int w = a.getWidth(), h = a.getHeight();
+                    require(w > 0 && h > 0 && w <= 14400 && h <= 14400);
+                    require(w == b.getWidth() && h == b.getHeight());
+                    double scale = Math.min(1, 768.0 / Math.max(w, h));
+                    Bitmap left = render(a, scale);
+                    try {
+                        Bitmap right = render(b, scale);
+                        try { require(left.sameAs(right)); }
+                        finally { right.recycle(); }
+                    } finally { left.recycle(); }
+                }
+            }
+        }
+    }
+
+    private static Bitmap render(PdfRenderer.Page page, double scale) {
+        Bitmap bmp = Bitmap.createBitmap(Math.max(1, (int)(page.getWidth() * scale)),
+                Math.max(1, (int)(page.getHeight() * scale)), Bitmap.Config.ARGB_8888);
+        try {
+            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
+            return bmp;
+        } catch (Throwable e) { bmp.recycle(); throw e; }
+    }
+
+    private static void checkCancelled() throws InterruptedIOException {
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+    }
+
+    private static void require(boolean valid) throws IOException {
+        if (!valid) throw new MetadataCleaner.Unsupported("PDF_COMPLEX");
+    }
+
+    private static int number(String token) throws IOException {
+        require(UINT.matcher(token).matches());
+        long n = Long.parseLong(token);
+        require(n <= Integer.MAX_VALUE);
+        return (int)n;
+    }
+
+    private static final class Node {
+        final String token;
+        Map<String, Node> dict;
+        List<Node> array;
+        int ref, offset, length = -1;
+
+        Node(String token) { this.token = token; }
+
+        Node get(String key) throws IOException {
+            require(dict != null && dict.containsKey(key));
+            return dict.get(key);
+        }
+
+        boolean is(String key, String value) {
+            return dict != null && dict.containsKey(key) && dict.get(key).token.equals(value);
+        }
+
+        void collect(Queue<Integer> todo) {
+            if (ref != 0) todo.add(ref);
+            if (dict != null) for (Node n : dict.values()) n.collect(todo);
+            if (array != null) for (Node n : array) n.collect(todo);
+        }
+
+        String body() {
+            StringBuilder text = new StringBuilder();
+            append(text);
+            return text.toString();
+        }
+
+        void append(StringBuilder text) {
+            text.append(token).append(' ');
+            if (dict != null) {
+                for (Map.Entry<String, Node> e : dict.entrySet()) {
+                    text.append('/').append(e.getKey()).append(' ');
+                    e.getValue().append(text);
+                }
+                text.append(">> ");
+            } else if (array != null) {
+                for (Node n : array) n.append(text);
+                text.append("] ");
+            } else if (ref != 0) text.append("0 R ");
+        }
+    }
+
+    static final class Document {
+        final byte[] data;
+        final Map<Integer, Node> objects = new TreeMap<>();
+        final Set<Integer> live = new TreeSet<>();
+        final Set<String> fields = new LinkedHashSet<>();
+        final Set<Integer> metadata = new HashSet<>();
+        final String header;
+        int pos, root, size, pages, tokens;
+        int inflatedBudget = 24 * 1024 * 1024;
+
+        Document(File src) throws IOException {
+            if (src.length() > Math.min(MAX_BYTES, Runtime.getRuntime().maxMemory()/16))
+                throw new MetadataCleaner.Unsupported("LIMIT");
+            data = Files.readAllBytes(src.toPath());
+            require(data.length >= 32);
+            header = text(0, 8);
+            require(header.matches("%PDF-1[.][0-7]") && lineBreak(8));
+            pos = 8;
+            Map<Integer, Integer> offsets = new HashMap<>();
+            while (true) {
+                checkCancelled();
+                skip();
+                int start = pos;
+                String next = token();
+                if ("xref".equals(next)) {
+                    trailer(start, offsets);
+                    break;
+                }
+                int id = number(next);
+                require(id > 0 && id < 4096 && offsets.put(id, start) == null);
+                expect("0"); expect("obj");
+                Node obj = value(0);
+                objects.put(id, obj);
+                skip();
+                if (at("stream")) {
+                    expect("stream");
+                    require(lineBreak(pos));
+                    if (data[pos++] == 13 && pos < data.length && data[pos] == 10) ++pos;
+                    obj.offset = pos;
+                    obj.length = number(obj.get("Length").token);
+                    require(obj.dict.get("Length").ref == 0 && obj.length <= data.length - pos);
+                    require(!obj.dict.containsKey("F") && !obj.dict.containsKey("FFilter"));
+                    pos += obj.length;
+                    expect("endstream");
+                }
+                expect("endobj");
+            }
+            for (int id : metadata) checkMetadata(objects.get(id));
+            Queue<Integer> queue = new ArrayDeque<>();
+            queue.add(root);
+            while (!queue.isEmpty()) {
+                int id = queue.remove();
+                if (!live.add(id)) continue;
+                Node obj = objects.get(id);
+                require(obj != null && !metadata.contains(id) && !obj.is("Type", "/Metadata")
+                    && !obj.is("Subtype", "/XML"));
+                checkRetained(obj);
+                if (obj.length >= 0) checkStream(obj);
+                obj.collect(queue);
+            }
+            Node catalog = objects.get(root);
+            require(catalog.is("Type", "/Catalog"));
+            pages = countPages(catalog.get("Pages").ref, 0, new HashSet<>(), 0);
+            require(pages > 0 && pages <= MAX_PAGES);
+        }
+
+        int countPages(int id, int parent, Set<Integer> seen, int depth) throws IOException {
+            require(depth < 16 && seen.add(id) && live.contains(id));
+            Node node = objects.get(id);
+            if (parent != 0) require(node.get("Parent").ref == parent);
+            if (node.is("Type", "/Page")) {
+                if (node.dict.containsKey("Contents")) {
+                    Node contents = node.get("Contents");
+                    if (contents.ref > 0) contents = objects.get(contents.ref);
+                    if (contents.array != null) {
+                        for (Node ref : contents.array)
+                            require(ref.ref > 0 && objects.get(ref.ref).length >= 0);
+                    } else require(contents.length >= 0);
+                }
+                return 1;
+            }
+            require(node.is("Type", "/Pages"));
+            List<Node> children = node.get("Kids").array;
+            require(children != null);
+            int n = 0;
+            for (Node child : children) n += countPages(child.ref, id, seen, depth + 1);
+            require(n == number(node.get("Count").token) && n <= MAX_PAGES);
+            return n;
+        }
+
+        private static boolean string(Node obj) {
+            return obj.token.startsWith("(") ||
+                    (obj.token.startsWith("<") && obj.dict == null);
+        }
+
+        // An indirect property could also be referenced by a page or resource.
+        // This profile never guesses whether a shared object is disposable.
+        private static void checkRetained(Node n) throws IOException {
+            if (n.dict != null) {
+                for (Map.Entry<String, Node> entry : n.dict.entrySet()) {
+                    String key = entry.getKey();
+                    require(!PROPERTIES.contains(key) && !"Info".equals(key));
+                    if ("Type".equals(key) || "Subtype".equals(key))
+                        require(entry.getValue().token.startsWith("/"));
+                    checkRetained(entry.getValue());
+                }
+            }
+            if (n.array != null) for (Node child : n.array) checkRetained(child);
+        }
+
+        private void checkStream(Node obj) throws IOException {
+            if (obj.is("Subtype", "/Image")) {
+                int w = number(obj.get("Width").token), h = number(obj.get("Height").token);
+                require(w > 0 && h > 0 && (long)w * h <= 16000000L);
+            }
+            if (!obj.dict.containsKey("Filter")) return;
+            Node filter = obj.get("Filter");
+            InputStream source = new ByteArrayInputStream(data, obj.offset, obj.length);
+            if (filter.array != null) {
+                List<Node> filters = filter.array;
+                require(filters.size() == 1 || (filters.size() == 2 &&
+                        "/ASCII85Decode".equals(filters.get(0).token)));
+                if (filters.size() == 2) source = ascii85(source);
+                filter = filters.get(filters.size() - 1);
+            }
+            if ("/DCTDecode".equals(filter.token)) {
+                require(obj.is("Subtype", "/Image"));
+                return;
+            }
+            require("/FlateDecode".equals(filter.token));
+            try (InputStream in = new InflaterInputStream(source)) {
+                byte[] buf = new byte[8192];
+                for (int n; (n = in.read(buf)) != -1;) {
+                    checkCancelled();
+                    inflatedBudget -= n;
+                    require(inflatedBudget >= 0);
+                }
+            }
+        }
+
+        // ReportLab commonly wraps zlib data in ASCII85. Decode only for
+        // enforcing the inflation limit; never replace the actual page data.
+        private InputStream ascii85(InputStream in) throws IOException {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            long value = 0;
+            int count = 0;
+            for (;;) {
+                int c = in.read();
+                require(c != -1);
+                if (white((byte)c)) continue;
+                boolean last = c == '~';
+                if (last) {
+                    require(in.read() == '>' && count != 1);
+                    while ((c = in.read()) != -1) require(white((byte)c));
+                    if (count == 0) break;
+                    for (int i = count; i < 5; ++i) value = value * 85 + 84;
+                } else if (c == 'z') {
+                    require(count == 0);
+                    count = 5;
+                } else {
+                    require(c >= '!' && c <= 'u');
+                    value = value * 85 + c - '!';
+                    if (++count < 5) continue;
+                }
+                require(value <= 0xffffffffL && out.size() <= 4 * 1024 * 1024);
+                for (int i = 0; i < count - 1; ++i) out.write((int)(value >>> (24 - 8 * i)));
+                if (last) break;
+                count = 0;
+                value = 0;
+            }
+            return new ByteArrayInputStream(out.toByteArray());
+        }
+
+        void checkMetadata(Node obj) throws IOException {
+            require(obj != null && obj.is("Type", "/Metadata") && obj.is("Subtype", "/XML")
+                    && obj.length > 0 && !obj.dict.containsKey("DecodeParms"));
+            InputStream raw = new ByteArrayInputStream(data, obj.offset, obj.length);
+            if (obj.dict.containsKey("Filter")) {
+                require(obj.is("Filter", "/FlateDecode"));
+                raw = new InflaterInputStream(raw);
+            }
+            try (InputStream in = raw) {
+                ByteArrayOutputStream xml = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                for (int n; (n = in.read(buf)) != -1;) {
+                    require(xml.size() + n <= 512 * 1024);
+                    xml.write(buf, 0, n);
+                }
+                String value = new String(xml.toByteArray(), StandardCharsets.UTF_8).toLowerCase(Locale.ROOT);
+                require(value.contains("<") && value.indexOf(0) < 0 && !value.contains("pdfaid")
+                        && !value.contains("pdfa/ns/id") && !value.contains("pdfxid"));
+            }
+        }
+
+        void trailer(int start, Map<Integer, Integer> offsets) throws IOException {
+            expect("0");
+            size = number(token());
+            require(size > 1 && size <= 4096);
+            for (int id = 0; id < size; ++id) {
+                int x = number(token()), gen = number(token());
+                String flag = token();
+                if ("n".equals(flag)) {
+                    require(gen == 0 && Integer.valueOf(x).equals(offsets.remove(id)));
+                } else require("f".equals(flag) && !offsets.containsKey(id));
+            }
+            require(offsets.isEmpty());
+            expect("trailer");
+            Node trailer = value(0);
+            require(number(trailer.get("Size").token) == size);
+            root = trailer.get("Root").ref;
+            require(root > 0);
+            for (String key : trailer.dict.keySet()) {
+                if ("ID".equals(key)) {
+                    List<Node> ids = trailer.get(key).array;
+                    require(ids != null && ids.size() == 2 && string(ids.get(0)) && string(ids.get(1)));
+                    fields.add("PDF ID");
+                }
+                else if ("Info".equals(key)) {
+                    int info = trailer.get(key).ref;
+                    Node props = objects.get(info);
+                    require(props != null && props.dict != null && props.length < 0);
+                    fields.add("PDF Info");
+                    for (String name : props.dict.keySet()) {
+                        Node prop = props.get(name);
+                        require(string(prop) || prop.token.startsWith("/") ||
+                                "null".equals(prop.token) || (prop.ref == 0 && NUMBER.matcher(prop.token).matches()));
+                        fields.add(PROPERTIES.contains(name) ? name : "Custom PDF");
+                    }
+                    // An Info object must never double as part of the content.
+                    objects.remove(info);
+                } else require("Root".equals(key) || "Size".equals(key));
+            }
+            expect("startxref");
+            require(number(token()) == start);
+            while (pos < data.length && white(data[pos])) ++pos;
+            require(at("%%EOF"));
+            pos += 5;
+            while (pos < data.length && white(data[pos])) ++pos;
+            require(pos == data.length);
+        }
+
+        Node value(int depth) throws IOException {
+            require(depth <= 24);
+            String s = token();
+            Node n = new Node(s);
+            if ("<<".equals(s)) {
+                n.dict = new LinkedHashMap<>();
+                while (true) {
+                    String key = token();
+                    if (">>".equals(key)) break;
+                    require(key.startsWith("/"));
+                    key = key.substring(1);
+                    require(n.dict.put(key, value(depth + 1)) == null);
+                }
+                Node xmp = n.dict.remove("Metadata");
+                if (xmp != null) {
+                    require(xmp.ref > 0);
+                    metadata.add(xmp.ref);
+                    fields.add("XMP");
+                }
+            } else if ("[".equals(s)) {
+                n.array = new ArrayList<>();
+                skip();
+                while (!at("]")) {
+                    n.array.add(value(depth + 1));
+                    skip();
+                }
+                ++pos;
+            } else if (UINT.matcher(s).matches()) {
+                int saved = pos;
+                if ("0".equals(token()) && "R".equals(token())) {
+                    n.ref = number(s);
+                    require(n.ref > 0);
+                } else pos = saved;
+            } else {
+                require(s.startsWith("/") || s.startsWith("(") || (s.startsWith("<") && s.endsWith(">"))
+                    || s.equals("true") || s.equals("false") || s.equals("null") || NUMBER.matcher(s).matches());
+            }
+            return n;
+        }
+
+        void expect(String s) throws IOException { require(s.equals(token())); }
+        String text(int start, int end) {
+            return new String(data, start, end - start, StandardCharsets.ISO_8859_1);
+        }
+        boolean at(String s) {
+            if (pos > data.length - s.length()) return false;
+            for (int i = 0; i < s.length(); ++i) if (data[pos+i] != s.charAt(i)) return false;
+            return true;
+        }
+        boolean lineBreak(int at) { return at < data.length && (data[at] == 10 || data[at] == 13); }
+        static boolean white(byte b) { return b == 0 || b == 9 || b == 10 || b == 12 || b == 13 || b == 32; }
+        void skip() {
+            while (pos < data.length) {
+                if (white(data[pos])) ++pos;
+                else if (data[pos] == '%') while (pos < data.length && !lineBreak(pos)) ++pos;
+                else break;
+            }
+        }
+
+        String token() throws IOException {
+            skip();
+            require(pos < data.length && ++tokens <= 80000);
+            int start = pos;
+            byte first = data[pos++];
+            if (first == '(') {
+                int level = 1;
+                while (level > 0) {
+                    require(pos < data.length);
+                    byte b = data[pos++];
+                    if (b == 92) ++pos;
+                    else if (b == '(') ++level;
+                    else if (b == ')') --level;
+                }
+            } else if ((first == '<' && at("<")) || (first == '>' && at(">"))) ++pos;
+            else if (first == '<') {
+                while (pos < data.length && data[pos] != '>') {
+                    require(white(data[pos]) || Character.digit(data[pos],16) >= 0);
+                    ++pos;
+                }
+                require(pos < data.length);
+                ++pos;
+            } else if (first != '[' && first != ']' && first != '>' && first != ')') {
+                while (pos < data.length && !white(data[pos]) && "()<>[]{}/%".indexOf(data[pos]) < 0)
+                    ++pos;
+                require(pos - start <= 128);
+            }
+            require(pos - start <= 65536);
+            String t = text(start, pos);
+            if (first == '/') {
+                require(t.length() > 1 && t.indexOf('#') < 0);
+                String name = t.substring(1);
+                if (PROTECTED.contains(name)) throw new MetadataCleaner.Unsupported("PROTECTED");
+                require(!COMPLEX.contains(name));
+            }
+            return t;
+        }
+
+        void write(File file) throws IOException {
+            try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new FileOutputStream(file)))) {
+                out.writeBytes(header + "\n%\u00e2\u00e3\u00cf\u00d3\n");
+                int[] offsets = new int[size];
+                for (int id : live) {
+                    checkCancelled();
+                    Node obj = objects.get(id);
+                    offsets[id] = out.size();
+                    out.writeBytes(id + " 0 obj\n" + obj.body());
+                    if (obj.length >= 0) {
+                        out.writeBytes("\nstream\n");
+                        out.write(data, obj.offset, obj.length);
+                        out.writeBytes("\nendstream");
+                    }
+                    out.writeBytes("\nendobj\n");
+                }
+                int xref = out.size();
+                out.writeBytes("xref\n0 " + size + "\n");
+                int next = 0;
+                for (int id = size - 1; id >= 0; --id) {
+                    if (offsets[id] == 0) { offsets[id] = next; next = id; }
+                }
+                for (int id = 0; id < size; ++id) {
+                    String flag = id == 0 ? "65535 f" : live.contains(id) ? "00000 n" : "00001 f";
+                    out.writeBytes(String.format(Locale.ROOT, "%010d %s \n", offsets[id], flag));
+                }
+                out.writeBytes("trailer\n<< /Size " + size + " /Root " + root +
+                    " 0 R >>\nstartxref\n" + xref + "\n%%EOF\n");
+            }
+        }
+    }
+}
