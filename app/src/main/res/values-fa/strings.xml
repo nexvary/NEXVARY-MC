@@ -87,4 +87,9 @@
     <string name="alpha">شفافیت</string>
     <string name="ancillary">بخش‌های اضافی</string>
     <string name="heif_subset">HEIF به رمزگشای دستگاه و یک تصویر SDR هشت‌بیتی نیاز دارد. HDR و تصاویر کاشی‌کاری‌شده پشتیبانی نمی‌شوند.</string>
+    <string name="problem">جزئیات مشکل</string>
+    <string name="copy_report">کپی گزارش تشخیصی</string>
+    <string name="reselect">انتخاب دوباره</string>
+    <string name="access_again">خواندن فایل ممکن نیست. دوباره انتخاب کنید.</string>
+    <string name="invalid_input">فایل ناشناخته، ناقص یا پشتیبانی‌نشده است. نسخه دیگری را امتحان کنید.</string>
 </resources>

@@ -87,4 +87,9 @@
     <string name="alpha">شفافیت</string>
     <string name="ancillary">اضافی حصے</string>
     <string name="heif_subset">HEIF کے لیے آلے کا ڈیکوڈر اور صرف ایک 8 بٹ SDR تصویر درکار ہے۔ HDR اور خانوں والی تصاویر معاون نہیں ہیں۔</string>
+    <string name="problem">مسئلے کی تفصیلات</string>
+    <string name="copy_report">تشخیصی رپورٹ کاپی کریں</string>
+    <string name="reselect">دوبارہ منتخب کریں</string>
+    <string name="access_again">فائل پڑھی نہیں جا سکی۔ دوبارہ منتخب کریں۔</string>
+    <string name="invalid_input">فائل نامعلوم، نامکمل یا غیر معاون ہے۔ دوسری نقل آزمائیں۔</string>
 </resources>

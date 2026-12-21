@@ -12,14 +12,14 @@ import java.util.zip.InflaterInputStream;
 
 /**
  * NEXVARY PDF Metadata Cleaner. Deliberately limited to single-revision,
- * generation-zero PDFs with classic xref and direct stream lengths. Never
+ * generation-zero PDFs with classic xref and validated stream lengths. Never
  * searches for delimiters inside binary streams, never rasterizes the output.
  */
 final class PdfProcessor {
     private static final int MAX_BYTES = 8 * 1024 * 1024, MAX_PAGES = 32;
     private static final Set<String> PROTECTED = names("Encrypt Sig ByteRange DocMDP Perms DocTimeStamp");
     private static final Set<String> COMPLEX = names(
-        "Prev XRefStm XRef ObjStm Linearized AcroForm XFA Annots JavaScript JS OpenAction AA " +
+        "Prev XRefStm XRef ObjStm Linearized AcroForm XFA JavaScript JS OpenAction AA " +
         "EmbeddedFiles EmbeddedFile Filespec AF EF Collection RichMedia Launch GoToR URI " +
         "PieceInfo OutputIntents EncryptMetadata Crypt SpiderInfo Requirements OCG OCProperties");
     private static final Set<String> PROPERTIES = names(
@@ -201,6 +201,38 @@ final class PdfProcessor {
             return i == data.length || white(data[i]) || "()<>[]{}/%".indexOf(data[i]) >= 0;
         }
 
+        // Seek only through the terminal classic table. The full sequential pass
+        // must independently match every xref offset, generation and object.
+        private Map<Integer,Integer> index;
+        private int indirectLength(int ref) throws IOException {
+            int resume = pos;
+            try {
+                if (index == null) {
+                    int start = Math.max(0, data.length - 1024);
+                    int anchor = text(start, data.length).lastIndexOf("startxref");
+                    require(anchor >= 0);
+                    pos = start + anchor + 9;
+                    pos = number(token());
+                    require(pos < data.length && at("xref"));
+                    expect("xref"); expect("0");
+                    int count = number(token());
+                    require(count > 1 && count <= 4096);
+                    index = new HashMap<>();
+                    for (int i = 0; i < count; i++) {
+                        int offset = number(token()), generation = number(token());
+                        if ("n".equals(token()) && generation == 0) index.put(i, offset);
+                    }
+                }
+                require(index.containsKey(ref));
+                pos = index.get(ref);
+                require(pos < data.length);
+                expect(Integer.toString(ref)); expect("0"); expect("obj");
+                int length = number(token());
+                expect("endobj");
+                return length;
+            } finally { pos = resume; }
+        }
+
         private void parse() throws IOException {
             require(header.matches("%PDF-1[.][0-7]") && lineBreak(8));
             pos = 8;
@@ -225,8 +257,9 @@ final class PdfProcessor {
                     require(lineBreak(pos));
                     if (data[pos++] == 13 && pos < data.length && data[pos] == 10) ++pos;
                     obj.offset = pos;
-                    obj.length = number(obj.get("Length").token);
-                    require(obj.dict.get("Length").ref == 0 && obj.length <= data.length - pos);
+                    Node length = obj.get("Length");
+                    obj.length = length.ref == 0 ? number(length.token) : indirectLength(length.ref);
+                    require(obj.length <= data.length - pos);
                     require(!obj.dict.containsKey("F") && !obj.dict.containsKey("FFilter"));
                     pos += obj.length;
                     expect("endstream");
@@ -441,7 +474,9 @@ final class PdfProcessor {
                     if (">>".equals(key)) break;
                     require(key.startsWith("/"));
                     key = key.substring(1);
-                    require(n.dict.put(key, value(depth + 1)) == null);
+                    Node child = value(depth + 1);
+                    if ("Annots".equals(key)) require(child.array != null && child.array.isEmpty());
+                    require(n.dict.put(key, child) == null);
                 }
                 Node xmp = n.dict.remove("Metadata");
                 if (xmp != null) {

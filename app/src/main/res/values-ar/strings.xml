@@ -87,4 +87,9 @@
     <string name="alpha">الشفافية</string>
     <string name="ancillary">كتل إضافية</string>
     <string name="heif_subset">يتطلب HEIF دعم فك الترميز على الجهاز وصورة واحدة بنطاق SDR وعمق 8 بت. لا ندعم HDR أو شبكات البلاطات.</string>
+    <string name="problem">تفاصيل المشكلة</string>
+    <string name="copy_report">نسخ تقرير التشخيص</string>
+    <string name="reselect">إعادة الاختيار</string>
+    <string name="access_again">تعذرت قراءة الملف. أعد اختياره.</string>
+    <string name="invalid_input">الملف غير معروف أو ناقص أو غير مدعوم. جرّب نسخة أخرى.</string>
 </resources>

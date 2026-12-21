@@ -87,4 +87,9 @@
     <string name="alpha">Saydamlık</string>
     <string name="ancillary">Ek bloklar</string>
     <string name="heif_subset">HEIF için cihaz kod çözücüsü ve tek bir 8 bit SDR görüntü gerekir. HDR ve döşemeli ızgaralar desteklenmez.</string>
+    <string name="problem">Sorun ayrıntıları</string>
+    <string name="copy_report">Tanı raporunu kopyala</string>
+    <string name="reselect">Tekrar seç</string>
+    <string name="access_again">Dosya okunamadı. Tekrar seçin.</string>
+    <string name="invalid_input">Dosya tanınmıyor, eksik veya desteklenmiyor. Başka bir kopya deneyin.</string>
 </resources>

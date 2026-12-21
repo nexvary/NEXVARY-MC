@@ -28,7 +28,7 @@ if [[ "$1" == sign ]]; then
     unzip -p unsigned.apk META-INF/version-control-info.textproto | grep -Fx "  revision: \"${approved[0]}\""
     "$tools/zipalign" -c 4 unsigned.apk
     "$tools/aapt2" dump badging unsigned.apk > info
-    grep -q "^package: name='com.nexvary.mc' versionCode='8' versionName='1.5.0'" info
+    grep -q "^package: name='com.nexvary.mc' versionCode='9' versionName='1.5.1'" info
     if grep -Eq 'application-debuggable|^uses-permission.*android.permission' info; then exit 1; fi
     if "$tools/apksigner" verify unsigned.apk >/dev/null 2>&1; then exit 1; fi
 fi
@@ -44,7 +44,7 @@ if [[ "$1" == sign ]]; then
     [[ $(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' verify) == 1 ]]
     grep -Fx 'Signer #1 certificate SHA-256 digest: 0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0' verify
     "$tools/zipalign" -c 4 signed.apk
-    name=NEXVARY-MC-1.5.0.apk
+    name=NEXVARY-MC-1.5.1.apk
     ln signed.apk "$owner/$name"
     cd "$owner"
     sha256sum "$name"

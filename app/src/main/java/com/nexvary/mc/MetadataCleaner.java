@@ -23,7 +23,7 @@ final class MetadataCleaner {
         final Set<String> retained=new LinkedHashSet<>();
         String format;
         int width,height,pages,orientation;
-        long size;
+        long size=-1;
         boolean convert,nativeHeif,reencoded;
         byte[] hash;
         File copy;
@@ -86,12 +86,16 @@ final class MetadataCleaner {
         catch(ImageProcessingException e){throw new IOException(e);}
     }
     static Report preview(Context c,Uri uri) throws IOException {
+        return preview(c,uri,new Report(),new Diagnostic());
+    }
+    static Report preview(Context c,Uri uri,Report r,Diagnostic issue) throws IOException {
         File f=snapshot(c,uri);
         try{
-            Report r=new Report();
+            issue.phase="DETECT";
             r.hash=digest(f);
             r.size=f.length();
             r.format=FormatDetector.detect(f);
+            issue.phase="PARSE";
             switch(r.format){
                 case "PNG": case "WEBP": Raster.inspect(f,r); return r;
                 case "HEIF": Heif.inspect(f,r); return r;

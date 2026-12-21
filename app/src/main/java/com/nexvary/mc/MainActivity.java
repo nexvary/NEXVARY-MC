@@ -29,6 +29,8 @@ public class MainActivity extends Page {
         volatile boolean cancelled;
         boolean excluded,duplicate,saved,saveFailed;
         String reason="";
+        Diagnostic issue=new Diagnostic();
+        MetadataCleaner.Report probe;
         Item(Uri uri){this.uri=uri;}
         boolean verified(){return error==0 && !excluded && report!=null && report.copy!=null;}
         boolean consent(){
@@ -46,7 +48,7 @@ public class MainActivity extends Page {
         volatile boolean cancel;
         volatile int notice;
         boolean busy,results,settings;
-        Item detail;
+        Item detail,replacing;
         int offset;
         void progress(Item item,int stage){
             item.stage=stage;
@@ -134,6 +136,17 @@ public class MainActivity extends Page {
     }
     @Override protected void onActivityResult(int r,int c,Intent data){
         super.onActivityResult(r,c,data);
+        if(r==101){
+            Item old=state.replacing;
+            state.replacing=null;
+            int index=state.items.indexOf(old);
+            if(!state.busy && index>=0 && c==RESULT_OK && data!=null && data.getData()!=null){
+                Item x=new Item(data.getData());
+                state.items.set(index,x);
+                state.results=false;
+                submit(Collections.singletonList(x),false);
+            }
+        }
         if(r==100 && c==RESULT_OK && data!=null) receive(data);
     }
     void receive(Intent i){
@@ -143,13 +156,22 @@ public class MainActivity extends Page {
             ClipData clip=i.getClipData();
             if(clip!=null){
                 if(clip.getItemCount()>100) throw new IllegalArgumentException();
-                for(int n=0;n<clip.getItemCount();n++) list.add(clip.getItemAt(n).getUri());
-            }else if(Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())){
-                list=i.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
-            }else if(Intent.ACTION_SEND.equals(i.getAction())){
-                list.add(i.getParcelableExtra(Intent.EXTRA_STREAM));
-            }else list.add(i.getData());
-            if(list==null || list.isEmpty() || list.size()>100) throw new IllegalArgumentException();
+                for(int n=0;n<clip.getItemCount();n++){
+                    Uri u=clip.getItemAt(n).getUri();
+                    if(u!=null) list.add(u);
+                }
+            }
+            if(list.isEmpty() && (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction()) || Intent.ACTION_SEND.equals(i.getAction()))){
+                Bundle extras=i.getExtras();
+                Object streams=extras==null?null:extras.get(Intent.EXTRA_STREAM);
+                if(streams instanceof Uri) list.add((Uri)streams);
+                else if(streams instanceof List<?> batch){
+                    if(batch.size()>100) throw new IllegalArgumentException();
+                    for(Object u:batch) if(u instanceof Uri) list.add((Uri)u);
+                }
+            }
+            if(list.isEmpty() && i.getData()!=null) list.add(i.getData());
+            if(list.isEmpty()) throw new IllegalArgumentException();
             showReview(list);
         }catch(RuntimeException e){toast(R.string.limits);}
     }
@@ -207,21 +229,26 @@ public class MainActivity extends Page {
     static void perform(Context app,Session s,Item item,boolean clean){
         MetadataCleaner.Report r=item.report;
         File copy=null;
+        item.issue=new Diagnostic();
         try{
             if(s.cancel || item.cancelled) return;
             s.progress(item,1);
             if(r==null){
-                item.report=r=MetadataCleaner.preview(app,item.uri);
-                item.name=label(app,item.uri);
+                if(item.uri!=null && "content".equals(item.uri.getScheme())) item.name=label(app,item.uri);
+                item.probe=new MetadataCleaner.Report();
+                s.progress(item,1);
+                item.report=r=MetadataCleaner.preview(app,item.uri,item.probe,item.issue);
             }
             if(clean && item.consent() && !s.cancel && !item.cancelled){
                 s.progress(item,2);
+                item.issue.phase="PROCESS";
                 copy=MetadataCleaner.clean(app,item.uri,r);
             }
         }catch(MetadataCleaner.Unsupported e){
+            item.issue.fail(e,item.probe);
             item.error=R.string.unsupported;
             item.reason=Objects.toString(e.getMessage(),"");
-        }catch(Exception|OutOfMemoryError e){item.error=R.string.failed;}
+        }catch(Exception|OutOfMemoryError e){item.issue.fail(e,item.probe);item.error=R.string.failed;}
         finally{
             item.stage=3;
             if(s.cancel || item.cancelled){
@@ -353,7 +380,7 @@ public class MainActivity extends Page {
     }
     String error(Item x){
         if(x.error==R.string.cancel) return getString(R.string.cancelled);
-        if(x.error!=R.string.unsupported) return getString(R.string.failed);
+        if(x.error!=R.string.unsupported) return getString(x.issue.hint);
         return getString(R.string.unsupported)+" · "+switch(x.reason){
             case "ANIMATION" -> getString(R.string.animation);
             case "PROTECTED" -> getString(R.string.protected_pdf);
@@ -362,7 +389,8 @@ public class MainActivity extends Page {
             case "HEIF" -> getString(R.string.heif_subset);
             case "COLOR" -> "ICC / HDR";
             case "ORIENTATION" -> "EXIF 0x0112";
-            default -> getString(R.string.limits);
+            case "LIMIT" -> getString(R.string.limits);
+            default -> getString(R.string.invalid_input);
         };
     }
     void compare(Item item){
@@ -506,6 +534,19 @@ public class MainActivity extends Page {
             button(getString(R.string.clear),v->confirmClear(),false);
         }
     }
+    void problem(Item x){
+        if(x.issue.report.isEmpty()) return;
+        button(getString(R.string.problem),v->new AlertDialog.Builder(this)
+            .setTitle(R.string.problem).setMessage(x.issue.report)
+            .setNegativeButton(android.R.string.cancel,null)
+            .setPositiveButton(R.string.copy_report,(dialog,which)->{
+                ClipData clip=ClipData.newPlainText("MC",x.issue.report);
+                PersistableBundle flags=new PersistableBundle();
+                flags.putBoolean("android.content.extra.IS_SENSITIVE",true);
+                clip.getDescription().setExtras(flags);
+                getSystemService(ClipboardManager.class).setPrimaryClip(clip);
+            }).show(),false);
+    }
     void display(Item item){
         text(title(item),20);
         if(item.excluded){
@@ -521,13 +562,22 @@ public class MainActivity extends Page {
             text(getString(R.string.before)+" · "+(labels.isEmpty()?"—":describe(labels)),15);
         }
         if(item.error!=0 || r==null){
-            text(error(item),16);
-            button(getString(R.string.compare),v->compare(item),false);
+            if(r==null && item.probe!=null && item.probe.size>=0)
+                text(Objects.toString(item.probe.format,"?")+" · "+size(item.probe.size),15);
+            text(error(item)+" "+item.issue.code,16);
+            problem(item);
+            if(r!=null) button(getString(R.string.compare),v->compare(item),false);
+            button(getString(R.string.reselect),v->{
+                state.replacing=item;
+                try{startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),101);}
+                catch(ActivityNotFoundException e){state.replacing=null;toast(R.string.no_handler);}
+            },false);
             button(getString(R.string.retry),v->retry(item),false);
         }else if(item.verified()){
             text("✓ "+getString(R.string.after)+" · "+outputFormat(r.copy)+" · "+size(r.copy.length()),16).setTextColor(accent());
             button(getString(R.string.compare),v->compare(item),false);
-            if(item.saveFailed) text(getString(R.string.failed),15);
+            if(item.saveFailed){text(getString(R.string.failed)+" "+item.issue.code,15);problem(item);}
             if(item.saved) text(getString(R.string.saved),15);
             else button(getString(R.string.save),v->save(item),true);
             button(getString(R.string.share),v->share(r.copy),false);
@@ -618,7 +668,7 @@ public class MainActivity extends Page {
                 s.progress(item,1);
                 try{
                     if(!s.cancel && !item.cancelled) saveCopy(cr,s,item);
-                }catch(Exception|OutOfMemoryError e){item.saveFailed=true;s.notice=R.string.failed;}
+                }catch(Exception|OutOfMemoryError e){item.issue=new Diagnostic();item.issue.phase="SAVE";item.issue.fail(e,item.report);item.saveFailed=true;s.notice=R.string.failed;}
                 finally{s.progress(item,3);}
             }
         });

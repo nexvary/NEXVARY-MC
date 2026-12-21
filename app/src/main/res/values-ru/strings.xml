@@ -87,4 +87,9 @@
     <string name="alpha">Прозрачность</string>
     <string name="ancillary">Дополнительные блоки</string>
     <string name="heif_subset">Для HEIF нужен декодер устройства и одно 8-битное изображение SDR. HDR и мозаики не поддерживаются.</string>
+    <string name="problem">Сведения о проблеме</string>
+    <string name="copy_report">Копировать отчёт диагностики</string>
+    <string name="reselect">Выбрать заново</string>
+    <string name="access_again">Файл не читается. Выберите его снова.</string>
+    <string name="invalid_input">Файл неизвестен, неполон или не поддерживается. Попробуйте другую копию.</string>
 </resources>

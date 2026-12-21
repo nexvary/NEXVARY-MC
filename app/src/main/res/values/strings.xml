@@ -87,4 +87,9 @@
     <string name="alpha">Transparency</string>
     <string name="ancillary">Additional chunks</string>
     <string name="heif_subset">HEIF needs a device decoder and one 8-bit SDR image. HDR and tiled grids are unsupported.</string>
+    <string name="problem">Problem details</string>
+    <string name="copy_report">Copy diagnostic report</string>
+    <string name="reselect">Select again</string>
+    <string name="access_again">Cannot read the file. Select it again.</string>
+    <string name="invalid_input">Unknown, incomplete or unsupported file. Try another copy.</string>
 </resources>

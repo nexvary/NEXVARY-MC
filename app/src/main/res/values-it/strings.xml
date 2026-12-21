@@ -87,4 +87,9 @@
     <string name="alpha">Trasparenza</string>
     <string name="ancillary">Blocchi aggiuntivi</string>
     <string name="heif_subset">HEIF richiede un decoder sul dispositivo e una sola immagine SDR a 8 bit. HDR e griglie a riquadri non sono supportati.</string>
+    <string name="problem">Dettagli del problema</string>
+    <string name="copy_report">Copia rapporto diagnostico</string>
+    <string name="reselect">Seleziona di nuovo</string>
+    <string name="access_again">File illeggibile. Selezionalo di nuovo.</string>
+    <string name="invalid_input">File sconosciuto, incompleto o non supportato. Prova una copia diversa.</string>
 </resources>

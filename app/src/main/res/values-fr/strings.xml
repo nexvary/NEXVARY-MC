@@ -87,4 +87,9 @@
     <string name="alpha">Transparence</string>
     <string name="ancillary">Blocs supplémentaires</string>
     <string name="heif_subset">HEIF nécessite un décodeur sur l’appareil et une seule image SDR 8 bits. HDR et mosaïques ne sont pas pris en charge.</string>
+    <string name="problem">Détails du problème</string>
+    <string name="copy_report">Copier le diagnostic</string>
+    <string name="reselect">Choisir à nouveau</string>
+    <string name="access_again">Fichier illisible. Sélectionnez-le à nouveau.</string>
+    <string name="invalid_input">Fichier inconnu, incomplet ou non pris en charge. Essayez une autre copie.</string>
 </resources>

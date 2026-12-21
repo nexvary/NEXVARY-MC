@@ -40,6 +40,8 @@ def verify(apk, code, version):
     signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\w+)$", details, re.M)
     require(signers == [CERT], "Unexpected signing certificate")
     if code == 8:
+        require(digest == "8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984", "Unexpected 1.5.0 bytes")
+    if code >= 8:
         # API 29+ selects v3. Also verify the v2 compatibility range explicitly.
         details = cmd("apksigner", "verify", "--min-sdk-version", "24", "--verbose", "--print-certs", apk).decode()
         require(re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest: (\w+)$", details, re.M) == [CERT], "Unexpected compatibility signer")
@@ -154,12 +156,13 @@ def saved_jpeg():
 
 def run():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("clean", "upgrade"))
+    parser.add_argument("mode", choices=("clean", "upgrade", "recent", "chain"))
     parser.add_argument("candidate", type=Path)
     parser.add_argument("previous", nargs="?", type=Path)
+    parser.add_argument("middle", nargs="?", type=Path)
     args = parser.parse_args()
-    upgrade = args.mode == "upgrade"
-    require(upgrade == bool(args.previous), "Supply official v1.4.0 only for an upgrade")
+    upgrade = args.mode != "clean"
+    require(upgrade == bool(args.previous), "Supply an official baseline for upgrades")
     serial = cmd("adb", "get-serialno").decode().strip()
     require(serial.startswith("emulator-") and "1" in (shell("getprop","ro.kernel.qemu"),shell("getprop","ro.boot.qemu")),
             "Only disposable AOSP emulators are supported")
@@ -168,18 +171,24 @@ def run():
     evidence = Path("evidence") / f"{args.mode}-{api}"
     evidence.mkdir(parents=True, exist_ok=False)
     result = {"api": api, "mode": args.mode, "signer": CERT,
-              "candidate": verify(args.candidate, 8, "1.5.0")}
+              "candidate": verify(args.candidate, 9, "1.5.1")}
     if upgrade:
-        result["previous"] = verify(args.previous, 7, "1.4.0")
+        result["previous"] = verify(args.previous, 8, "1.5.0") if args.mode=="recent" else verify(args.previous, 7, "1.4.0")
         before = install(args.previous)
         start()
-        find_text("Select JPEG photos")
-        process("1.jpg", "image/jpeg", "en", old=True)
+        find_text("Choose files" if args.mode=="recent" else "Select JPEG photos")
+        process("1.jpg", "image/jpeg", "en", old=args.mode!="recent")
         result["saved_jpeg"] = saved_jpeg()
         start()
         find_text("Language", tap=True)
         find_text("العربية", tap=True)
         find_text("اللغة")
+        if args.mode=="chain":
+            result["middle"]=verify(args.middle,8,"1.5.0")
+            require(install(args.middle,replace=True)==before,"Intermediate installation identity changed")
+            start()
+            find_text("اختيار الملفات")
+            require(saved_jpeg()==result["saved_jpeg"],"Intermediate copy changed")
         after = install(args.candidate, replace=True)
         require(before == after, "Installation identity changed")
         require(saved_jpeg() == result["saved_jpeg"], "User output changed during upgrade")
@@ -211,7 +220,7 @@ def run():
                   if re.fullmatch(r"/sdcard/Pictures/MC-[a-f0-9-]+\.jpg", path)}
         require(result["saved_jpeg"] in hashes, "Previous output lost after restart")
     dump = shell("dumpsys","package",PACKAGE)
-    require("versionName=1.5.0" in dump and "versionCode=8 " in dump, "Installed version changed")
+    require("versionName=1.5.1" in dump and "versionCode=9 " in dump, "Installed version changed")
     events = cmd("adb","logcat","-d","-b","events","-s","am_anr","am_crash")
     require(PACKAGE.encode() not in events, "App crash or ANR in emulator log")
     require(sha256(args.candidate.read_bytes()).hexdigest()==result["candidate"],"Candidate changed")

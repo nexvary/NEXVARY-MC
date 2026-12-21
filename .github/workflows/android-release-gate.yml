@@ -59,7 +59,7 @@ jobs:
           sha256sum app-release-unsigned.apk > SHA256SUMS
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: unsigned-candidate-1.5.0
+          name: unsigned-candidate-1.5.1
           path: |
             app/build/outputs/apk/release/app-release-unsigned.apk
             app/build/outputs/apk/release/output-metadata.json

@@ -8,6 +8,7 @@ name=$(basename "$local_apk")
 case "$tag:$name" in
     v1.4.0:NEXVARY-MC-1.4.0.apk) code=7 ;;
     v1.5.0:NEXVARY-MC-1.5.0.apk) code=8 ;;
+    v1.5.1:NEXVARY-MC-1.5.1.apk) code=9 ;;
     *) exit 1 ;;
 esac
 test "$TRUSTED_CERT_SHA256" = 0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0

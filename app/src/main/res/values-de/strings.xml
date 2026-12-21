@@ -87,4 +87,9 @@
     <string name="alpha">Transparenz</string>
     <string name="ancillary">Zusatzblöcke</string>
     <string name="heif_subset">HEIF erfordert einen Gerätedecoder und ein einzelnes 8-Bit-SDR-Bild. HDR und Kachelraster werden nicht unterstützt.</string>
+    <string name="problem">Fehlerdetails</string>
+    <string name="copy_report">Diagnosebericht kopieren</string>
+    <string name="reselect">Neu auswählen</string>
+    <string name="access_again">Datei nicht lesbar. Erneut auswählen.</string>
+    <string name="invalid_input">Datei unbekannt, unvollständig oder nicht unterstützt. Andere Kopie versuchen.</string>
 </resources>
