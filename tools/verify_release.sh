@@ -29,4 +29,4 @@ verify "$local_apk"
 gh release download "$tag" -R nexvary/NEXVARY-MC -p "$name" -p SHA256SUMS -D "$dir"
 cmp "$local_apk" "$dir/$name"
 verify "$dir/$name"
-(cd "$dir"; sha256sum "$name" | grep -Fxf SHA256SUMS)
+(cd "$dir"; sha256sum "$name" | grep -Fx -f <(sed 's/\r$//' SHA256SUMS))

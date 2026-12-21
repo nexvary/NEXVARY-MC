@@ -1,6 +1,8 @@
 # ملحق تأهيل NEXVARY MC 1.5.0 الموقّع
 
-[نتائج التحقق بعد النشر](https://github.com/nexvary/NEXVARY-MC/blob/qualification/mc-150-signed/docs/v1.5.0/SIGNED-RC2.ar.md)
+## الحالة النهائية
+
+[اكتمل قبول 45 من 45 بعد النشر](ACCEPTANCE-FINAL.ar.md). يوضح السجل التالي المراحل السابقة.
 
 ## A32 — PASS على محاكي Android 15
 
