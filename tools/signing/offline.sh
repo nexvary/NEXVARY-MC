@@ -37,6 +37,8 @@ javac -proc:none -cp "$lib" -d . "$source_dir/OwnerSigner.java"
 java -XX:-UsePerfData -cp "$lib:." OwnerSigner "$1"
 if [[ "$1" == sign ]]; then
     "$tools/apksigner" verify --verbose --print-certs signed.apk > verify
+    # Verify against the real minSdk first, then check both v2 and v3 ranges.
+    "$tools/apksigner" verify --min-sdk-version 24 --verbose --print-certs signed.apk > verify
     grep -q '^Verified using v2 .*: true' verify
     grep -q '^Verified using v3 .*: true' verify
     [[ $(grep -c '^Signer #[0-9]* certificate SHA-256 digest:' verify) == 1 ]]
