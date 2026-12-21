@@ -30,14 +30,35 @@
 8dd4c4df0cf5f7200bcf7922effda538b02e2210aca00d6981391a2cbe11085c
 ```
 
-Pick photos or send them to NEXVARY MC from another app. Save any copies you need before leaving the results screen. Android may evict cached files. Delete temporary copies after sharing.
+### Which version do I need?
 
-### What changes
+**The download and screenshots above are for 1.4.0.** That signed release cleans baseline and progressive JPEG only. It renders to sRGB and re-encodes at quality 96, which may change pixels and colors. The screenshots use synthetic data on an Android emulator.
 
-* Baseline and progressive JPEG only. Up to 100 files, 24 MiB each, at most 16 megapixels and fewer on low-memory devices. PNG, WebP, HEIC, animation, multiple pictures, unsupported JPEG modes and trailing attachments are rejected. A renamed file is checked by content.
-* Android applies display orientation and renders to sRGB. JPEG re-encoding at quality 96 may alter pixels and wide-gamut colors. The app removes APP and comment segments including EXIF, XMP, IPTC and original ICC profiles. It reopens the output with a segment parser, metadata-extractor and a bitmap decoder. A failed check blocks export.
-* Preview identifies selected tags and containers without displaying private values. An APP marker alone does not establish that it contains personal data. Faces, names, watermarks and information encoded in pixels may remain. Saved files can acquire filesystem dates and other information from Android or receiving apps.
-* Processing runs locally without network or library-wide photo access, ads, analytics, accounts or subscriptions. External apps, including cloud document providers, have their own policies. Company links open only on request.
+**1.5.0 is in development.** The table describes the scope of this branch. Check the [acceptance record](ACCEPTANCE.md) for tested devices and outstanding checks before relying on a format.
+
+| Input | Scope in 1.5.0 | Important limits |
+| --- | --- | --- |
+| JPEG / JPG | Baseline and progressive. Strip APP and comment segments including EXIF, GPS, XMP and IPTC. | A scan-preserving path avoids recompression when safe. Orientation or color correction can require re-encoding. |
+| PNG | Static images, including transparency. Strip text, EXIF and time chunks while keeping compressed image data. | No APNG. Some color profiles and display transforms are unsupported. |
+| WebP | Static lossy or lossless images, including alpha. Rebuild the container without EXIF and XMP. | No animation. Files requiring unsupported color profiles are rejected. |
+| HEIC / HEIF | Experimental. Only selected HEVC still images on devices that can decode them. | Keeping HEIC depends on file structure. Conversion to PNG requires your choice and can increase size. Do not assume support for HDR, depth or multi-image photos. |
+| PDF | Restricted to simple, single-revision documents with classic cross-reference tables. Rewrite the file without supported document properties, IDs and XMP. | Up to 8 MiB and 32 pages. Signed, encrypted, annotated and interactive documents, attachments and many modern PDF structures are unsupported. |
+
+### Clean a batch in the development build
+
+1. Select **Choose files**, or select items in another app and use **Share → NEXVARY MC**. For a mixed batch, use the system picker if the sending app hides incompatible targets.
+2. Review the detected categories. Exclude unwanted entries and check duplicate warnings. A container such as EXIF can hold several fields. Counts describe detected categories, not the number of personal details.
+3. Select **Create clean copies**. Check the result for each file. If a file fails, check access, size and free space before retrying. A rejected file keeps its original contents.
+4. Open **Before and after**. For example, a GPS category marked **Removed** was found before cleaning and cleared in the checked output. **Retained** identifies data needed for display or content. **Not verified** does not establish removal.
+5. Save or share verified copies. Save any copies you need before leaving results. Android may evict cached files. Wait until the receiving app has finished reading before deleting temporary copies.
+
+### What verification covers
+
+The app checks file contents rather than trusting the name. It opens the new copy and checks supported metadata and image or page structure. PNG and WebP checks include decoding. For supported PDFs, the app compares page counts, dimensions, retained streams and reduced-resolution page renderings. The output keeps page content as PDF, so a searchable page can remain searchable.
+
+**Review what people can see.** Faces, text, signatures printed on a page, watermarks and information embedded in pixels can remain. A PDF can contain sensitive text and embedded resources outside the checked metadata. This tool does not redact documents. Android or the receiving app may add dates or other properties.
+
+Choose up to 100 files. Each input is limited to 24 MiB, with tighter format-specific limits. Images are limited to 16 megapixels or fewer depending on memory. Malformed, unsupported or unverified files are ineligible for export. Read the [privacy policy](PRIVACY.md) and [security guidance](SECURITY.md).
 
 ### Build and verify
 
@@ -57,6 +78,12 @@ Run device tests on disposable emulators only. They save synthetic examples to P
 sha256sum -c SHA256SUMS
 apksigner verify --verbose --print-certs NEXVARY-MC-1.4.0.apk
 ```
+
+The SHA-256 of the 1.4.0 signing certificate is distinct from the APK digest. For updates, compare the certificate below and install the newer official APK over your existing app. Stop and check the source if Android refuses the update. Do not uninstall to bypass a signer mismatch.
+
+`0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0`
+
+[Apache 2.0 license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Dependencies](DEPENDENCIES.md) · [Changelog](CHANGELOG.md)
 
 English · العربية · Türkçe · Español · Deutsch · Italiano · Français · اردو · فارسی · Русский
 
