@@ -7,6 +7,7 @@ import json
 import re
 import shlex
 import subprocess
+import tempfile
 import time
 import uuid
 import xml.etree.ElementTree as ET
@@ -92,22 +93,40 @@ def start(*args):
     require("Status: ok" in result, "App launch failed")
 
 
-def process(asset, mime, language, old=False):
+def stage(asset, mime):
     # Create synthetic files through the system content provider with a temporary read grant.
-    collection = "content://media/external/" + ("downloads" if mime == "application/pdf" else "images/media")
+    # API 29 can reject shell content writes while returning exit status 0.
+    # Stage only a synthetic public sample and request a system media scan.
+    pdf = mime == "application/pdf"
+    collection = "content://media/external/" + ("file" if pdf else "images/media")
     suffix = ".heic" if mime == "image/heic" else Path(asset).suffix
     name = "fixture-" + uuid.uuid4().hex + suffix
-    shell("content", "insert", "--uri", collection,
-          "--bind", "_display_name:s:"+name, "--bind", "mime_type:s:"+mime)
-    row = shell("content", "query", "--uri", collection, "--projection", "_id",
-                "--where", f"_display_name='{name}'")
-    ids = re.findall(r"_id=(\d+)", row)
-    require(len(ids) == 1, "Cannot locate synthetic fixture")
-    uri = collection + "/" + ids[0]
+    path = ("/sdcard/Download/" if pdf else "/sdcard/Pictures/") + name
     fixture = (ASSETS/asset).read_bytes()
     if mime == "image/heic":
         fixture = base64.b64decode(fixture)
-    cmd("adb", "exec-in", "content", "write", "--uri", uri, data=fixture)
+    with tempfile.TemporaryDirectory() as temp:
+        local = Path(temp) / name
+        local.write_bytes(fixture)
+        cmd("adb", "push", local, path)
+    require(cmd("adb","exec-out","cat",path)==fixture, "Fixture staging failed")
+    shell("am","broadcast","-a","android.intent.action.MEDIA_SCANNER_SCAN_FILE",
+          "-d","file://" + path)
+    end = time.monotonic() + 60
+    while True:
+        row = shell("content", "query", "--uri", collection, "--projection", "_id",
+                    "--where", f"_display_name='{name}'")
+        ids = re.findall(r"_id=(\d+)", row)
+        if ids or time.monotonic() >= end:
+            break
+        time.sleep(1)
+    require(len(ids) == 1, "Cannot locate synthetic fixture")
+    uri = collection + "/" + ids[0]
+    return path, fixture, uri
+
+
+def process(asset, mime, language, old=False):
+    path, fixture, uri = stage(asset, mime)
     start("-a", "android.intent.action.SEND", "-d", uri, "-t", mime,
           "--grant-read-uri-permission", "--eu", "android.intent.extra.STREAM", uri)
     clean_label = "Create clean copies" if language == "en" else "إنشاء نسخ نظيفة"
@@ -118,7 +137,7 @@ def process(asset, mime, language, old=False):
     else:
         find_text("Save copy" if language == "en" else "حفظ نسخة", tap=True)
         find_text("Copy saved" if language == "en" else "تم حفظ النسخة")
-    require(cmd("adb", "exec-out", "content", "read", "--uri", uri) == fixture, "Input changed")
+    require(cmd("adb", "exec-out", "cat", path) == fixture, "Input changed")
 
 
 def saved_jpeg():
