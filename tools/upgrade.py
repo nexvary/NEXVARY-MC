@@ -67,6 +67,12 @@ def install(apk, replace=False):
 
 def find_text(label, tap=False):
     end = time.monotonic() + 65
+    if tap:
+        # Portrait AOSP lab devices. Keep the status and three-button bars out of taps.
+        width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm", "size"))[-1])
+        density = int(re.findall(r"\d+", shell("wm", "density"))[-1])
+        require(height > width, "Expected portrait emulator")
+        top, bottom = 32*density//160, height - 52*density//160
     last = None
     down = True
     while time.monotonic() < end:
@@ -75,6 +81,7 @@ def find_text(label, tap=False):
             time.sleep(1)
             continue
         xml = ET.fromstring(raw[raw.index(b"<hierarchy"):raw.index(b"</hierarchy>")+12])
+        direction = None
         for node in xml.iter("node"):
             if node.get("package") != PACKAGE or node.get("text") != label:
                 continue
@@ -82,7 +89,13 @@ def find_text(label, tap=False):
             if x2 <= x1 or y2-y1 < 24 or node.get("enabled") == "false":
                 continue
             if tap:
-                shell("input", "tap", (x1+x2)//2, (y1+y2)//2)
+                lo, hi = max(top, y1), min(bottom, y2)
+                if hi-lo < 12*density//160:
+                    direction = y2 > bottom
+                    continue
+                x, y = (x1+x2)//2, (lo+hi)//2
+                print("Target", label, (x1,y1,x2,y2), "tap", (x,y), "safe Y", (top,bottom), flush=True)
+                shell("input", "tap", x, y)
             return
         container = next((n for n in xml.iter("node") if n.get("package") == PACKAGE
                           and n.get("scrollable") == "true"), None)
@@ -90,7 +103,9 @@ def find_text(label, tap=False):
             x1, y1, x2, y2 = map(int, re.findall(r"\d+", container.get("bounds")))
             # Avoid flinging past a control or tapping a clipped system-bar edge.
             visible = [(n.get("text"), n.get("bounds")) for n in container.iter("node")]
-            if visible == last:
+            if direction is not None:
+                down = direction
+            elif visible == last:
                 down = not down
             last = visible
             a, b = y1 + (y2-y1)*7//10, y1 + (y2-y1)*3//10
@@ -211,6 +226,8 @@ def run():
                 raise
             print(asset, str(error), flush=True)
             failures.append(asset)
+            events = cmd("adb","logcat","-d","-b","events","-s","am_anr","am_crash")
+            print("App ANR/crash event observed:", PACKAGE.encode() in events, flush=True)
             (evidence/(asset+".failure.png")).write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
             continue
         (evidence/(asset+".png")).write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
