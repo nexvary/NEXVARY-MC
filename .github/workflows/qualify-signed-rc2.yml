@@ -1,6 +1,8 @@
-name: MC signed RC2 acceptance
+name: MC 1.5.0 public APK acceptance
 on:
-  workflow_dispatch:
+  push:
+    branches: [qualification/mc-150-signed]
+    paths: [.github/workflows/qualify-signed-rc2.yml]
 permissions:
   contents: read
   actions: read
@@ -18,12 +20,10 @@ jobs:
         with:
           persist-credentials: false
           ref: 4f65d83e3ae208a2f235a3ba7ee5c9cd545bf359
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
-        with:
-          name: signed-candidate-1.5.0
-          run-id: 50865247654
-          github-token: ${{ github.token }}
-          path: candidate
+      - name: Download public artifact without authentication
+        run: |
+          mkdir candidate
+          curl -fLsS --retry 4 https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk -o candidate/NEXVARY-MC-1.5.0.apk
       - run: echo '8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984  candidate/NEXVARY-MC-1.5.0.apk' | sha256sum -c -
       - name: Install build tools and fetch official baseline
         run: |
@@ -34,6 +34,12 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: Check published signature and checksum
+        if: matrix.api == 29 && matrix.mode == 'clean'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TRUSTED_CERT_SHA256: 0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0
+        run: bash tools/verify_release.sh candidate/NEXVARY-MC-1.5.0.apk v1.5.0
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: ${{ matrix.api }}
