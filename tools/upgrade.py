@@ -180,6 +180,8 @@ def run():
         process("1.jpg", "image/jpeg", "en", old=args.mode!="recent")
         result["saved_jpeg"] = saved_jpeg()
         start()
+        if args.mode=="recent":
+            find_text("Settings", tap=True)
         find_text("Language", tap=True)
         find_text("العربية", tap=True)
         find_text("اللغة")
