@@ -23,7 +23,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir candidate
-          gh release download v1.5.0 -R nexvary/NEXVARY-MC -p NEXVARY-MC-1.5.0.apk -D candidate
+          gh api -H 'Accept: application/octet-stream' repos/nexvary/NEXVARY-MC/releases/assets/917056962 > candidate/NEXVARY-MC-1.5.0.apk
           echo '8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984  candidate/NEXVARY-MC-1.5.0.apk' | sha256sum -c -
       - name: Install build tools and fetch official baseline
         run: |
