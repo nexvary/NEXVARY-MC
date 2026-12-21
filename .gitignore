@@ -7,3 +7,11 @@ local.properties
 *.apk
 .idea/
 *.iml
+*.pfx
+*.pkcs12
+*.key
+*.pem
+keystore.properties
+signing.properties
+recovery-*.zip
+NEXVARY-MC-backup*.zip

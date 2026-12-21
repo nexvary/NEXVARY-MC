@@ -1,14 +1,36 @@
-<img src="brand/NEXVARY-MC-Forensic-Lens.png" width="112" alt="NEXVARY MC">
+<p align="center">
+  <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="116" alt="NEXVARY MC">
+</p>
+<h1 align="center">NEXVARY Metadata Cleaner</h1>
+<p align="center">
+  <strong>Remove hidden metadata from JPEG photos before sharing them.</strong><br>
+  Review location, camera and author tags on your device. Save a verified copy or share it directly while keeping the original intact.
+</p>
+<p align="center">Free and open source · Works offline · No ads, tracking or subscriptions</p>
+<p align="center">
+  <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0.apk"><img src="brand/download-en.svg" width="288" alt="Download APK · NEXVARY MC 1.4.0"></a>
+</p>
+<p align="center">
+  Android 10+ · 5.24 MiB · Apache-2.0<br>
+  <a href="README.ar.md">العربية</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.4.0">Release notes</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/SHA256SUMS">SHA-256</a> · <a href="screenshots/">All screenshots</a>
+</p>
 
-# NEXVARY Metadata Cleaner
+<p align="center">
+  <a href="screenshots/en-home.png"><img src="screenshots/en-home.png" width="23%" alt="Choose JPEG photos"></a>
+  <a href="screenshots/en-review.png"><img src="screenshots/en-review.png" width="23%" alt="Review detected metadata"></a>
+  <a href="screenshots/en-results.png"><img src="screenshots/en-results.png" width="23%" alt="Save or share a verified copy"></a>
+  <a href="screenshots/en-about.png"><img src="screenshots/en-about.png" width="23%" alt="About NEXVARY MC"></a>
+</p>
 
-[العربية](README.ar.md) · Android 10+ · Apache-2.0 · 1.4.0 candidate (7)
+### Install and verify
 
-Create a fresh JPEG before sharing a photo. Pick files or share them to NEXVARY MC, review detected fields, then create copies. Each verified result can be saved in Pictures or shared with temporary read access. Original files are never edited. Delete temporary copies after sharing. Leaving the results page loses access to unsaved results. Android may evict cached files.
+[Download the signed APK](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0.apk) on your Android device and open it. If prompted, allow installation from your browser for this installation, then turn that permission off. To check the file, compare its SHA-256 with the value below.
 
-[Android 10 screenshots](screenshots/)
+```text
+8dd4c4df0cf5f7200bcf7922effda538b02e2210aca00d6981391a2cbe11085c
+```
 
-<img src="screenshots/en-home.png" width="22%" alt="home"> <img src="screenshots/en-review.png" width="22%" alt="review"> <img src="screenshots/en-results.png" width="22%" alt="results"> <img src="screenshots/en-about.png" width="22%" alt="about">
+Pick photos or send them to NEXVARY MC from another app. Save any copies you need before leaving the results screen. Android may evict cached files. Delete temporary copies after sharing.
 
 ### What changes
 
@@ -29,7 +51,7 @@ python3 tools/release_gate.py app/build/outputs/apk/{debug,release}/output-metad
 ./gradlew connectedDebugAndroidTest
 ```
 
-Run device tests on disposable emulators only. They save synthetic examples to Pictures. See [acceptance](ACCEPTANCE.md) for outstanding checks. Release builds are unsigned by default. For a published APK compare both the SHA-256 digest and the signer certificate with trusted independent records.
+Run device tests on disposable emulators only. They save synthetic examples to Pictures. See the [acceptance results](ACCEPTANCE.md). Release builds are unsigned by default. For a published APK compare both the SHA-256 digest and the signer certificate with trusted independent records.
 
 ```sh
 sha256sum -c SHA256SUMS

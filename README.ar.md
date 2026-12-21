@@ -1,14 +1,36 @@
-<img src="brand/NEXVARY-MC-Forensic-Lens.png" width="112" alt="NEXVARY MC">
+<p align="center">
+  <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="116" alt="NEXVARY MC">
+</p>
+<h1 align="center">منظّف البيانات الوصفية من NEXVARY</h1>
+<p align="center">
+  <strong>أزل البيانات الوصفية المخفية من صور JPEG قبل مشاركتها.</strong><br>
+  راجع حقول الموقع والكاميرا والمؤلف على جهازك. احفظ نسخة متحقّقًا منها أو شاركها مباشرة مع الاحتفاظ بالصورة الأصلية.
+</p>
+<p align="center">مجاني ومفتوح المصدر · يعمل دون اتصال · بلا إعلانات أو تتبّع أو اشتراكات</p>
+<p align="center">
+  <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0.apk"><img src="brand/download-ar.svg" width="288" alt="تحميل APK · NEXVARY MC 1.4.0"></a>
+</p>
+<p align="center">
+  أندرويد 10 فأحدث · 5.24 MiB · Apache-2.0<br>
+  <a href="README.md">English</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.4.0">ملاحظات الإصدار</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/SHA256SUMS">SHA-256</a> · <a href="screenshots/">كل اللقطات</a>
+</p>
 
-# منظّف البيانات الوصفية من NEXVARY
+<p align="center">
+  <a href="screenshots/ar-home.png"><img src="screenshots/ar-home.png" width="23%" alt="اختيار صور JPEG"></a>
+  <a href="screenshots/ar-review.png"><img src="screenshots/ar-review.png" width="23%" alt="مراجعة البيانات المكتشفة"></a>
+  <a href="screenshots/ar-results.png"><img src="screenshots/ar-results.png" width="23%" alt="حفظ النسخة أو مشاركتها"></a>
+  <a href="screenshots/ar-about.png"><img src="screenshots/ar-about.png" width="23%" alt="عن التطبيق"></a>
+</p>
 
-[English](README.md) · أندرويد 10 فأحدث · Apache-2.0 · مرشح 1.4.0 ‏(7)
+### التثبيت والتحقق
 
-اختر صور JPEG أو أرسلها إلى التطبيق من قائمة المشاركة. راجع الحقول المكتشفة لكل صورة ثم أنشئ نسخًا جديدة. يمكنك حفظ النسخة التي اجتازت التحقق في مجلد الصور أو مشاركتها بإذن قراءة مؤقت. تبقى الصور الأصلية دون تعديل. احفظ ما تحتاجه قبل مغادرة النتائج ثم احذف النسخ المؤقتة بعد انتهاء المشاركة. قد يمسح النظام الملفات المؤقتة.
+[نزّل ملف APK الموقّع](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0.apk) وافتحه على جهاز أندرويد. إذا طلب النظام إذن التثبيت من المتصفح، فعّله لهذا التثبيت ثم أوقفه. للتحقق من الملف، قارن بصمة SHA-256 بالقيمة التالية.
 
-[لقطات التطبيق على أندرويد 10](screenshots/)
+```text
+8dd4c4df0cf5f7200bcf7922effda538b02e2210aca00d6981391a2cbe11085c
+```
 
-<img src="screenshots/ar-home.png" width="22%" alt="home"> <img src="screenshots/ar-review.png" width="22%" alt="review"> <img src="screenshots/ar-results.png" width="22%" alt="results"> <img src="screenshots/ar-about.png" width="22%" alt="about">
+اختر الصور أو أرسلها إلى التطبيق من قائمة المشاركة. احفظ ما تحتاجه قبل مغادرة شاشة النتائج. قد يمسح النظام الملفات المؤقتة. احذف النسخ المؤقتة بعد انتهاء المشاركة.
 
 ### حدود التنظيف
 
@@ -29,7 +51,7 @@ python3 tools/release_gate.py app/build/outputs/apk/{debug,release}/output-metad
 ./gradlew connectedDebugAndroidTest
 ```
 
-نسخة البناء غير موقّعة افتراضيًا. راجع [نتائج القبول](ACCEPTANCE.md). عند نشر نسخة رسمية قارن البصمة وشهادة التوقيع بسجل موثوق مستقل.
+نسخة البناء غير موقّعة افتراضيًا. راجع [نتائج القبول](ACCEPTANCE.md). عند التحقق من النسخة الرسمية قارن البصمة وشهادة التوقيع بسجل موثوق مستقل.
 
 ```sh
 sha256sum -c SHA256SUMS

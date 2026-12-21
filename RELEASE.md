@@ -1,6 +1,8 @@
 <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="96" alt="NEXVARY MC">
 
-# NEXVARY MC 1.4.0 · Candidate
+# NEXVARY MC 1.4.0
+
+[Download the signed APK · تحميل التطبيق الموقّع](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0.apk)
 
 Review hidden JPEG fields before sharing. Save a verified copy to Pictures or share it directly. Processing stays on the device with no ads, tracking or subscriptions. Ten languages include Arabic, Persian and Urdu. JPEG only, Android 10+. Re-encoding can change quality. Visible text and faces remain.
 
