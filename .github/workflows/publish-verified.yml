@@ -44,8 +44,11 @@ jobs:
           grep -F "package: name='com.nexvary.mc' versionCode='7' versionName='1.4.0'" identity
           if grep -Eq 'application-debuggable|android.permission.(INTERNET|READ_MEDIA_IMAGES)' identity; then exit 1; fi
           "$tools/zipalign" -c -P 16 4 "$APK"
-          gh api repos/$GITHUB_REPOSITORY/releases > releases.json
-          id=$(jq -er '[.[]|select(.tag_name=="v1.4.0" and .draft==true and .id==490723599 and (.target_commitish=="bc9d84f6eb2a4929cf0bc866da723508ad8df500" or .target_commitish=="5a2414ed095159abb0d6f7c3c0094e5104e4bf53"))]|if length==1 then .[0].id else empty end' releases.json)
+          id=490723599
+          gh api repos/$GITHUB_REPOSITORY/releases/$id >draft.json
+          jq '{id,draft,name,tag_name,target_commitish}' draft.json
+          jq -e '.id==490723599 and .draft==true' draft.json
+          jq '[.]' draft.json >releases.json
           echo "DRAFT=$id" >> "$GITHUB_ENV"
       - name: Attach signed APK and publish exact version
         env:
@@ -55,7 +58,9 @@ jobs:
           base="https://github.com/$GITHUB_REPOSITORY"
           sed -e "s|src=\"brand/|src=\"$base/raw/$SOURCE/brand/|" -e "s|(screenshots/)|($base/tree/$SOURCE/screenshots/)|" -e 's/ · Candidate//' RELEASE.md > notes.md
           printf '\nSHA-256 (APK)\n\n`%s`\n\nSHA-256 (certificate)\n\n`%s`\n' "$SUM" "$CERT" >>notes.md
-          gh api -X PATCH repos/$GITHUB_REPOSITORY/releases/$DRAFT -f target_commitish="$SOURCE" -F body=@notes.md --silent
+          gh api -X PATCH repos/$GITHUB_REPOSITORY/releases/$DRAFT -f tag_name=v1.4.0 -f name='NEXVARY MC 1.4.0' -F draft=true -f target_commitish="$SOURCE" -F body=@notes.md >prepared.json
+          jq '{id,draft,tag_name,target_commitish}' prepared.json
+          jq -e --arg source "$SOURCE" '.draft and .tag_name=="v1.4.0" and .target_commitish==$source' prepared.json
           for file in "$APK" SHA256SUMS brand/NEXVARY-MC-Forensic-Lens.png evidence/signed-android-10/*.png NEXVARY-MC-1.4.0-evidence.zip; do
             name=$(basename "$file")
             case "$name" in
@@ -75,6 +80,6 @@ jobs:
           asset=$(gh api repos/$GITHUB_REPOSITORY/releases/$DRAFT --jq '.assets[]|select(.name=="NEXVARY-MC-1.4.0.apk")|.id')
           gh api "repos/$GITHUB_REPOSITORY/releases/assets/$asset" -H 'Accept: application/octet-stream' > "draft-check/$APK"
           cmp "$APK" "draft-check/$APK"
-          gh api -X PATCH repos/$GITHUB_REPOSITORY/releases/$DRAFT -F draft=false -F prerelease=false --jq .html_url
+          gh api -X PATCH repos/$GITHUB_REPOSITORY/releases/$DRAFT -f tag_name=v1.4.0 -f target_commitish="$SOURCE" -F draft=false -F prerelease=false --jq .html_url
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           TRUSTED_CERT_SHA256="$CERT" bash tools/verify_release.sh "$APK" v1.4.0
