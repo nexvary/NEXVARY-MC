@@ -1,5 +1,13 @@
-# 1.5.0 release criteria (before testing)
+# 1.5.0 release gates
 
-Do not merge or publish on an incomplete acceptance matrix. Require A01–A45 with evidence on the reviewed commit, including verification on API 29 and 35, intact sources, supported metadata absent, content preserved, explicit conversion, restricted URI grants, no private material, no new access permissions, no critical lint or dependency issues, unchanged icons and a successful build. Fail closed on unverified formats. A device-specific unsupported feature must have an explicit rejection test and documented scope.
+## Before merging
 
-Before distribution require the pinned 1.4.0 signer, byte-identical tested release candidate, clean install and in-place upgrade with data preserved on both platforms. Check the draft first. Verify public assets and latest status immediately after release, withdraw a broken release. Never use the debug build as a substitute.
+Attach evidence to the exact reviewed tree for A01–A41 and A45. Resolve each mandatory safety and functional check. Include API 29–36 emulator results, the production signer, clean installs and upgrades on 29, 35 and 36. A narrower declared format scope requires both successful examples and explicit rejection of unsupported variants. An unverified format must never be exported. Require intact sources, preserved content, supported metadata absent, explicit conversion, restricted URI grants, verified cleanup, acceptable performance, no secret disclosure, no critical lint or dependency issues, unchanged artwork and successful builds. Review A43 public copy against the actual binary. Document A44 as an administrative gate separately from application security.
+
+## Before publication
+
+Follow the [owner workflow](../docs/signing/RELEASE-RUNBOOK.md). Freeze a single signed APK. Match the merged tree to the reviewed one, rerun CI, verify the draft, hash and certificate. Do not build a replacement after acceptance. Do not distribute a debug APK or unverified output. Keep 1.4.0 intact.
+
+## Immediately after publication
+
+A42 and the live links in A43 require a real public release. Validate the latest tag, release assets, README links, public bytes, certificate, icon, clean install and upgrade again. Withdraw a broken release and restore the previous stable download without silently moving its tag. Record actual outcomes before claiming success.

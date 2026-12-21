@@ -31,3 +31,22 @@ unzip -Z1 app/build/outputs/apk/release/app-release-unsigned.apk | grep -E '^(as
 ```
 
 Before changing a dependency, check the upstream release history, security advisories, exact artifact and POM, license compatibility and notice requirements. Compare the resulting APK size and minimum SDK, inspect merged permissions, and run the Android 10 and 15 suites. Any bundled native library also needs 16 KiB ELF and APK alignment checks and a compatible device test.
+
+### RC2 lint review
+
+The pre-RC2 debug report recorded eight warnings and zero errors. Reproduce with `./gradlew lintDebug` and inspect `app/build/reports/lint-results-debug.txt`. The following counts describe the earlier report. Use the [current checks](https://github.com/nexvary/NEXVARY-MC/pull/1/checks) for subsequent builds.
+
+| Check | Earlier count | Cause and verification |
+| --- | ---: | --- |
+| DataExtractionRules | 1 | Android 10 and 11 ignore the Android 12+ [extraction rules](app/src/main/res/xml/data_extraction_rules.xml). RC2 adds `android:fullBackupContent="false"` alongside `android:allowBackup="false"` in the [manifest](app/src/main/AndroidManifest.xml) to make the legacy setting explicit. Inspect the merged release manifest on every change. |
+| ObsoleteSdkInt | 1 | The adaptive icon directory carries a v26 qualifier below the API 29 minimum. All supported devices satisfy it. Retaining the [approved resource path](app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml) avoids changing the icon inventory. |
+| IconLauncherShape | 5 | The mdpi, hdpi, xhdpi, xxhdpi and xxxhdpi PNGs are opaque squares, respectively 48, 72, 96, 144 and 192 pixels per side. Each has alpha 255 throughout. The adaptive resource applies a 15% inset, and the launcher supplies its mask. Keep the approved originals intact. |
+| MonochromeLauncherIcon | 1 | The v26 resource has no monochrome layer. Android 13 introduced themed icons, and the [v33 variant](app/src/main/res/mipmap-anydpi-v33/ic_launcher.xml) already supplies `@drawable/mono` for API 33 and newer. |
+
+Run `sha256sum -c tools/icons.sha256` to verify all approved icon files. A debug lint report alone does not certify release privacy or the runtime appearance on every launcher.
+
+### مراجعة التبعيات والتحذيرات
+
+لم يضف فرع 1.5.0 مكتبة تشغيل جديدة. يوفر أندرويد فك ترميز الصور وعرض ملفات PDF. تتباين قدرات الأجهزة، خصوصًا عند فتح HEIC. راجع إصدارات التبعيات وتراخيصها في الجدول أعلاه قبل أي تغيير.
+
+سجّل التقرير السابق ثمانية تحذيرات. يتعلق أحدها بسياسة النسخ الاحتياطي على أندرويد 10 و11، فأضيف منع صريح للنسخ الكامل على هذين الإصدارين. تتعلق السبعة الأخرى بمجلد الأيقونة المخصص للإصدار 26 وخمس صور معتمة وإعلان الطبقة أحادية اللون في مورد الإصدار 33. يبيّن الجدول سبب كل تحذير ودليل اختيار المورد. راجع نتيجة الفحص الأخير قبل اعتماد النسخة.

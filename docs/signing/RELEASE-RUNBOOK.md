@@ -1,0 +1,15 @@
+# Production workflow for 1.5.0
+
+1. Review all diffs and [release gates](../../tools/RELEASE-GATES.md). Build from the frozen revision in a clean environment using JDK 17, the pinned Gradle wrapper and Android SDK 35. Run the Android release gate and inspect all device evidence. Run `bash tools/check_package.sh app/build/outputs/apk/release/app-release-unsigned.apk`. Verify the installed icon and all hashes against 1.4.0.
+2. Independently review the revision recorded in META-INF/version-control-info.textproto. A PR runner can report a synthetic merge SHA. Verify that commit's tree equals the approved tree. Approve one unsigned SHA-256 and one exact revision via an independent owner record. Do not automatically approve a download or accept a digest solely from an adjacent checksum file.
+3. Follow [recovery](KEY-RECOVERY.md). In the isolated owner directory stage the vetted binary as unsigned.apk and create a private owner-only file named approval (mode 0600) with exactly two lines, the 40-character lowercase approved revision followed by the 64-character lowercase unsigned digest. Run `bash /trusted/tools/signing/offline.sh sign`. Do not run Gradle or arbitrary repository code there. Retain only the final APK and public receipt. Verify the new signed digest independently and never modify the bytes.
+4. On separate disposable, clean English emulators for each API 29, 35 and 36 run both commands below, one fresh machine per command. Load SDK tools on PATH. Supply only the public signed APKs. Keep logs, screenshots and result.json with the signed SHA-256. The local path works before merge. The GitHub signed-upgrade workflow is optional and only usable with an existing trusted signed artifact and a registered dispatch on the default branch or a reviewed reusable-workflow caller. It does not possess the key or create the artifact.
+
+```sh
+python3 tools/upgrade.py clean NEXVARY-MC-1.5.0.apk
+python3 tools/upgrade.py upgrade NEXVARY-MC-1.5.0.apk NEXVARY-MC-1.4.0.apk
+```
+
+5. Require all pre-publication gates. Preserve files, settings and UID during upgrade. Never uninstall or clear data to obtain a pass. Merge via GitHub review, compare the final tree with the tested tree and rerun main checks. If the tree differs, restart qualification. Tag v1.5.0 on that reviewed main commit. The signed candidate remains immutable.
+6. Prepare a draft with the exact tested APK, SHA256SUMS, RELEASE-NOTES-AR.md, RELEASE-NOTES-EN.md and a reviewed SBOM if available. Verify downloaded draft bytes and signer, then publish as latest. Keep older releases. Update the two public download buttons only after download succeeds. Check About and topics separately.
+7. Supply the trusted public fingerprint via TRUSTED_CERT_SHA256 and run `bash tools/verify_release.sh NEXVARY-MC-1.5.0.apk v1.5.0`. Run `python3 tools/check_public.py NEXVARY-MC-1.5.0.apk v1.5.0`. Recheck both README downloads, icon, latest status and installation matrix using the public file. If a critical check fails, stop distribution, return to draft where possible and restore 1.4.0 links. Never move published tags silently.

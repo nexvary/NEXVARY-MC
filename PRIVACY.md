@@ -17,3 +17,11 @@ NEXVARY MC processes files on your Android device. It has no Internet permission
 - **الحفظ والمشاركة.** احفظ النسخ المطلوبة قبل مغادرة النتائج. قد تتمكن تطبيقات أخرى من قراءة الملفات المحفوظة وفق أذونات أندرويد. يحصل التطبيق الذي تختاره للمشاركة على إذن قراءة مؤقت للنسخة، ويمكنه حفظها أو رفعها خارج الجهاز.
 - **الحذف.** استخدم **حذف النسخ المؤقتة** بعد انتهاء المستلم من القراءة. قد يمسح النظام الذاكرة المؤقتة أيضًا. لا يؤثر هذا في الأصول أو الملفات المحفوظة أو ما حصل عليه المستلم، ولا يضمن محو البيانات نهائيًا من وسيط التخزين.
 - **القيود.** تبقى الوجوه والعلامات المائية والنصوص والبيانات المخفية في البكسلات وبعض الموارد المضمّنة. راجع المحتوى الحساس قبل نشره. تُفتح روابط الشركة والبريد في تطبيقات خارجية تسري عليها سياساتها الخاصة.
+
+## Working copies in 1.5.0 · النسخ المؤقتة في 1.5.0
+
+The development build checks that the selected file still matches the reviewed bytes before cleaning. It writes temporary inputs and intermediate results outside the [sharing directory](app/src/main/res/xml/paths.xml). After a successful check, it moves the copy into that directory under a generated name. If a process stops unexpectedly, the next process checks for leftover intermediate files. Private cache is temporary, so use **Save copy** for files you need to keep.
+
+تتحقق نسخة التطوير من تطابق الملف المحدد مع النسخة التي راجعتها قبل التنظيف. تحفظ المدخلات والنتائج الوسيطة خارج مجلد المشاركة، ثم تنقل إليه النسخة بعد اجتياز الفحص باسم مولّد. يفحص التطبيق بقايا الملفات الوسيطة عند بدء عملية جديدة بعد توقف مفاجئ. استخدم **حفظ نسخة** للاحتفاظ بالملفات المطلوبة خارج التخزين المؤقت.
+
+On the first sweep of a new process, managed copies become eligible for expiry at seven days from the last file timestamp. Saving or sharing refreshes that timestamp. Active in-process save leases and open external provider readers are skipped by cleanup. Android itself may evict cache data, especially after process death. A URI grant is not a permanent storage guarantee. Wait for recipients to finish before confirming a manual clear.

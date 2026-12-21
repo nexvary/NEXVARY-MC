@@ -1,6 +1,6 @@
 # 1.5.0 (8) development candidate
 
-[Arabic A01–A45 acceptance matrix and benchmark evidence](docs/v1.5.0/ACCEPTANCE.ar.md) · [Current checks](https://github.com/nexvary/NEXVARY-MC/pull/1/checks)
+[RC2 · A01–A45](docs/v1.5.0/ACCEPTANCE-RC2.ar.md) · [Historical Arabic A01–A45 acceptance matrix and benchmark evidence](docs/v1.5.0/ACCEPTANCE.ar.md) · [Current checks](https://github.com/nexvary/NEXVARY-MC/pull/1/checks)
 
 Release on hold. Production signing, upgrade, signed clean install and public download checks are outstanding. Keep 1.4.0 as the supported public build.
 

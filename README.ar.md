@@ -1,10 +1,10 @@
 <p align="center">
   <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="116" alt="NEXVARY MC">
 </p>
-<h1 align="center">منظّف البيانات الوصفية من NEXVARY</h1>
+<h1 align="center">NEXVARY MC</h1>
 <p align="center">
-  <strong>أزل البيانات الوصفية المخفية من صور JPEG قبل مشاركتها.</strong><br>
-  راجع حقول الموقع والكاميرا والمؤلف على جهازك. احفظ نسخة متحقّقًا منها أو شاركها مباشرة مع الاحتفاظ بالصورة الأصلية.
+  <strong>نظّف البيانات الوصفية على جهاز أندرويد قبل مشاركة ملفاتك.</strong><br>
+  يزيل الإصدار العام 1.4.0 البيانات المدعومة من صور JPEG. راجع فئات الموقع والكاميرا والمؤلف، ثم احفظ نسخة متحققًا منها مع إبقاء الأصل.
 </p>
 <p align="center">مجاني ومفتوح المصدر · يعمل دون اتصال · بلا إعلانات أو تتبّع أو اشتراكات</p>
 <p align="center">
@@ -12,7 +12,7 @@
 </p>
 <p align="center">
   أندرويد 10 فأحدث · 5.24 MiB · Apache-2.0<br>
-  <a href="README.md">English</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.4.0">ملاحظات الإصدار</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/SHA256SUMS">SHA-256</a> · <a href="screenshots/">كل اللقطات</a>
+  <a href="README.md">English</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.4.0">ملاحظات الإصدار</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/SHA256SUMS">SHA-256</a> · <a href="screenshots/">لقطات 1.4.0</a>
 </p>
 
 <p align="center">
@@ -32,9 +32,11 @@
 
 ### أي إصدار أختار؟
 
-**زر التحميل واللقطات أعلاه تخص الإصدار 1.4.0.** ينظّف هذا الإصدار الموقّع صور JPEG العادية والتقدمية فقط. يحوّل الألوان إلى sRGB ويعيد الترميز بجودة 96، ما قد يغيّر بعض البكسلات والألوان. التُقطت الصور على محاكي أندرويد باستخدام بيانات اصطناعية.
+**الإصدار 1.4.0 هو المعروض في زر التحميل واللقطات أعلاه.** ينظّف هذا الإصدار الموقّع صور JPEG العادية والتقدمية فقط. يحوّل الألوان إلى sRGB ويعيد الترميز بجودة 96، ما قد يغيّر بعض البكسلات والألوان. التُقطت الصور على محاكي أندرويد باستخدام بيانات اصطناعية.
 
-**الإصدار 1.5.0 قيد التطوير.** يوضح الجدول نطاق العمل في هذا الفرع. راجع [سجل القبول](ACCEPTANCE.md) لمعرفة الأجهزة التي خضعت للاختبار والفحوص المتبقية قبل الاعتماد على أي صيغة.
+**الإصدار 1.5.0 RC2 قيد التطوير** · [ملاحظات النسخة المرشحة](docs/v1.5.0/NEXVARY-MC-1.5.0-release-notes-AR.md) · [طلب الدمج](https://github.com/nexvary/NEXVARY-MC/pull/1)
+
+يوضح الجدول نطاق العمل في فرع التطوير. لم يتوفر بعد تنزيل موقّع للإصدار 1.5.0 أو نتيجة اختبار ترقيته. راجع [سجل القبول](ACCEPTANCE.md) لمعرفة الأجهزة التي خضعت للاختبار والفحوص المتبقية قبل الاعتماد على أي صيغة.
 
 | الصيغة | نطاق العمل في 1.5.0 | أهم القيود |
 | --- | --- | --- |
@@ -43,6 +45,22 @@
 | WebP | الصور الثابتة الشفافة وغير الشفافة بنوعَي الضغط، مع الفقد ودونه. إعادة بناء الملف دون EXIF وXMP. | تُرفض الصور المتحركة وملفات الألوان غير المدعومة. |
 | HEIC / HEIF | دعم تجريبي لبعض الصور الثابتة المرمّزة بتقنية HEVC على الأجهزة القادرة على فتحها. | يعتمد الاحتفاظ بصيغة HEIC على بنية الملف. يتطلب التحويل إلى PNG اختيارك وقد يكبّر الملف. لا تفترض دعم HDR أو بيانات العمق أو الصور المتعددة. |
 | PDF | مستندات بسيطة ذات مراجعة واحدة وجدول إحالات تقليدي. إعادة كتابة الملف دون خصائص المستند والمعرّفات المدعومة وبيانات XMP. | حتى 8 ميبيبايت و32 صفحة. تُرفض المستندات الموقعة أو المشفّرة أو التفاعلية والمرفقات والتعليقات وبنى حديثة عديدة. |
+
+### جولة في نسخة التطوير
+
+لقطات فعلية من [اختبار أندرويد 15 على المحاكي](https://github.com/nexvary/NEXVARY-MC/actions/runs/50781136275) بملفات اصطناعية. التُقطت من نسخة Debug السابقة لـ RC2 عند التعديل `a6ffc0d`. قد يختلف مظهر النسخة النهائية.
+
+<p align="center">
+  <a href="docs/v1.5.0/screenshots/ar-home.png"><img src="docs/v1.5.0/screenshots/ar-home.png" width="31%" alt="اختيار الملفات"></a>
+  <a href="docs/v1.5.0/screenshots/ar-mixed.png"><img src="docs/v1.5.0/screenshots/ar-mixed.png" width="31%" alt="دفعة من صيغ مختلفة"></a>
+  <a href="docs/v1.5.0/screenshots/ar-review.png"><img src="docs/v1.5.0/screenshots/ar-review.png" width="31%" alt="الفئات المكتشفة"></a>
+</p>
+
+<p align="center">
+  <a href="docs/v1.5.0/screenshots/ar-progress.png"><img src="docs/v1.5.0/screenshots/ar-progress.png" width="31%" alt="تقدّم المعالجة"></a>
+  <a href="docs/v1.5.0/screenshots/ar-comparison.png"><img src="docs/v1.5.0/screenshots/ar-comparison.png" width="31%" alt="قبل التنظيف وبعده"></a>
+  <a href="docs/v1.5.0/screenshots/ar-results.png"><img src="docs/v1.5.0/screenshots/ar-results.png" width="31%" alt="نتيجة التحقق"></a>
+</p>
 
 ### تنظيف دفعة في نسخة التطوير
 
@@ -66,9 +84,11 @@
 
 ```sh
 python3 tools/navigation_integrity_gate.py
+python3 tools/integrity.py
 python3 tools/batch.py
 ./gradlew clean testDebugUnitTest lintDebug assembleDebug assembleRelease
 python3 tools/release_gate.py app/build/outputs/apk/{debug,release}/output-metadata.json
+PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH" bash tools/check_package.sh app/build/outputs/apk/release/app-release-unsigned.apk
 ./gradlew connectedDebugAndroidTest
 ```
 
@@ -84,6 +104,10 @@ apksigner verify --verbose --print-certs NEXVARY-MC-1.4.0.apk
 `0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0`
 
 [ترخيص Apache 2.0](LICENSE) · [إشعارات الأطراف الثالثة](THIRD_PARTY_NOTICES.md) · [التبعيات](DEPENDENCIES.md) · [سجل التغييرات](CHANGELOG.md)
+
+### اللغات العشر
+
+English · العربية · Türkçe · Español · Deutsch · Italiano · Français · اردو · فارسی · Русский
 
 ### قنوات الشركة
 

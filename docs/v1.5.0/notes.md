@@ -1,6 +1,8 @@
 # NEXVARY MC v1.5.0 — Multi-Format Metadata Cleaner
 
-**Development draft.** The [signed 1.4.0 release](https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.4.0) remains the download for users. This branch needs [acceptance evidence](../../ACCEPTANCE.md) before publication.
+**RC2 · Development draft · Version code 8.** The [signed 1.4.0 release](https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.4.0) remains the download for users. This branch needs [acceptance evidence](../../ACCEPTANCE.md) before publication.
+
+The [development gallery](screenshots/) shows English and Arabic examples from the [pre-RC2 debug emulator run](https://github.com/nexvary/NEXVARY-MC/actions/runs/50781136275) with synthetic files. The [user guide](../../README.md) describes format limits and verification steps.
 
 ### Review a mixed batch
 

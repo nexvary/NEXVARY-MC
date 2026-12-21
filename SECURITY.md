@@ -17,3 +17,13 @@ Do not install a build that fails signature verification. Never uninstall a work
 ## الإبلاغ عن مشكلات الأمان
 
 أرسل وصف المشكلة إلى [info@nexvary.com](mailto:info@nexvary.com) مع إصدار التطبيق وأندرويد والصيغة وخطوات إعادة المشكلة باستخدام بيانات اصطناعية. تجنّب إرسال وثائق شخصية أو أسرار أو مفاتيح توقيع. إذا بقي حقل كان يفترض حذفه، أوقف مشاركة النسخ المتأثرة واحتفظ بالأصل. تحقق من شهادة التوقيع أعلاه قبل التحديث، ولا تحذف التطبيق لتجاوز تعارض التوقيع.
+
+## Checking an update · التحقق من التحديث
+
+The public baseline is Android package `com.nexvary.mc`, version 1.4.0 (7). Its signed APK has SHA-256 `8dd4c4df0cf5f7200bcf7922effda538b02e2210aca00d6981391a2cbe11085c`. Each update has a new file digest. Require the same certificate above and a higher version code. The current 1.5.0 candidate targets code 8. A debug installation cannot establish production upgrade compatibility.
+
+For a published build, run [verify_release.sh](tools/verify_release.sh) with a separately trusted signed copy, its tag and the public certificate digest in `TRUSTED_CERT_SHA256`. This requires GitHub CLI, Android Build Tools and a SHA-256 utility. The script checks the downloaded bytes against the trusted file. Keep the official 1.4.0 build installed until a signed update passes its [upgrade test](tools/upgrade.py).
+
+رقم الإصدار العام 1.4.0 هو 7، ورقم النسخة المرشحة 1.5.0 هو 8. تتغير بصمة الملف مع كل تحديث، بينما يجب أن تطابق شهادة التوقيع البصمة العامة أعلاه. تأكد من هوية الحزمة `com.nexvary.mc` ومن نجاح الترقية المباشرة دون حذف بيانات التطبيق. احتفظ بنسختك الرسمية حتى يتوفر تحديث موقّع اجتاز اختبار الترقية.
+
+See the [offline signing design](docs/signing/SIGNING-ARCHITECTURE.md), [recovery procedure](docs/signing/KEY-RECOVERY.md), [annual checklist](docs/signing/KEY-CONTINUITY-CHECKLIST.md) and [release workflow](docs/signing/RELEASE-RUNBOOK.md).

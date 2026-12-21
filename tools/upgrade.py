@@ -2,6 +2,7 @@
 from argparse import ArgumentParser
 from hashlib import sha256
 from pathlib import Path
+import base64
 import json
 import re
 import shlex
@@ -37,6 +38,9 @@ def verify(apk, code, version):
     details = cmd("apksigner", "verify", "--verbose", "--print-certs", apk).decode()
     signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\w+)$", details, re.M)
     require(signers == [CERT], "Unexpected signing certificate")
+    if code == 8:
+        for scheme in (2,3):
+            require(re.search(rf"^Verified using v{scheme} .*: true$",details,re.M), "Signing scheme missing")
     flags = cmd("aapt2", "dump", "badging", apk).decode()
     require(flags.startswith(f"package: name='{PACKAGE}' versionCode='{code}' versionName='{version}'"),
             "Package or version mismatch")
@@ -91,7 +95,8 @@ def start(*args):
 def process(asset, mime, language, old=False):
     # Create synthetic files through the system content provider with a temporary read grant.
     collection = "content://media/external/" + ("downloads" if mime == "application/pdf" else "images/media")
-    name = "fixture-" + uuid.uuid4().hex + Path(asset).suffix
+    suffix = ".heic" if mime == "image/heic" else Path(asset).suffix
+    name = "fixture-" + uuid.uuid4().hex + suffix
     shell("content", "insert", "--uri", collection,
           "--bind", "_display_name:s:"+name, "--bind", "mime_type:s:"+mime)
     row = shell("content", "query", "--uri", collection, "--projection", "_id",
@@ -100,6 +105,8 @@ def process(asset, mime, language, old=False):
     require(len(ids) == 1, "Cannot locate synthetic fixture")
     uri = collection + "/" + ids[0]
     fixture = (ASSETS/asset).read_bytes()
+    if mime == "image/heic":
+        fixture = base64.b64decode(fixture)
     cmd("adb", "exec-in", "content", "write", "--uri", uri, data=fixture)
     start("-a", "android.intent.action.SEND", "-d", uri, "-t", mime,
           "--grant-read-uri-permission", "--eu", "android.intent.extra.STREAM", uri)
@@ -161,7 +168,7 @@ def run():
     find_text(label)
     (evidence/"home.png").write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
     for asset, mime in [("6.jpg", "image/jpeg"), ("other.png", "image/png"),
-                        ("other.webp", "image/webp"), ("metadata.pdf", "application/pdf")]:
+                        ("other.webp", "image/webp"), ("heif.b64", "image/heic"), ("metadata.pdf", "application/pdf")]:
         process(asset, mime, "ar" if upgrade else "en")
         (evidence/(asset+".png")).write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
     if upgrade:
@@ -181,6 +188,11 @@ def run():
                   for path in shell("find", "/sdcard/Pictures", "-name", "MC-*.jpg").splitlines()
                   if re.fullmatch(r"/sdcard/Pictures/MC-[a-f0-9-]+\.jpg", path)}
         require(result["saved_jpeg"] in hashes, "Previous output lost after restart")
+    dump = shell("dumpsys","package",PACKAGE)
+    require("versionName=1.5.0" in dump and "versionCode=8 " in dump, "Installed version changed")
+    events = cmd("adb","logcat","-d","-b","events","-s","am_anr","am_crash")
+    require(PACKAGE.encode() not in events, "App crash or ANR in emulator log")
+    require(sha256(args.candidate.read_bytes()).hexdigest()==result["candidate"],"Candidate changed")
     result["status"] = "PASS"
     (evidence/"result.json").write_text(json.dumps(result, indent=2)+"\n")
     print(json.dumps(result))
