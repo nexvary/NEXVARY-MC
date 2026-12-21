@@ -12,6 +12,7 @@ import android.widget.*;
 import androidx.test.platform.app.InstrumentationRegistry;
 import java.io.*;
 import java.util.*;
+import java.util.concurrent.*;
 import org.junit.*;
 
 public class DeviceTest {
@@ -57,8 +58,19 @@ public class DeviceTest {
             assertTrue(f.delete());
         }
         for(String other:new String[]{"other.png","other.webp"}){
+            // Declared image/jpeg with a .jpg name: detected from content instead.
             Uri u=input(other);
-            try{MetadataCleaner.preview(ctx,u);fail();}catch(MetadataCleaner.Unsupported expected){}
+            MetadataCleaner.Report r=MetadataCleaner.preview(ctx,u);
+            assertEquals(other.endsWith(".png")?"PNG":"WEBP",r.format);
+            File copy=MetadataCleaner.clean(ctx,u,r);
+            try{
+                Bitmap b=BitmapFactory.decodeFile(copy.getPath());
+                assertNotNull(b);
+                assertEquals(96,b.getWidth());
+                assertEquals(64,b.getHeight());
+                b.recycle();
+                assertArrayEquals(r.hash,MetadataCleaner.preview(ctx,u).hash);
+            }finally{assertTrue(copy.delete());}
         }
     }
     @Test public void batchAndChangedSource() throws Exception {
@@ -67,6 +79,8 @@ public class DeviceTest {
         MetadataCleaner.Report stale=MetadataCleaner.preview(ctx,u);
         Map<File,Integer> expected=new HashMap<>();
         Bitmap bitmap=Bitmap.createBitmap(32,32,Bitmap.Config.ARGB_8888);
+        long start=SystemClock.elapsedRealtime(),cpu=android.os.Process.getElapsedCpuTime();
+        long sampledPss=Debug.getPss(),bytes=0;
         for(int i=0;i<100;i++){
             int color=Color.rgb(25*(i%10),25*(i/10),100);
             bitmap.eraseColor(color);
@@ -77,6 +91,17 @@ public class DeviceTest {
             File file=MetadataCleaner.clean(ctx,u,r);
             assertArrayEquals(r.hash,MetadataCleaner.preview(ctx,u).hash);
             expected.put(file,color);
+            bytes+=file.length();
+            if(i%10==9) sampledPss=Math.max(sampledPss,Debug.getPss());
+        }
+        long wallMs=SystemClock.elapsedRealtime()-start,cpuMs=android.os.Process.getElapsedCpuTime()-cpu;
+        try(PrintWriter report=new PrintWriter(ctx.openFileOutput("jpeg100.txt",0))){
+            report.println("api="+Build.VERSION.SDK_INT);
+            report.println("fixture=100x32x32 JPEG, URI rewrite + preview + clean + source recheck");
+            report.println("elapsed_ms="+wallMs);
+            report.println("process_cpu_ms="+cpuMs);
+            report.println("max_sampled_process_pss_kib="+sampledPss);
+            report.println("verified_output_bytes="+bytes);
         }
         bitmap.recycle();
         assertEquals(100,expected.size());
@@ -110,10 +135,13 @@ public class DeviceTest {
         Uri jpeg=input("1.jpg");
         MainActivity a=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         try{
-            inst.runOnMainSync(()->{
-                a.showReview(Collections.nCopies(10,jpeg));
-                a.onBackPressed();
-            });
+            CountDownLatch gate=holdWorker(a);
+            try{
+                inst.runOnMainSync(()->{
+                    a.showReview(Collections.nCopies(10,jpeg));
+                    a.onBackPressed();
+                });
+            }finally{gate.countDown();}
             waitForWork(a);
             assertEquals(R.string.cancel,a.state.items.get(9).error);
             inst.runOnMainSync(()->a.showReview(Collections.singletonList(jpeg)));
@@ -153,6 +181,15 @@ public class DeviceTest {
         }finally{inst.runOnMainSync(a::finish);}
     }
 
+    static CountDownLatch holdWorker(MainActivity a){
+        CountDownLatch gate=new CountDownLatch(1);
+        a.state.worker.execute(()->{
+            try{gate.await(30,TimeUnit.SECONDS);}
+            catch(InterruptedException e){Thread.currentThread().interrupt();}
+        });
+        return gate;
+    }
+
     void shot(String label) throws Exception {
         inst.waitForIdleSync();
         Thread.sleep(1400);
@@ -169,6 +206,8 @@ public class DeviceTest {
             ctx.getSharedPreferences("ui",0).edit().putString("locale",lang).commit();
             MainActivity a=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             shot(lang+"-home");
+            assertEquals(lang.equals("ar")?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR,
+                a.body.getLayoutDirection());
             AboutActivity about=(AboutActivity)inst.startActivitySync(new Intent(ctx,AboutActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             assertEquals(12,about.body.getChildCount());
             shot(lang+"-about");
@@ -188,8 +227,20 @@ public class DeviceTest {
             inst.runOnMainSync(()->a.receive(new Intent(Intent.ACTION_SEND_MULTIPLE)
                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM,new ArrayList<>(Arrays.asList(png,jpeg)))));
             waitForWork(a);
-            assertEquals(R.string.unsupported,a.state.items.get(0).error);
+            assertEquals("PNG",a.state.items.get(0).report.format);
+            assertEquals("JPEG",a.state.items.get(1).report.format);
             shot(lang+"-mixed");
+            // Hold the work queue while capturing the actual queued progress screen.
+            CountDownLatch gate=holdWorker(a);
+            try{
+                inst.runOnMainSync(()->a.process(true));
+                assertTrue(a.state.busy);
+                shot(lang+"-progress");
+            }finally{gate.countDown();}
+            waitForWork(a);
+            for(MainActivity.Item result:a.state.items) assertNotNull(result.report.copy);
+            inst.runOnMainSync(()->a.compare(a.state.items.get(1)));
+            shot(lang+"-comparison");
             inst.runOnMainSync(a::finish);
         }
     }

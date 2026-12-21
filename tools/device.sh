@@ -13,6 +13,12 @@ else
   adb shell svc data disable
 fi
 adb shell settings get global airplane_mode_on | grep -q 1
+app=com.nexvary.mc
+# Only application-specific counters; do not save device logs or user identifiers.
+adb shell am force-stop "$app"
+adb shell am start -W -n "$app/.MainActivity" | tee evidence/startup.txt
+grep -q 'Status: ok' evidence/startup.txt
+adb shell am force-stop "$app"
 adb shell input keyevent KEYCODE_HOME
 sleep 2
 read -r w h < <(adb shell wm size | tail -1 | tr -d '\r' | awk -F'[: x]+' '{print $(NF-1),$NF}')
@@ -24,4 +30,16 @@ for f in $(adb shell run-as com.nexvary.mc ls files | tr -d '\r' | grep -E '^(ar
   adb exec-out run-as com.nexvary.mc cat "files/$f" > "evidence/$f"
 done
 grep -Eq '^OK \([0-9]+ tests?\)' evidence/tests.txt
-bash tools/restart.sh
+adb exec-out run-as "$app" cat files/jpeg100.txt | tee evidence/jpeg100.txt
+grep -Eq '^elapsed_ms=[0-9]+$' evidence/jpeg100.txt
+adb exec-out run-as "$app" cat files/queue100.txt | tee evidence/queue100.txt
+grep -q '^distinct_copies=100$' evidence/queue100.txt
+bash tools/restart.sh | tee evidence/restart.txt
+# Explicit DayNight smoke captures on the disposable emulator.
+trap 'adb shell cmd uimode night no >/dev/null' EXIT
+for night in yes no; do
+  adb shell cmd uimode night "$night"
+  adb shell am start -W -n "$app/.MainActivity"
+  sleep 2
+  adb exec-out screencap -p >"evidence/night-$night.png"
+done

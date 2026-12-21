@@ -21,6 +21,8 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    bundle { language { enableSplit = false } }
+
     buildTypes {
         release {
             minifyEnabled false

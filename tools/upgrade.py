@@ -1,0 +1,187 @@
+"""Run on a fresh, disposable English AOSP emulator only. No debug signing or package removal."""
+from argparse import ArgumentParser
+from hashlib import sha256
+from pathlib import Path
+import json
+import re
+import shlex
+import subprocess
+import time
+import uuid
+import xml.etree.ElementTree as ET
+
+PACKAGE = "com.nexvary.mc"
+CERT = "0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0"
+OLD = "8dd4c4df0cf5f7200bcf7922effda538b02e2210aca00d6981391a2cbe11085c"
+ASSETS = Path(__file__).resolve().parents[1] / "app/src/androidTest/assets"
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def cmd(*args, data=None, timeout=100):
+    return subprocess.run(args, input=data, check=True, stdout=subprocess.PIPE,
+                          timeout=timeout).stdout
+
+
+def shell(*args):
+    return cmd("adb", "shell", shlex.join(map(str, args))).decode().strip()
+
+
+def verify(apk, code, version):
+    digest = sha256(apk.read_bytes()).hexdigest()
+    if code == 7:
+        require(digest == OLD, "Unexpected 1.4.0 bytes")
+    details = cmd("apksigner", "verify", "--verbose", "--print-certs", apk).decode()
+    signers = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\w+)$", details, re.M)
+    require(signers == [CERT], "Unexpected signing certificate")
+    flags = cmd("aapt2", "dump", "badging", apk).decode()
+    require(flags.startswith(f"package: name='{PACKAGE}' versionCode='{code}' versionName='{version}'"),
+            "Package or version mismatch")
+    require("application-debuggable" not in flags, "Debuggable APK")
+    require("android.permission." not in "\n".join(x for x in flags.splitlines()
+                                                  if x.startswith("uses-permission")), "Unexpected permission")
+    cmd("zipalign", "-c", "4", apk)
+    return digest
+
+
+def install(apk, replace=False):
+    result = cmd("adb", "install", *(["-r"] if replace else []), apk, timeout=240)
+    require(b"Success" in result, "Installation failed")
+    dump = shell("dumpsys", "package", PACKAGE)
+    first = re.search(r"firstInstallTime=([^\r\n]+)", dump)
+    uid = re.search(r"uid:(\d+)", shell("pm", "list", "packages", "-U", PACKAGE))
+    require(first and uid, "Missing installation identity")
+    return first[1], uid[1]
+
+
+def find_text(label, tap=False):
+    end = time.monotonic() + 65
+    while time.monotonic() < end:
+        raw = cmd("adb", "exec-out", "uiautomator", "dump", "/dev/tty")
+        if b"</hierarchy>" not in raw:
+            time.sleep(1)
+            continue
+        xml = ET.fromstring(raw[raw.index(b"<hierarchy"):raw.index(b"</hierarchy>")+12])
+        for node in xml.iter("node"):
+            if node.get("package") != PACKAGE or node.get("text") != label:
+                continue
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", node.get("bounds")))
+            if tap:
+                shell("input", "tap", (x1+x2)//2, (y1+y2)//2)
+            return
+        container = next((n for n in xml.iter("node") if n.get("package") == PACKAGE
+                          and n.get("scrollable") == "true"), None)
+        if container is not None:
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", container.get("bounds")))
+            shell("input", "swipe", (x1+x2)//2, y2-(y2-y1)//5,
+                  (x1+x2)//2, y1+(y2-y1)//5, 400)
+        time.sleep(1)
+    raise RuntimeError("Required interface text unavailable: " + label)
+
+
+def start(*args):
+    shell("am", "force-stop", PACKAGE)
+    result = shell("am", "start", "-W", "-n", PACKAGE+"/.MainActivity", *args)
+    require("Status: ok" in result, "App launch failed")
+
+
+def process(asset, mime, language, old=False):
+    # Create synthetic files through the system content provider with a temporary read grant.
+    collection = "content://media/external/" + ("downloads" if mime == "application/pdf" else "images/media")
+    name = "fixture-" + uuid.uuid4().hex + Path(asset).suffix
+    shell("content", "insert", "--uri", collection,
+          "--bind", "_display_name:s:"+name, "--bind", "mime_type:s:"+mime)
+    row = shell("content", "query", "--uri", collection, "--projection", "_id",
+                "--where", f"_display_name='{name}'")
+    ids = re.findall(r"_id=(\d+)", row)
+    require(len(ids) == 1, "Cannot locate synthetic fixture")
+    uri = collection + "/" + ids[0]
+    fixture = (ASSETS/asset).read_bytes()
+    cmd("adb", "exec-in", "content", "write", "--uri", uri, data=fixture)
+    start("-a", "android.intent.action.SEND", "-d", uri, "-t", mime,
+          "--grant-read-uri-permission", "--eu", "android.intent.extra.STREAM", uri)
+    find_text("Create clean copies" if language == "en" else "إنشاء نسخ نظيفة", tap=True)
+    if old:
+        find_text("Save to Pictures", tap=True)
+        find_text("Saved to Pictures")
+    else:
+        find_text("Save copy" if language == "en" else "حفظ نسخة", tap=True)
+        find_text("Copy saved" if language == "en" else "تم حفظ النسخة")
+    require(cmd("adb", "exec-out", "content", "read", "--uri", uri) == fixture, "Input changed")
+
+
+def saved_jpeg():
+    names = shell("find", "/sdcard/Pictures", "-name", "MC-*.jpg").splitlines()
+    require(len(names) == 1 and re.fullmatch(r"/sdcard/Pictures/MC-[a-f0-9-]+\.jpg", names[0]),
+            "Expected one user-saved synthetic JPEG")
+    data = cmd("adb", "exec-out", "cat", names[0])
+    require(data.startswith(b"\xff\xd8") and data.endswith(b"\xff\xd9"), "Unreadable JPEG")
+    return sha256(data).hexdigest()
+
+
+def run():
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("clean", "upgrade"))
+    parser.add_argument("candidate", type=Path)
+    parser.add_argument("previous", nargs="?", type=Path)
+    args = parser.parse_args()
+    upgrade = args.mode == "upgrade"
+    require(upgrade == bool(args.previous), "Supply official v1.4.0 only for an upgrade")
+    serial = cmd("adb", "get-serialno").decode().strip()
+    require(serial.startswith("emulator-") and shell("getprop", "ro.kernel.qemu") == "1",
+            "Only disposable AOSP emulators are supported")
+    require(not shell("pm", "list", "packages", PACKAGE), "Fresh emulator required")
+    api = int(shell("getprop", "ro.build.version.sdk"))
+    evidence = Path("evidence") / f"{args.mode}-{api}"
+    evidence.mkdir(parents=True, exist_ok=False)
+    result = {"api": api, "mode": args.mode, "signer": CERT,
+              "candidate": verify(args.candidate, 8, "1.5.0")}
+    if upgrade:
+        result["previous"] = verify(args.previous, 7, "1.4.0")
+        before = install(args.previous)
+        start()
+        find_text("Select JPEG photos")
+        process("1.jpg", "image/jpeg", "en", old=True)
+        result["saved_jpeg"] = saved_jpeg()
+        start()
+        find_text("Language", tap=True)
+        find_text("العربية", tap=True)
+        find_text("اللغة")
+        after = install(args.candidate, replace=True)
+        require(before == after, "Installation identity changed")
+        require(saved_jpeg() == result["saved_jpeg"], "User output changed during upgrade")
+    else:
+        install(args.candidate)
+    label = "اختيار الملفات" if upgrade else "Choose files"
+    start()
+    find_text(label)
+    for asset, mime in [("6.jpg", "image/jpeg"), ("other.png", "image/png"),
+                        ("other.webp", "image/webp"), ("metadata.pdf", "application/pdf")]:
+        process(asset, mime, "ar" if upgrade else "en")
+        (evidence/(asset+".png")).write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
+    if upgrade:
+        cmd("adb", "reboot")
+        time.sleep(5)
+        cmd("adb", "wait-for-device", timeout=240)
+        end = time.monotonic() + 240
+        while shell("getprop", "sys.boot_completed") != "1":
+            require(time.monotonic() < end, "Emulator failed to restart")
+            time.sleep(2)
+        shell("wm", "dismiss-keyguard")
+        start()
+        find_text(label)
+        # The new JPEG is an additional copy. The previous file must still exist unchanged.
+        hashes = {sha256(cmd("adb", "exec-out", "cat", path)).hexdigest()
+                  for path in shell("find", "/sdcard/Pictures", "-name", "MC-*.jpg").splitlines()
+                  if re.fullmatch(r"/sdcard/Pictures/MC-[a-f0-9-]+\.jpg", path)}
+        require(result["saved_jpeg"] in hashes, "Previous output lost after restart")
+    result["status"] = "PASS"
+    (evidence/"result.json").write_text(json.dumps(result, indent=2)+"\n")
+    print(json.dumps(result))
+
+
+if __name__ == "__main__":
+    run()

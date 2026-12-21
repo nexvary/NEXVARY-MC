@@ -1,0 +1,237 @@
+package com.nexvary.mc;
+
+import android.app.*;
+import android.content.*;
+import android.content.pm.*;
+import android.net.Uri;
+import android.provider.MediaStore;
+import android.os.*;
+import java.io.*;
+import java.util.*;
+import java.util.concurrent.CountDownLatch;
+import java.security.MessageDigest;
+import org.junit.*;
+import static org.junit.Assert.*;
+
+public class MixedBatchTest {
+    final DeviceTest fixture=new DeviceTest();
+    final Instrumentation inst=fixture.inst;
+    final Context ctx=fixture.ctx;
+    final ContentResolver cr=fixture.cr;
+    MainActivity activity;
+
+    @After public void cleanup(){
+        if(activity!=null) inst.runOnMainSync(activity::finish);
+        fixture.cleanup();
+    }
+
+    Uri document(String asset,String mime,String name) throws IOException {
+        ContentValues v=new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME,name);
+        v.put(MediaStore.MediaColumns.MIME_TYPE,mime);
+        Uri uri=Objects.requireNonNull(cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,v));
+        fixture.temp.add(uri);
+        replace(uri,asset);
+        return uri;
+    }
+    void replace(Uri uri,String asset) throws IOException {
+        try(OutputStream out=cr.openOutputStream(uri,"wt")){
+            if(asset==null){out.write(new byte[]{0,1,2,3,4});return;}
+            try(InputStream in=inst.getContext().getAssets().open(asset)){
+                byte[] buffer=new byte[8192];
+                for(int n;(n=in.read(buffer))!=-1;) out.write(buffer,0,n);
+            }
+        }
+    }
+    byte[] hash(Uri uri) throws Exception {
+        MessageDigest digest=MessageDigest.getInstance("SHA-256");
+        try(InputStream in=cr.openInputStream(uri)){
+            byte[] block=new byte[8192];
+            for(int n;(n=in.read(block))!=-1;) digest.update(block,0,n);
+        }
+        return digest.digest();
+    }
+
+    @Test public void manifestAndRouting() throws Exception {
+        PackageManager pm=ctx.getPackageManager();
+        PackageInfo pkg=pm.getPackageInfo(ctx.getPackageName(),PackageManager.GET_PERMISSIONS);
+        assertEquals(0,pkg.applicationInfo.flags & (ApplicationInfo.FLAG_ALLOW_BACKUP |
+                ApplicationInfo.FLAG_USES_CLEARTEXT_TRAFFIC));
+        List<String> permissions=pkg.requestedPermissions==null?
+            Collections.emptyList():Arrays.asList(pkg.requestedPermissions);
+        for(String p:new String[]{"INTERNET","READ_MEDIA_IMAGES","MANAGE_EXTERNAL_STORAGE",
+                "READ_EXTERNAL_STORAGE","WRITE_EXTERNAL_STORAGE"})
+            assertFalse(p,permissions.contains("android.permission."+p));
+        ProviderInfo provider=pm.resolveContentProvider("com.nexvary.mc.copies",0);
+        assertNotNull(provider);
+        assertFalse(provider.exported);
+        assertTrue(provider.grantUriPermissions);
+        for(String action:new String[]{Intent.ACTION_SEND,Intent.ACTION_SEND_MULTIPLE})
+            for(String mime:new String[]{"image/jpeg","image/png","image/webp",
+                    "image/heic","image/heif","application/pdf"}){
+                Intent intent=new Intent(action).setType(mime).setPackage(ctx.getPackageName());
+                ResolveInfo match=pm.resolveActivity(intent,PackageManager.MATCH_DEFAULT_ONLY);
+                assertNotNull(action+" "+mime,match);
+                assertEquals(MainActivity.class.getName(),match.activityInfo.name);
+            }
+    }
+
+    @Test public void boundedSnapshotAndUntrustedUris() throws Exception {
+        Uri source=fixture.input("1.jpg");
+        for(Uri unsafe:new Uri[]{Uri.fromFile(ctx.getCacheDir()),
+                Uri.parse("content://com.nexvary.mc.copies/verified/self.jpg")}){
+            try{MetadataCleaner.snapshot(ctx,unsafe);fail("unexpected URI accepted");}
+            catch(MetadataCleaner.Unsupported expected){}
+        }
+        // Exercise the transport limit without trying to decode padding as an image.
+        byte[] block=new byte[65536];
+        block[0]=(byte)255;block[1]=(byte)216;block[2]=(byte)255;
+        for(int extra=0;extra<=1;extra++){
+            try(OutputStream out=cr.openOutputStream(source,"wt")){
+                for(int left=MetadataCleaner.LIMIT+extra;left>0;left-=block.length)
+                    out.write(block,0,Math.min(left,block.length));
+            }
+            if(extra==0){
+                File staged=MetadataCleaner.snapshot(ctx,source);
+                try{assertEquals(MetadataCleaner.LIMIT,staged.length());}
+                finally{assertTrue(staged.delete());}
+            }else{
+                try{MetadataCleaner.snapshot(ctx,source);fail("oversized input accepted");}
+                catch(MetadataCleaner.Unsupported expected){}
+            }
+        }
+        for(String file:Objects.requireNonNull(ctx.getCacheDir().list()))
+            assertFalse(file.startsWith("input-") && file.endsWith(".tmp"));
+    }
+
+    @Test public void fullQueueProducesDistinctCopies() throws Exception {
+        Uri source=fixture.input("1.jpg");
+        byte[] original=hash(source);
+        activity=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        long start=SystemClock.elapsedRealtime();
+        // Duplicate warnings must not silently discard user selections.
+        inst.runOnMainSync(()->activity.receive(new Intent(Intent.ACTION_SEND_MULTIPLE)
+                .setType("image/jpeg").putParcelableArrayListExtra(Intent.EXTRA_STREAM,
+                        new ArrayList<>(Collections.nCopies(100,source)))));
+        fixture.waitForWork(activity);
+        assertEquals(100,activity.state.items.size());
+        inst.runOnMainSync(()->activity.process(true));
+        fixture.waitForWork(activity);
+        long elapsed=SystemClock.elapsedRealtime()-start;
+        Set<File> copies=new HashSet<>();
+        for(MainActivity.Item item:activity.state.items){
+            assertEquals(0,item.error);
+            assertNotNull(item.report.copy);
+            assertTrue(item.report.copy.isFile());
+            assertTrue(MetadataCleaner.inspect(item.report.copy).isEmpty());
+            copies.add(item.report.copy);
+        }
+        assertEquals(100,copies.size());
+        assertArrayEquals(original,hash(source));
+        try(PrintWriter report=new PrintWriter(ctx.openFileOutput("queue100.txt",0))){
+            report.println("fixture=100 selections of one 96x64 baseline JPEG URI through ACTION_SEND_MULTIPLE");
+            report.println("inspection_and_cleaning_elapsed_ms="+elapsed);
+            report.println("distinct_copies="+copies.size());
+        }
+        inst.runOnMainSync(activity::clear);
+        fixture.waitForWork(activity);
+        for(File f:copies) assertFalse(f.exists());
+    }
+
+    @Test public void clipDataBatchRecoveryAndShare() throws Exception {
+        String repeated="تجربة-"+UUID.randomUUID()+".jpg";
+        Uri jpeg=document("1.jpg","image/jpeg",repeated);
+        Uri damaged=document(null,"image/jpeg",repeated);
+        Uri png=document("other.png","image/png",String.join("",Collections.nCopies(20,"صورة"))+".png");
+        Uri webp=document("other.webp","image/webp","synthetic.webp");
+        Uri pdf=document("metadata.pdf","application/pdf","synthetic.pdf");
+        List<Uri> inputs=Arrays.asList(jpeg,damaged,png,webp,pdf,jpeg);
+        List<byte[]> hashes=new ArrayList<>();
+        for(Uri uri:inputs) hashes.add(hash(uri));
+
+        Intent incoming=new Intent(ctx,MainActivity.class).setAction(Intent.ACTION_SEND_MULTIPLE)
+                .setType("*/*").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        ClipData clip=ClipData.newRawUri("mixed",jpeg);
+        for(Uri uri:inputs.subList(1,inputs.size())) clip.addItem(new ClipData.Item(uri));
+        incoming.setClipData(clip);
+        activity=(MainActivity)inst.startActivitySync(incoming);
+        fixture.waitForWork(activity);
+        List<MainActivity.Item> items=activity.state.items;
+        assertEquals(inputs.size(),items.size());
+        assertTrue(items.get(1).error!=0);
+        assertNull(items.get(1).report);
+        assertTrue(items.get(5).duplicate);
+        assertEquals("PDF",items.get(4).report.format);
+        assertEquals(2,items.get(4).report.pages);
+        assertTrue(items.get(4).report.fields.contains("Author"));
+        inst.runOnMainSync(()->activity.exclude(items.get(5)));
+        assertTrue(items.get(5).excluded);
+        CountDownLatch gate=DeviceTest.holdWorker(activity);
+        try{
+            inst.runOnMainSync(()->{
+                activity.process(true);
+                activity.cancelItem(items.get(3));
+            });
+        }finally{gate.countDown();}
+        fixture.waitForWork(activity);
+        assertEquals(R.string.cancel,items.get(3).error);
+        assertNull(items.get(3).report.copy);
+        assertNull(items.get(5).report.copy);
+        checkShare(items,0,2,4);
+        for(int i=0;i<inputs.size();i++) assertArrayEquals(hashes.get(i),hash(inputs.get(i)));
+
+        // The provider was repaired. A retry must inspect fresh bytes before cleaning.
+        replace(damaged,"6.jpg");
+        byte[] repaired=hash(damaged);
+        inst.runOnMainSync(()->activity.retry(items.get(1)));
+        fixture.waitForWork(activity);
+        assertArrayEquals(repaired,items.get(1).report.hash);
+        assertArrayEquals(repaired,hash(damaged));
+        assertEquals(0,items.get(1).error);
+        inst.runOnMainSync(()->activity.retry(items.get(3)));
+        fixture.waitForWork(activity);
+        assertEquals(0,items.get(3).error);
+        checkShare(items,0,1,2,3,4);
+        inst.runOnMainSync(activity::saveAll);
+        fixture.waitForWork(activity);
+        for(int i=0;i<5;i++) assertTrue("saved "+i,items.get(i).saved);
+        assertFalse(items.get(5).saved);
+        List<File> outputs=new ArrayList<>();
+        for(int i=0;i<5;i++) outputs.add(items.get(i).report.copy);
+        inst.runOnMainSync(activity::clear);
+        fixture.waitForWork(activity);
+        for(File f:outputs) assertFalse(f.exists());
+        for(int i:new int[]{0,2,3,4}) assertArrayEquals(hashes.get(i),hash(inputs.get(i)));
+    }
+
+    void checkShare(List<MainActivity.Item> items,int... verified) throws Exception {
+        List<Intent> sent=new ArrayList<>();
+        Instrumentation.ActivityMonitor monitor=new Instrumentation.ActivityMonitor(){
+            @Override public Instrumentation.ActivityResult onStartActivity(Intent intent){
+                sent.add(new Intent(intent));
+                return new Instrumentation.ActivityResult(Activity.RESULT_CANCELED,null);
+            }
+        };
+        inst.addMonitor(monitor);
+        try{inst.runOnMainSync(activity::shareAll);}
+        finally{inst.removeMonitor(monitor);}
+        assertEquals(1,sent.size());
+        Intent send=sent.get(0).getParcelableExtra(Intent.EXTRA_INTENT);
+        assertEquals(Intent.ACTION_SEND_MULTIPLE,send.getAction());
+        assertEquals(Intent.FLAG_GRANT_READ_URI_PERMISSION,send.getFlags() &
+                (Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+        List<Uri> streams=send.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+        assertEquals(verified.length,streams.size());
+        assertEquals(verified.length,send.getClipData().getItemCount());
+        assertEquals(verified.length,new HashSet<>(streams).size());
+        for(int i=0;i<verified.length;i++){
+            MainActivity.Item item=items.get(verified[i]);
+            assertNotNull(item.report.copy);
+            Uri u=streams.get(i);
+            assertEquals("com.nexvary.mc.copies",u.getAuthority());
+            assertEquals(u,send.getClipData().getItemAt(i).getUri());
+            assertArrayEquals(MetadataCleaner.digest(item.report.copy),hash(u));
+        }
+    }
+}

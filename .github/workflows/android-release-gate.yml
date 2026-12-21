@@ -19,6 +19,7 @@ jobs:
         run: |
           python tools/navigation_integrity_gate.py
           python tools/release_gate.py
+          python tools/integrity.py
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -35,13 +36,17 @@ jobs:
           python tools/batch.py
           ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
           python tools/release_gate.py app/build/outputs/apk/{debug,release}/output-metadata.json
+      - name: Verify release archive, permissions, licenses and icons
+        run: |
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          bash tools/check_package.sh app/build/outputs/apk/release/app-release-unsigned.apk
       - name: Preserve unsigned review build independently of debug artifacts
         run: |
           cd app/build/outputs/apk/release
           sha256sum app-release-unsigned.apk > SHA256SUMS
       - uses: actions/upload-artifact@v6
         with:
-          name: unsigned-candidate-1.4.0
+          name: unsigned-candidate-1.5.0
           path: |
             app/build/outputs/apk/release/app-release-unsigned.apk
             app/build/outputs/apk/release/output-metadata.json
@@ -54,13 +59,14 @@ jobs:
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/androidTest/debug/*.apk
             app/build/reports/lint-results-debug.html
+            app/build/test-results/testDebugUnitTest/*.xml
   devices:
     needs: release-gate
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 35]
+        api: [29, 30, 31, 32, 33, 34, 35, 36]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
