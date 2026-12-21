@@ -103,7 +103,8 @@ def process(asset, mime, language, old=False):
     cmd("adb", "exec-in", "content", "write", "--uri", uri, data=fixture)
     start("-a", "android.intent.action.SEND", "-d", uri, "-t", mime,
           "--grant-read-uri-permission", "--eu", "android.intent.extra.STREAM", uri)
-    find_text("Create clean copies" if language == "en" else "إنشاء نسخ نظيفة", tap=True)
+    clean_label = "Create clean copies" if language == "en" else "إنشاء نسخ نظيفة"
+    find_text(clean_label if old else clean_label + " · 1", tap=True)
     if old:
         find_text("Save to Pictures", tap=True)
         find_text("Saved to Pictures")

@@ -146,7 +146,14 @@ public class MixedBatchTest {
         Uri png=document("other.png","image/png",String.join("",Collections.nCopies(20,"صورة"))+".png");
         Uri webp=document("other.webp","image/webp","synthetic.webp");
         Uri pdf=document("metadata.pdf","application/pdf","synthetic.pdf");
-        List<Uri> inputs=Arrays.asList(jpeg,damaged,png,webp,pdf,jpeg);
+        // Intentionally mislabel a HEIF image to test signature-based dispatch.
+        Uri heif=document(null,"image/jpeg","mislabeled.jpg");
+        try(InputStream input=Base64.getMimeDecoder().wrap(inst.getContext().getAssets().open("heif.b64"));
+            OutputStream output=cr.openOutputStream(heif,"wt")){
+            byte[] buf=new byte[4096];
+            for(int n;(n=input.read(buf))!=-1;) output.write(buf,0,n);
+        }
+        List<Uri> inputs=Arrays.asList(jpeg,damaged,png,webp,pdf,jpeg,heif);
         List<byte[]> hashes=new ArrayList<>();
         for(Uri uri:inputs) hashes.add(hash(uri));
 
@@ -167,6 +174,17 @@ public class MixedBatchTest {
         assertTrue(items.get(4).report.fields.contains("Author"));
         inst.runOnMainSync(()->activity.exclude(items.get(5)));
         assertTrue(items.get(5).excluded);
+        MetadataCleaner.Report choice=items.get(6).report;
+        assertNotNull(choice);
+        assertEquals("HEIF",choice.format);
+        assertFalse(choice.convert);
+        inst.runOnMainSync(()->{
+            for(int i=0;i<activity.body.getChildCount();i++){
+                android.view.View view=activity.body.getChildAt(i);
+                if(view instanceof android.widget.CheckBox){view.performClick();break;}
+            }
+        });
+        assertTrue(choice.convert);
         CountDownLatch gate=DeviceTest.holdWorker(activity);
         try{
             inst.runOnMainSync(()->{
@@ -178,7 +196,10 @@ public class MixedBatchTest {
         assertEquals(R.string.cancel,items.get(3).error);
         assertNull(items.get(3).report.copy);
         assertNull(items.get(5).report.copy);
-        checkShare(items,0,2,4);
+        assertNotNull(choice.copy);
+        assertTrue(choice.copy.getName().endsWith(".png"));
+        assertEquals("PNG",FormatDetector.detect(choice.copy));
+        checkShare(items,0,2,4,6);
         for(int i=0;i<inputs.size();i++) assertArrayEquals(hashes.get(i),hash(inputs.get(i)));
 
         // The provider was repaired. A retry must inspect fresh bytes before cleaning.
@@ -192,17 +213,19 @@ public class MixedBatchTest {
         inst.runOnMainSync(()->activity.retry(items.get(3)));
         fixture.waitForWork(activity);
         assertEquals(0,items.get(3).error);
-        checkShare(items,0,1,2,3,4);
+        checkShare(items,0,1,2,3,4,6);
         inst.runOnMainSync(activity::saveAll);
         fixture.waitForWork(activity);
         for(int i=0;i<5;i++) assertTrue("saved "+i,items.get(i).saved);
         assertFalse(items.get(5).saved);
+        assertTrue(items.get(6).saved);
         List<File> outputs=new ArrayList<>();
+        outputs.add(choice.copy);
         for(int i=0;i<5;i++) outputs.add(items.get(i).report.copy);
         inst.runOnMainSync(activity::clear);
         fixture.waitForWork(activity);
         for(File f:outputs) assertFalse(f.exists());
-        for(int i:new int[]{0,2,3,4}) assertArrayEquals(hashes.get(i),hash(inputs.get(i)));
+        for(int i:new int[]{0,2,3,4,6}) assertArrayEquals(hashes.get(i),hash(inputs.get(i)));
     }
 
     void checkShare(List<MainActivity.Item> items,int... verified) throws Exception {

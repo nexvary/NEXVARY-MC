@@ -273,12 +273,12 @@ public class MainActivity extends Page {
         int finished=0;
         for(Item x:state.jobs) if(x.stage==3) finished++;
         bar.setProgress(finished);
-        counter.setText(finished+" / "+state.jobs.size());
+        counter.setText(String.format(Locale.ROOT,"%d / %d",finished,state.jobs.size()));
         boolean complete=item.stage==3;
         String status=item.cancelled || item.error==R.string.cancel?getString(R.string.cancelled):
                 complete?(item.saveFailed?getString(R.string.failed):item.error==0?"✓":getString(item.error)):
                 item.stage==0?"…":getString(R.string.working);
-        row.setText(title(item)+" · "+status+(complete||item.cancelled?"":" · "+getString(R.string.cancel)));
+        row.setText(String.join(" · ",title(item),status+(complete||item.cancelled?"":" · "+getString(R.string.cancel))));
         row.setEnabled(!complete && !item.cancelled);
     }
     void working(){
@@ -286,6 +286,7 @@ public class MainActivity extends Page {
         text(getString(R.string.working),24);
         if(state.jobs.isEmpty()) return;
         counter=text("",20);
+        counter.setTextDirection(View.TEXT_DIRECTION_LTR);
         bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         bar.setMax(state.jobs.size());
         bar.setContentDescription(getString(R.string.working));
@@ -300,7 +301,7 @@ public class MainActivity extends Page {
     String title(Item x){return "#"+(1+state.items.indexOf(x))+"  "+x.name;}
     String size(long n){return android.text.format.Formatter.formatShortFileSize(this,n);}
     String info(MetadataCleaner.Report r){
-        return r.format+" · "+(r.pages>0?getString(R.string.pages)+" "+r.pages:r.width+" × "+r.height)+" · "+size(r.size);
+        return r.format+" · "+(r.pages>0?getString(R.string.pages)+" "+r.pages:"\u2066"+r.width+" × "+r.height+"\u2069")+" · "+size(r.size);
     }
     String fieldLabel(String key){
         int id=switch(key){
@@ -379,7 +380,7 @@ public class MainActivity extends Page {
         text(getString(R.string.fields)+" · "+detected.size(),16);
         if(ok){
             text("✓ "+getString(R.string.after),20).setTextColor(accent());
-            text(outputFormat(r.copy)+" · "+(r.pages>0?getString(R.string.pages)+" "+r.pages:r.width+" × "+r.height)+" · "+size(r.copy.length())+(r.reencoded?" · "+getString(R.string.encoded):""),16);
+            text(outputFormat(r.copy)+" · "+(r.pages>0?getString(R.string.pages)+" "+r.pages:"\u2066"+r.width+" × "+r.height+"\u2069")+" · "+size(r.copy.length())+(r.reencoded?" · "+getString(R.string.encoded):""),16);
             text(getString(R.string.removed)+" · "+removed.size(),16);
         }else text(getString(x.error==R.string.failed?R.string.failed_check:R.string.pending),17);
         for(String key:removed) text(fieldLabel(key)+" · "+getString(ok?R.string.removed:R.string.pending),16);
