@@ -34,7 +34,6 @@
     <string name="absent">Отсутствует</string>
     <string name="retained">Сохранено</string>
     <string name="pending">Не проверено</string>
-    <string name="failed_check">Ошибка проверки</string>
     <string name="fields">Обнаруженные категории</string>
     <string name="pages">Страницы</string>
     <string name="encoded">Перекодировано</string>
@@ -50,7 +49,7 @@
     <string name="cleaned">Очищено</string>
     <string name="animation">В анимации могут потеряться кадры.</string>
     <string name="protected_pdf">Защищённый, зашифрованный или подписанный PDF</string>
-    <string name="complex_pdf">Неподдерживаемая структура или функции PDF</string>
+    <string name="complex_pdf">Неподдерживаемая структура, формы или редакции PDF</string>
     <string name="conversion">Преобразовать HEIF в PNG. Размер может увеличиться. Оригинал не изменится.</string>
     <string name="next_items">Следующие файлы</string>
     <string name="prev_items">Предыдущие файлы</string>
@@ -71,4 +70,21 @@
     <string name="producer">Изготовитель</string>
     <string name="custom_pdf">Особые поля</string>
     <string name="clear_warning">Дождитесь завершения отправки. Сохранённые файлы останутся на устройстве.</string>
+    <string name="pdf_limit">Ограничение PDF · 8 МиБ и 32 страницы</string>
+    <string name="check_result">Независимая проверка</string>
+    <string name="clean_result">Результат очистки</string>
+    <string name="orientation">Ориентация EXIF</string>
+    <string name="captured">Время съёмки</string>
+    <string name="metadata_status">Состояние метаданных</string>
+    <string name="present">Обнаружено</string>
+    <string name="not_cleaned">Не очищено</string>
+    <string name="failed_state">Сбой</string>
+    <string name="file_format">Формат файла</string>
+    <string name="file_size">Размер файла</string>
+    <string name="dimensions">Размеры изображения</string>
+    <string name="pixel_check">Структура, декодирование и размеры изображения</string>
+    <string name="page_check">Структура PDF, число страниц и отображение</string>
+    <string name="alpha">Прозрачность</string>
+    <string name="ancillary">Дополнительные блоки</string>
+    <string name="heif_subset">Для HEIF нужен декодер устройства и одно 8-битное изображение SDR. HDR и мозаики не поддерживаются.</string>
 </resources>

@@ -29,9 +29,13 @@ abstract class Page extends Activity {
     void page(){
         ScrollView scroll=new ScrollView(this);
         scroll.setFitsSystemWindows(true);
+        int direction=getResources().getConfiguration().getLayoutDirection();
+        scroll.setLayoutDirection(direction);
+        scroll.setTextDirection(direction==View.LAYOUT_DIRECTION_RTL?View.TEXT_DIRECTION_RTL:View.TEXT_DIRECTION_LTR);
         body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(dp(20),dp(16),dp(20),dp(28));
+        int inset=Math.max(dp(16),(getResources().getDisplayMetrics().widthPixels-dp(640))/2);
+        body.setPadding(inset,dp(16),inset,dp(28));
         scroll.addView(body);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(dark()?0xff0c1319:0xfff5faff);
@@ -59,6 +63,9 @@ abstract class Page extends Activity {
     void button(String title,View.OnClickListener click,boolean primary){
         Button b=new Button(this);
         b.setAllCaps(false);
+        b.setSingleLine(false);
+        b.setMaxLines(Integer.MAX_VALUE);
+        b.setEllipsize(null);
         b.setText(title);
         b.setTextSize(16);
         b.setMinHeight(dp(48));

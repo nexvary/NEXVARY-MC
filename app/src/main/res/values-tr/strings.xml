@@ -34,7 +34,6 @@
     <string name="absent">Yok</string>
     <string name="retained">Korundu</string>
     <string name="pending">Doğrulanmadı</string>
-    <string name="failed_check">Doğrulama başarısız</string>
     <string name="fields">Bulunan kategoriler</string>
     <string name="pages">Sayfalar</string>
     <string name="encoded">Yeniden kodlandı</string>
@@ -50,7 +49,7 @@
     <string name="cleaned">Temizlendi</string>
     <string name="animation">Animasyonlarda kare kaybı riski var.</string>
     <string name="protected_pdf">Korumalı, şifreli veya imzalı PDF</string>
-    <string name="complex_pdf">Desteklenmeyen PDF yapısı veya özellikleri</string>
+    <string name="complex_pdf">Desteklenmeyen PDF yapısı, formları veya sürümleri</string>
     <string name="conversion">Bu HEIF görüntüsünü PNG biçimine dönüştür. Boyut artabilir. Aslı değişmez.</string>
     <string name="next_items">Sonraki dosyalar</string>
     <string name="prev_items">Önceki dosyalar</string>
@@ -71,4 +70,21 @@
     <string name="producer">Üreten</string>
     <string name="custom_pdf">Özel alanlar</string>
     <string name="clear_warning">Silmeden önce paylaşımın bitmesini bekleyin. Kaydedilen dosyalar korunur.</string>
+    <string name="pdf_limit">PDF sınırı · 8 MiB ve 32 sayfa</string>
+    <string name="check_result">Bağımsız doğrulama</string>
+    <string name="clean_result">Temizleme sonucu</string>
+    <string name="orientation">EXIF yönü</string>
+    <string name="captured">Çekim zamanı</string>
+    <string name="metadata_status">Üst veri durumu</string>
+    <string name="present">Algılandı</string>
+    <string name="not_cleaned">Temizlenmedi</string>
+    <string name="failed_state">Başarısız</string>
+    <string name="file_format">Dosya biçimi</string>
+    <string name="file_size">Dosya boyutu</string>
+    <string name="dimensions">Görüntü boyutları</string>
+    <string name="pixel_check">Görüntü yapısı, kod çözme ve boyutlar</string>
+    <string name="page_check">PDF yapısı, sayfa sayısı ve görünüm</string>
+    <string name="alpha">Saydamlık</string>
+    <string name="ancillary">Ek bloklar</string>
+    <string name="heif_subset">HEIF için cihaz kod çözücüsü ve tek bir 8 bit SDR görüntü gerekir. HDR ve döşemeli ızgaralar desteklenmez.</string>
 </resources>

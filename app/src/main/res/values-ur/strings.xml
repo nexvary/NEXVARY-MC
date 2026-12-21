@@ -34,7 +34,6 @@
     <string name="absent">موجود نہیں</string>
     <string name="retained">برقرار رکھا گیا</string>
     <string name="pending">غیر مصدقہ</string>
-    <string name="failed_check">تصدیق ناکام ہوئی</string>
     <string name="fields">دریافت کردہ زمرے</string>
     <string name="pages">صفحات</string>
     <string name="encoded">دوبارہ انکوڈ کیا گیا</string>
@@ -50,7 +49,7 @@
     <string name="cleaned">صاف شدہ</string>
     <string name="animation">متحرک تصاویر کے فریم ضائع ہو سکتے ہیں۔</string>
     <string name="protected_pdf">محفوظ، خفیہ یا دستخط شدہ PDF</string>
-    <string name="complex_pdf">PDF کی ساخت یا خصوصیات غیر معاون ہیں</string>
+    <string name="complex_pdf">PDF کی ساخت، فارم یا ترامیم غیر معاون ہیں</string>
     <string name="conversion">یہ HEIF تصویر PNG میں بدلیں۔ فائل بڑی ہو سکتی ہے۔ اصل محفوظ رہے گی۔</string>
     <string name="next_items">اگلی فائلیں</string>
     <string name="prev_items">پچھلی فائلیں</string>
@@ -71,4 +70,21 @@
     <string name="producer">تیار کنندہ</string>
     <string name="custom_pdf">حسب ضرورت خانے</string>
     <string name="clear_warning">اشتراک مکمل ہونے کا انتظار کریں۔ محفوظ فائلیں برقرار رہیں گی۔</string>
+    <string name="pdf_limit">PDF کی حد · 8 MiB اور 32 صفحات</string>
+    <string name="check_result">آزاد تصدیق</string>
+    <string name="clean_result">صفائی کا نتیجہ</string>
+    <string name="orientation">EXIF رخ</string>
+    <string name="captured">تصویر لینے کا وقت</string>
+    <string name="metadata_status">میٹا ڈیٹا کی حالت</string>
+    <string name="present">موجود ہے</string>
+    <string name="not_cleaned">صاف نہیں ہوا</string>
+    <string name="failed_state">ناکام</string>
+    <string name="file_format">فائل کی قسم</string>
+    <string name="file_size">فائل کا حجم</string>
+    <string name="dimensions">تصویر کے ابعاد</string>
+    <string name="pixel_check">تصویر کی ساخت، ڈی کوڈنگ اور ابعاد</string>
+    <string name="page_check">پی ڈی ایف کی ساخت، صفحات کی تعداد اور منظر</string>
+    <string name="alpha">شفافیت</string>
+    <string name="ancillary">اضافی حصے</string>
+    <string name="heif_subset">HEIF کے لیے آلے کا ڈیکوڈر اور صرف ایک 8 بٹ SDR تصویر درکار ہے۔ HDR اور خانوں والی تصاویر معاون نہیں ہیں۔</string>
 </resources>

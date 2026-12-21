@@ -22,7 +22,7 @@ final class MetadataCleaner {
         final List<Integer> labels=new ArrayList<>();
         final Set<String> retained=new LinkedHashSet<>();
         String format;
-        int width,height,pages;
+        int width,height,pages,orientation;
         long size;
         boolean convert,nativeHeif,reencoded;
         byte[] hash;
@@ -49,11 +49,7 @@ final class MetadataCleaner {
             if((name.startsWith("input-") || name.startsWith("encoded-")) && name.endsWith(".tmp"))
                 Files.deleteIfExists(f.toPath());
         }
-        File[] copies=new File(c.getCacheDir(),"verified").listFiles();
-        long cutoff=System.currentTimeMillis()-7L*24*3600*1000;
-        if(copies!=null) for(File file:copies)
-            if(file.getName().startsWith("MC-") && file.lastModified()>0 && file.lastModified()<cutoff)
-                Files.deleteIfExists(file.toPath());
+        VerifiedFiles.expire(new File(c.getCacheDir(),"verified"),System::currentTimeMillis);
         swept=true;
     }
 
@@ -123,12 +119,15 @@ final class MetadataCleaner {
             if(ids.contains(271)) r.fields.add("Make");
             if(ids.contains(272)) r.fields.add("Model");
             if(ids.contains(315)||ids.contains(42032)) r.fields.add("Author");
-            if(r.labels.contains(R.string.time)) r.fields.add("DateTime");
+            if(ids.contains(306)) r.fields.add("DateTime");
+            if(ids.contains(36867)) r.fields.add("DateTimeOriginal");
+            if(ids.contains(36868)) r.fields.add("DateTimeDigitized");
             if(r.labels.contains(R.string.thumbnail)) r.fields.add("Thumbnail");
             ExifIFD0Directory dir=meta.getFirstDirectoryOfType(ExifIFD0Directory.class);
             Integer orientation=dir==null?null:dir.getInteger(274);
             if(ids.contains(274) && (orientation==null||orientation<1||orientation>8))
                 throw new Unsupported("ORIENTATION");
+            r.orientation=orientation==null?0:orientation;
             if(meta.hasErrors()) r.labels.add(R.string.partial);
             r.reencoded=meta.hasErrors() || (orientation!=null && orientation!=1)
                 || r.fields.contains("ICC") || r.fields.contains("APP14");
@@ -204,7 +203,7 @@ final class MetadataCleaner {
     static File clean(Context c,Uri uri,Report before) throws IOException {
         File src=snapshot(c,uri);
         File encoded=null,copy=null;
-        boolean done=false;
+
         try{
             if(!Arrays.equals(before.hash,digest(src)) || !FormatDetector.detect(src).equals(before.format))
                 throw new IOException();
@@ -238,10 +237,10 @@ final class MetadataCleaner {
             Files.delete(src.toPath());
             copy=new File(dir,"MC-"+UUID.randomUUID()+suffix);
             Files.move(encoded.toPath(),copy.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE);
-            done=true;
+
             return copy;
         }finally{
-            if(!done && copy!=null) Files.deleteIfExists(copy.toPath());
+            // The destination is never created until the final atomic move.
             if(encoded!=null) Files.deleteIfExists(encoded.toPath());
             Files.deleteIfExists(src.toPath());
         }

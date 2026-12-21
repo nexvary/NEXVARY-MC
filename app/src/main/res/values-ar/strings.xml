@@ -34,7 +34,6 @@
     <string name="absent">غير موجود</string>
     <string name="retained">تم الاحتفاظ به</string>
     <string name="pending">لم يتم التحقق</string>
-    <string name="failed_check">فشل التحقق</string>
     <string name="fields">فئات البيانات المكتشفة</string>
     <string name="pages">الصفحات</string>
     <string name="encoded">أُعيد الترميز</string>
@@ -50,7 +49,7 @@
     <string name="cleaned">تم التنظيف</string>
     <string name="animation">لا يمكن تنظيف الصور المتحركة دون فقدان إطارات.</string>
     <string name="protected_pdf">ملف PDF محمي أو مشفّر أو موقّع</string>
-    <string name="complex_pdf">بنية أو ميزات PDF غير مدعومة</string>
+    <string name="complex_pdf">بنية أو نماذج أو مراجعات PDF غير مدعومة</string>
     <string name="conversion">تحويل صورة HEIF هذه إلى PNG. قد يزداد حجم الملف. يبقى الأصل دون تغيير.</string>
     <string name="next_items">الملفات التالية</string>
     <string name="prev_items">الملفات السابقة</string>
@@ -71,4 +70,21 @@
     <string name="producer">المنتج</string>
     <string name="custom_pdf">حقول مخصصة</string>
     <string name="clear_warning">انتظر اكتمال المشاركة قبل حذف النسخ. ستبقى الملفات المحفوظة على جهازك.</string>
+    <string name="pdf_limit">حدود PDF · 8 ميبيبايت و32 صفحة</string>
+    <string name="check_result">التحقق المستقل</string>
+    <string name="clean_result">نتيجة التنظيف</string>
+    <string name="orientation">اتجاه الصورة في EXIF</string>
+    <string name="captured">وقت الالتقاط</string>
+    <string name="metadata_status">حالة البيانات الوصفية</string>
+    <string name="present">تم الاكتشاف</string>
+    <string name="not_cleaned">لم يتم التنظيف</string>
+    <string name="failed_state">فشلت العملية</string>
+    <string name="file_format">صيغة الملف</string>
+    <string name="file_size">حجم الملف</string>
+    <string name="dimensions">أبعاد الصورة</string>
+    <string name="pixel_check">بنية الصورة وفك الترميز والأبعاد</string>
+    <string name="page_check">بنية المستند وعدد الصفحات وعرضها</string>
+    <string name="alpha">الشفافية</string>
+    <string name="ancillary">كتل إضافية</string>
+    <string name="heif_subset">يتطلب HEIF دعم فك الترميز على الجهاز وصورة واحدة بنطاق SDR وعمق 8 بت. لا ندعم HDR أو شبكات البلاطات.</string>
 </resources>

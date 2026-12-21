@@ -9,6 +9,9 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Arrays;
+import java.util.Base64;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 public class PdfProcessorTest {
     private File src, dst;
@@ -85,5 +88,56 @@ public class PdfProcessorTest {
         reject(original + "tail", "PDF_COMPLEX");
         reject(original + "xref\ntrailer\n<< /Prev 42 >>\n%%EOF", "PDF_COMPLEX");
         reject(original.substring(0, original.length() / 2), "PDF_COMPLEX");
+    }
+
+    @Test public void realSignaturesProtectionLimitsAndArabic() throws IOException {
+        int cases = 0;
+        try (InputStream asset = InstrumentationRegistry.getInstrumentation().getContext()
+                    .getAssets().open("pdf-lab.b64");
+             ZipInputStream zip = new ZipInputStream(Base64.getMimeDecoder().wrap(asset))) {
+            byte[] block = new byte[4096];
+            for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {
+                String name = entry.getName();
+                try (OutputStream out = new FileOutputStream(src)) {
+                    for (int n; (n = zip.read(block)) != -1;) out.write(block, 0, n);
+                }
+                byte[] hash = MetadataCleaner.digest(src);
+                Files.write(dst.toPath(), new byte[0]);
+                MetadataCleaner.Report preview = new MetadataCleaner.Report();
+                int pages = switch (name) {
+                    case "arabic" -> 1;
+                    case "pages31" -> 31;
+                    case "pages32" -> 32;
+                    default -> 0;
+                };
+                if (pages > 0) {
+                    PdfProcessor.inspect(src, preview);
+                    assertEquals(name, pages, preview.pages);
+                    assertTrue(preview.fields.contains("Author"));
+                    PdfProcessor.clean(src, dst, preview);
+                    MetadataCleaner.Report after = new MetadataCleaner.Report();
+                    PdfProcessor.inspect(dst, after);
+                    assertEquals(name, pages, after.pages);
+                    assertTrue(after.fields.isEmpty());
+                } else {
+                    String reason = switch (name) {
+                        case "signed", "double", "password", "encrypted" -> "PROTECTED";
+                        case "pages33" -> "PDF_LIMIT";
+                        case "annotation", "form", "attachment", "revised", "damaged" -> "PDF_COMPLEX";
+                        default -> throw new AssertionError(name);
+                    };
+                    try {
+                        PdfProcessor.inspect(src, preview);
+                        fail(name);
+                    } catch (MetadataCleaner.Unsupported refusal) {
+                        assertEquals(name, reason, refusal.getMessage());
+                    }
+                    assertEquals(0, dst.length());
+                }
+                assertArrayEquals(name, hash, MetadataCleaner.digest(src));
+                ++cases;
+            }
+        }
+        assertEquals(13, cases);
     }
 }

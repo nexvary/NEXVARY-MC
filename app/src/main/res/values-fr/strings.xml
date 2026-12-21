@@ -34,7 +34,6 @@
     <string name="absent">Absent</string>
     <string name="retained">Conservé</string>
     <string name="pending">Non vérifié</string>
-    <string name="failed_check">Échec de vérification</string>
     <string name="fields">Catégories détectées</string>
     <string name="pages">Nombre de pages</string>
     <string name="encoded">Réencodé</string>
@@ -50,7 +49,7 @@
     <string name="cleaned">Nettoyés</string>
     <string name="animation">Les animations risquent de perdre des images.</string>
     <string name="protected_pdf">PDF protégé, chiffré ou signé</string>
-    <string name="complex_pdf">Structure ou fonctions PDF non prises en charge</string>
+    <string name="complex_pdf">Structure, formulaires ou révisions PDF non pris en charge</string>
     <string name="conversion">Convertir cette image HEIF en PNG. La taille peut augmenter. L’original est préservé.</string>
     <string name="next_items">Fichiers suivants</string>
     <string name="prev_items">Fichiers précédents</string>
@@ -71,4 +70,21 @@
     <string name="producer">Producteur</string>
     <string name="custom_pdf">Champs personnalisés</string>
     <string name="clear_warning">Attendez la fin du partage. Les fichiers enregistrés seront conservés.</string>
+    <string name="pdf_limit">Limite PDF · 8 Mio et 32 pages</string>
+    <string name="check_result">Vérification indépendante</string>
+    <string name="clean_result">Résultat du nettoyage</string>
+    <string name="orientation">Orientation EXIF</string>
+    <string name="captured">Heure de prise de vue</string>
+    <string name="metadata_status">État des métadonnées</string>
+    <string name="present">Détecté</string>
+    <string name="not_cleaned">Non nettoyé</string>
+    <string name="failed_state">Échec</string>
+    <string name="file_format">Format de fichier</string>
+    <string name="file_size">Taille du fichier</string>
+    <string name="dimensions">Dimensions de l’image</string>
+    <string name="pixel_check">Structure, décodage et dimensions de l’image</string>
+    <string name="page_check">Structure du PDF, nombre et rendu des pages</string>
+    <string name="alpha">Transparence</string>
+    <string name="ancillary">Blocs supplémentaires</string>
+    <string name="heif_subset">HEIF nécessite un décodeur sur l’appareil et une seule image SDR 8 bits. HDR et mosaïques ne sont pas pris en charge.</string>
 </resources>

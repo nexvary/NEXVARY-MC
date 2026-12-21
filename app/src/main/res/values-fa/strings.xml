@@ -34,7 +34,6 @@
     <string name="absent">وجود ندارد</string>
     <string name="retained">حفظ شد</string>
     <string name="pending">تأیید نشده</string>
-    <string name="failed_check">تأیید ناموفق</string>
     <string name="fields">دسته‌های شناسایی‌شده</string>
     <string name="pages">صفحه‌ها</string>
     <string name="encoded">کدگذاری مجدد شد</string>
@@ -50,7 +49,7 @@
     <string name="cleaned">پاک شد</string>
     <string name="animation">ممکن است فریم‌های پویانمایی از بین بروند.</string>
     <string name="protected_pdf">PDF محافظت‌شده، رمزگذاری‌شده یا امضاشده</string>
-    <string name="complex_pdf">ساختار یا ویژگی‌های PDF پشتیبانی نمی‌شوند</string>
+    <string name="complex_pdf">ساختار، فرم‌ها یا ویرایش‌های PDF پشتیبانی نمی‌شوند</string>
     <string name="conversion">این تصویر HEIF به PNG تبدیل شود. حجم فایل ممکن است بیشتر شود. اصل تغییر نمی‌کند.</string>
     <string name="next_items">فایل‌های بعدی</string>
     <string name="prev_items">فایل‌های قبلی</string>
@@ -71,4 +70,21 @@
     <string name="producer">تولیدکننده</string>
     <string name="custom_pdf">فیلدهای سفارشی</string>
     <string name="clear_warning">تا پایان اشتراک صبر کنید. فایل‌های ذخیره‌شده باقی می‌مانند.</string>
+    <string name="pdf_limit">حد PDF · ۸ MiB و ۳۲ صفحه</string>
+    <string name="check_result">بررسی مستقل</string>
+    <string name="clean_result">نتیجه پاک‌سازی</string>
+    <string name="orientation">جهت EXIF</string>
+    <string name="captured">زمان ثبت</string>
+    <string name="metadata_status">وضعیت فراداده</string>
+    <string name="present">شناسایی شد</string>
+    <string name="not_cleaned">پاک نشده</string>
+    <string name="failed_state">ناموفق</string>
+    <string name="file_format">قالب فایل</string>
+    <string name="file_size">حجم فایل</string>
+    <string name="dimensions">ابعاد تصویر</string>
+    <string name="pixel_check">ساختار، رمزگشایی و ابعاد تصویر</string>
+    <string name="page_check">ساختار سند، شمار صفحه‌ها و نمایش</string>
+    <string name="alpha">شفافیت</string>
+    <string name="ancillary">بخش‌های اضافی</string>
+    <string name="heif_subset">HEIF به رمزگشای دستگاه و یک تصویر SDR هشت‌بیتی نیاز دارد. HDR و تصاویر کاشی‌کاری‌شده پشتیبانی نمی‌شوند.</string>
 </resources>

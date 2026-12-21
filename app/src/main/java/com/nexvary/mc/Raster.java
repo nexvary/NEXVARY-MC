@@ -19,8 +19,9 @@ final class Raster {
     }
 
     private static void size(int w, int h) throws IOException {
-        check(w > 0 && h > 0 && w <= 65535 && h <= 65535 &&
-                (long)w*h <= Math.min(16000000L, Runtime.getRuntime().maxMemory()/10));
+        check(w > 0 && h > 0);
+        if(w>65535 || h>65535 || (long)w*h>Math.min(16000000L,Runtime.getRuntime().maxMemory()/10))
+            throw new MetadataCleaner.Unsupported("LIMIT");
     }
 
     private static String tag(DataInput in) throws IOException {
@@ -120,7 +121,9 @@ final class Raster {
             switch(word(in,little)) {
                 case 274:
                     check(word(in,little)==3 && in.readInt()==(little?0x01000000:1));
-                    if(word(in,little)!=1) throw new MetadataCleaner.Unsupported("ORIENTATION");
+                    r.orientation=word(in,little);
+                    if(r.orientation!=1) throw new MetadataCleaner.Unsupported("ORIENTATION");
+                    r.fields.add("EXIF 0x0112");
                     break;
                 case 271: r.fields.add("Make"); break;
                 case 272: r.fields.add("Model"); break;

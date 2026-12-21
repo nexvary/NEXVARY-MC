@@ -53,6 +53,8 @@ public class MixedBatchTest {
     }
 
     @Test public void manifestAndRouting() throws Exception {
+        if("true".equals(androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("lab")))
+            new CrossUidShare().run();
         PackageManager pm=ctx.getPackageManager();
         PackageInfo pkg=pm.getPackageInfo(ctx.getPackageName(),PackageManager.GET_PERMISSIONS);
         assertEquals(0,pkg.applicationInfo.flags & (ApplicationInfo.FLAG_ALLOW_BACKUP |

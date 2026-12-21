@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="lab.mc.sender">
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35"/>
+    <application android:allowBackup="false" android:label="Synthetic sender">
+        <activity android:name=".Send" android:exported="true"/>
+        <provider android:name=".Fixtures" android:authorities="lab.mc.sender" android:grantUriPermissions="true" android:exported="false"/>
+    </application>
+</manifest>

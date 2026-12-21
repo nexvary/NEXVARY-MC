@@ -132,7 +132,7 @@ def run():
     upgrade = args.mode == "upgrade"
     require(upgrade == bool(args.previous), "Supply official v1.4.0 only for an upgrade")
     serial = cmd("adb", "get-serialno").decode().strip()
-    require(serial.startswith("emulator-") and shell("getprop", "ro.kernel.qemu") == "1",
+    require(serial.startswith("emulator-") and "1" in (shell("getprop","ro.kernel.qemu"),shell("getprop","ro.boot.qemu")),
             "Only disposable AOSP emulators are supported")
     require(not shell("pm", "list", "packages", PACKAGE), "Fresh emulator required")
     api = int(shell("getprop", "ro.build.version.sdk"))
@@ -159,6 +159,7 @@ def run():
     label = "اختيار الملفات" if upgrade else "Choose files"
     start()
     find_text(label)
+    (evidence/"home.png").write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
     for asset, mime in [("6.jpg", "image/jpeg"), ("other.png", "image/png"),
                         ("other.webp", "image/webp"), ("metadata.pdf", "application/pdf")]:
         process(asset, mime, "ar" if upgrade else "en")
@@ -174,6 +175,7 @@ def run():
         shell("wm", "dismiss-keyguard")
         start()
         find_text(label)
+        (evidence/"after-reboot.png").write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
         # The new JPEG is an additional copy. The previous file must still exist unchanged.
         hashes = {sha256(cmd("adb", "exec-out", "cat", path)).hexdigest()
                   for path in shell("find", "/sdcard/Pictures", "-name", "MC-*.jpg").splitlines()

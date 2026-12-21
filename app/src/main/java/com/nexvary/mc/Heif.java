@@ -19,7 +19,7 @@ import java.util.zip.CRC32;
  * Never transfer an original metadata item, item name, handler name or padding.
  */
 final class Heif {
-    private int primary, offset, length, width, height;
+    private int primary, offset, length, width, height, quarterTurns;
     private byte[] properties;
     private boolean nativeCopy = true;
 
@@ -146,7 +146,8 @@ final class Heif {
         if (p.containsKey("irot")) {
             ByteBuffer rotation=p.get("irot");
             require(rotation.remaining()==1 && (rotation.get()&255)<=3);
-            if ((rotation.get(0)&1)!=0) {
+            quarterTurns=rotation.get(0);
+            if ((quarterTurns&1)!=0) {
                 int temp=width;
                 width=height;
                 height=temp;
@@ -172,9 +173,10 @@ final class Heif {
             int size=info.getInt();
             require(size>=21 && "infe".equals(type(info)));
             ByteBuffer item=part(info,size-8);
-            require((item.getInt()&~1)==0x02000000);
+            int flags=item.getInt();
+            require((flags&~1)==0x02000000);
             int id=u16(item);
-            require(id>0 && u16(item)==0);
+            require(id>0 && u16(item)==0 && (id!=primary || (flags&1)==0));
             String kind=type(item);
             require(id==primary ? "hvc1".equals(kind) : "Exif".equals(kind) || "mime".equals(kind));
             require(!items.containsValue(kind) && items.put(id,kind)==null);
@@ -199,47 +201,81 @@ final class Heif {
         }
         require(refs.isEmpty());
         ByteBuffer loc=get(boxes,"iloc");
-        require(loc.getInt()==0 && loc.get()==0x44);
-        int base=loc.get()&255;
-        require((base==0 || base==0x40) && u16(loc)==count);
-        long cursor=f.getFilePointer();
+        int version=loc.getInt();
+        require(version==0 || version==0x01000000);
+        int widths=loc.get()&255, base=loc.get()&255;
+        require((base&15)==0 && u16(loc)==count);
+        long start=f.getFilePointer();
+        // Item IDs, iloc table order and physical extent order can differ.
+        // The sorted extents must still partition exactly one mdat without gaps.
+        Map<Long,Long> extents=new TreeMap<>();
         for (int i=0;i<count;i++) {
             String kind=items.remove(u16(loc));
-            require(kind!=null && u16(loc)==0);
-            long pos=base==0 ? 0 : loc.getInt();
-            require(pos>=0 && u16(loc)==1);
-            int delta=loc.getInt(), len=loc.getInt();
-            require(delta>=0 && pos+delta==cursor && len>0 && cursor+len<=f.length());
+            require(kind!=null);
+            if (version!=0) require(u16(loc)==0); // local file offsets only
+            require(u16(loc)==0);
+            long pos=number(loc,base>>4);
+            require(u16(loc)==1);
+            pos+=number(loc,widths>>4);
+            int len=number(loc,widths&15);
+            require(pos>=start && len>0 && pos+len<=f.length() && extents.put(pos,pos+len)==null);
             if ("hvc1".equals(kind)) {
-                offset=(int)cursor;
+                offset=(int)pos;
                 length=len;
             } else if ("Exif".equals(kind)) {
                 require(len<=256*1024);
                 byte[] exif=new byte[len];
-                f.seek(cursor);
+                f.seek(pos);
                 f.readFully(exif);
                 exif(exif,report);
             }
-            cursor+=len;
         }
-        require(!loc.hasRemaining() && cursor==f.length());
+        for (Map.Entry<Long,Long> e:extents.entrySet()) {
+            require(e.getKey()==start);
+            start=e.getValue();
+        }
+        require(!loc.hasRemaining() && start==f.length());
     }
 
-    private static void exif(byte[] bytes,MetadataCleaner.Report report) throws IOException {
+    private static int number(ByteBuffer b,int bytes) throws IOException {
+        require(bytes==0 || bytes==4 || bytes==8);
+        long value=bytes==0 ? 0 : bytes==4 ? b.getInt() : b.getLong();
+        require(value>=0 && value<=MetadataCleaner.LIMIT);
+        return (int)value;
+    }
+
+    private void exif(byte[] bytes,MetadataCleaner.Report report) throws IOException {
         int skip=ByteBuffer.wrap(bytes).getInt();
         require(skip>=0 && skip<=bytes.length-12);
         Metadata meta=new Metadata();
         new ExifReader().extract(new ByteArrayReader(bytes,4+skip),meta);
         ExifIFD0Directory d=meta.getFirstDirectoryOfType(ExifIFD0Directory.class);
         require(d!=null && !meta.hasErrors());
-        // irot is supported. Reject potentially conflicting EXIF transforms.
-        require(!d.containsTag(274) || Integer.valueOf(1).equals(d.getInteger(274)));
+        // HEIF irot is counter-clockwise. The EXIF tag may be redundant,
+        // but it may not contradict the display transform or be the only one.
+        if (d.containsTag(274)) {
+            Integer orientation=d.getInteger(274);
+            int expected=new int[]{1,8,3,6}[quarterTurns];
+            require(orientation!=null && (orientation==1 || orientation==expected));
+            report.orientation=orientation;
+            report.fields.add("EXIF 0x0112");
+        }
         report.fields.add("EXIF");
         if (meta.containsDirectoryOfType(GpsDirectory.class)) report.fields.add("GPS");
-        if (meta.containsDirectoryOfType(ExifThumbnailDirectory.class)) report.labels.add(R.string.thumbnail);
+        if (meta.containsDirectoryOfType(ExifThumbnailDirectory.class)) {
+            report.labels.add(R.string.thumbnail);
+            report.fields.add("Thumbnail");
+        }
+        if (d.containsTag(271)) report.fields.add("Make");
+        if (d.containsTag(272)) report.fields.add("Model");
         if (d.containsTag(271) || d.containsTag(272)) report.labels.add(R.string.device);
         if (d.containsTag(315) || d.containsTag(33432)) report.labels.add(R.string.author);
-        if (d.containsTag(306)) report.labels.add(R.string.time);
+        if (d.containsTag(315)) report.fields.add("Author");
+        if (d.containsTag(33432)) report.fields.add("Copyright");
+        ExifSubIFDDirectory sub=meta.getFirstDirectoryOfType(ExifSubIFDDirectory.class);
+        if (sub!=null && sub.containsTag(36867)) report.fields.add("DateTimeOriginal");
+        if (d.containsTag(306)) report.fields.add("DateTime");
+        if (d.containsTag(306) || report.fields.contains("DateTimeOriginal")) report.labels.add(R.string.time);
         if (d.containsTag(305)) report.fields.add("Software");
     }
 
@@ -312,6 +348,26 @@ final class Heif {
         MetadataCleaner.Report check=new MetadataCleaner.Report();
         Heif output=parse(dst,check);
         require(check.fields.isEmpty() && output.nativeCopy && output.length==length && output.offset==header.length);
+        require(output.primary==primary && Arrays.equals(properties,output.properties));
+        // Re-read the copy from disk, independently of the remux writer. Exact
+        // equality covers color, transforms, pixel depth and all compressed slices.
+        try (RandomAccessFile input=new RandomAccessFile(src,"r");
+             DataInputStream copy=new DataInputStream(new FileInputStream(dst))) {
+            byte[] actual=new byte[header.length];
+            copy.readFully(actual);
+            require(Arrays.equals(actual,header));
+            input.seek(offset);
+            byte[] a=new byte[32768], b=new byte[32768];
+            for (int left=length;left>0;) {
+                if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+                int n=Math.min(left,a.length);
+                input.readFully(a,0,n);
+                copy.readFully(b,0,n);
+                require(Arrays.equals(a,b));
+                left-=n;
+            }
+            require(copy.read()==-1);
+        }
     }
 
     private static long pixelLimit() {
@@ -359,13 +415,20 @@ final class Heif {
             } else {
                 h.remux(src,dst);
             }
-            Bitmap result=BitmapFactory.decodeFile(dst.getPath());
+            // BitmapFactory ignores container rotation. Reopen transformed
+            // HEIF using ImageDecoder before comparing displayed pixels.
+            Bitmap result=report.convert || h.quarterTurns==0 ?
+                    BitmapFactory.decodeFile(dst.getPath()) : h.decode(dst);
             if (result==null) throw new IOException();
             try {
                 if (!original.sameAs(result)) throw new IOException();
             } finally { result.recycle(); }
             report.reencoded=report.convert;
-            if (!report.convert) report.retained.add("HEVC");
+            if (!report.convert) {
+                report.retained.add("HEVC");
+                report.retained.add("nclx");
+                if (h.quarterTurns!=0) report.retained.add("irot");
+            }
         } finally { original.recycle(); }
     }
 

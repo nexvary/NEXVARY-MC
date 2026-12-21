@@ -34,7 +34,6 @@
     <string name="absent">Nicht vorhanden</string>
     <string name="retained">Beibehalten</string>
     <string name="pending">Nicht geprüft</string>
-    <string name="failed_check">Prüfung fehlgeschlagen</string>
     <string name="fields">Erkannte Kategorien</string>
     <string name="pages">Seiten</string>
     <string name="encoded">Neu kodiert</string>
@@ -50,7 +49,7 @@
     <string name="cleaned">Bereinigt</string>
     <string name="animation">Bei Animationen könnten Bilder verloren gehen.</string>
     <string name="protected_pdf">Geschützte, verschlüsselte oder signierte PDF</string>
-    <string name="complex_pdf">Nicht unterstützte PDF-Struktur oder Funktion</string>
+    <string name="complex_pdf">Nicht unterstützte PDF-Struktur, Formulare oder Revisionen</string>
     <string name="conversion">Dieses HEIF in PNG umwandeln. Die Datei kann größer werden. Das Original bleibt erhalten.</string>
     <string name="next_items">Nächste Dateien</string>
     <string name="prev_items">Vorherige Dateien</string>
@@ -71,4 +70,21 @@
     <string name="producer">Erzeuger</string>
     <string name="custom_pdf">Eigene Felder</string>
     <string name="clear_warning">Warte, bis die Übertragung abgeschlossen ist. Gespeicherte Dateien bleiben erhalten.</string>
+    <string name="pdf_limit">PDF-Grenze · 8 MiB und 32 Seiten</string>
+    <string name="check_result">Unabhängige Prüfung</string>
+    <string name="clean_result">Bereinigungsergebnis</string>
+    <string name="orientation">EXIF-Ausrichtung</string>
+    <string name="captured">Aufnahmezeit</string>
+    <string name="metadata_status">Status der Metadaten</string>
+    <string name="present">Erkannt</string>
+    <string name="not_cleaned">Nicht bereinigt</string>
+    <string name="failed_state">Fehlgeschlagen</string>
+    <string name="file_format">Dateiformat</string>
+    <string name="file_size">Dateigröße</string>
+    <string name="dimensions">Bildmaße</string>
+    <string name="pixel_check">Bildstruktur, Dekodierung und Maße</string>
+    <string name="page_check">PDF-Struktur, Seitenzahl und Darstellung</string>
+    <string name="alpha">Transparenz</string>
+    <string name="ancillary">Zusatzblöcke</string>
+    <string name="heif_subset">HEIF erfordert einen Gerätedecoder und ein einzelnes 8-Bit-SDR-Bild. HDR und Kachelraster werden nicht unterstützt.</string>
 </resources>

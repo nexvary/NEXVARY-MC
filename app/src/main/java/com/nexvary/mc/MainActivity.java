@@ -172,7 +172,7 @@ public class MainActivity extends Page {
                 String name=c.getString(c.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME));
                 if(name!=null){
                     name=name.replaceAll("[\\p{Cntrl}\\p{Cf}/\\\\]","").trim();
-                    return "\u2068"+(name.length()>90?name.substring(0,60)+"…"+name.substring(name.length()-20):name)+"\u2069";
+                    return "\u2068"+(name.codePointCount(0,name.length())>90?name.substring(0,name.offsetByCodePoints(0,60))+"…"+name.substring(name.offsetByCodePoints(name.length(),-20)):name)+"\u2069";
                 }
             }
         }catch(RuntimeException ignored){/* Optional provider column. */}
@@ -298,13 +298,17 @@ public class MainActivity extends Page {
             progress(item);
         }
     }
-    String title(Item x){return "#"+(1+state.items.indexOf(x))+"  "+x.name;}
+    String title(Item x){return "\u2066#"+(1+state.items.indexOf(x))+"\u2069  "+x.name;}
     String size(long n){return android.text.format.Formatter.formatShortFileSize(this,n);}
     String info(MetadataCleaner.Report r){
         return r.format+" · "+(r.pages>0?getString(R.string.pages)+" "+r.pages:"\u2066"+r.width+" × "+r.height+"\u2069")+" · "+size(r.size);
     }
     String fieldLabel(String key){
         int id=switch(key){
+            case "EXIF 0x0112" -> R.string.orientation;
+            case "DateTimeOriginal" -> R.string.captured;
+            case "Alpha" -> R.string.alpha;
+            case "Ancillary" -> R.string.ancillary;
             case "Software" -> R.string.software;
             case "Make" -> R.string.maker;
             case "Model" -> R.string.model;
@@ -340,7 +344,7 @@ public class MainActivity extends Page {
             if(key==R.string.partial) continue;
             if(key==R.string.author){
                 if(!labels.contains("Copyright")) labels.add("Author");
-            }else if(key==R.string.time) labels.add("DateTime");
+            }else if(key==R.string.time){if(!labels.contains("DateTimeOriginal")) labels.add("DateTime");}
             else if(key==R.string.thumbnail) labels.add("Thumbnail");
             else if(key==R.string.device && Collections.disjoint(labels,Arrays.asList("Make","Model","Serial")))
                 labels.add(getString(key));
@@ -353,8 +357,9 @@ public class MainActivity extends Page {
         return getString(R.string.unsupported)+" · "+switch(x.reason){
             case "ANIMATION" -> getString(R.string.animation);
             case "PROTECTED" -> getString(R.string.protected_pdf);
+            case "PDF_LIMIT" -> getString(R.string.pdf_limit);
             case "PDF_COMPLEX" -> getString(R.string.complex_pdf);
-            case "HEIF" -> "HEIC / HEIF";
+            case "HEIF" -> getString(R.string.heif_subset);
             case "COLOR" -> "ICC / HDR";
             case "ORIENTATION" -> "EXIF 0x0112";
             default -> getString(R.string.limits);
@@ -364,40 +369,95 @@ public class MainActivity extends Page {
         state.detail=item;
         render();
     }
+    // A single logical line can wrap without shrinking the font or reversing the
+    // order of cells. Isolate each value in case its script differs from the UI.
+    static String pair(String label,String value){
+        return "\u2068"+label+"\u2069 · \u2068"+value+"\u2069";
+    }
+    String dimensions(MetadataCleaner.Report r){
+        return r.pages>0?pair(getString(R.string.pages),String.valueOf(r.pages)):
+                pair(getString(R.string.dimensions),"\u2066"+r.width+" × "+r.height+"\u2069");
+    }
+    void fileSummary(MetadataCleaner.Report r,String format,long bytes){
+        text(pair(getString(R.string.file_format),format)+"   "+pair(getString(R.string.file_size),size(bytes)),16);
+        text(dimensions(r),16);
+    }
+    static int cleanResult(Item x){
+        if(x.verified()) return R.string.cleaned;
+        if(x.excluded) return R.string.skipped;
+        if(x.error==R.string.unsupported) return R.string.unsupported;
+        if(x.error==R.string.cancel) return R.string.cancelled;
+        if(x.error!=0) return R.string.failed_state;
+        return R.string.not_cleaned;
+    }
+    // A failed input read, refusal or interrupted job says nothing about an
+    // independent output check. Only the engine returns a verified file.
+    static int verificationResult(Item x){
+        return x.verified()?R.string.verified:R.string.pending;
+    }
+    static List<String> inspected(String format){
+        return switch(format){
+            case "JPEG" -> Arrays.asList("EXIF","XMP","IPTC/APP13","COM");
+            case "WEBP","HEIF" -> Arrays.asList("EXIF","XMP");
+            case "PNG" -> Arrays.asList("EXIF","tEXt","iTXt","zTXt","tIME");
+            case "PDF" -> Arrays.asList("PDF Info","XMP","PDF ID");
+            default -> Collections.emptyList();
+        };
+    }
+    Map<String,Integer> fieldStates(Item x){
+        MetadataCleaner.Report r=x.report;
+        Map<String,Integer> states=new LinkedHashMap<>();
+        if(r==null) return states;
+        for(String key:fields(r)) states.put(key,x.verified()?R.string.removed:R.string.pending);
+        for(String key:r.retained) states.put(key,x.verified()?R.string.retained:R.string.pending);
+        boolean partial=r.labels.contains(R.string.partial);
+        // Negative claims apply to inspected containers only, never to
+        // information that might occur in another tag, stream or visible text.
+        for(String key:inspected(r.format)) states.putIfAbsent(key,partial?R.string.pending:R.string.absent);
+        if("PDF".equals(r.format)) return states;
+        if(!"JPEG".equals(r.format)) states.putIfAbsent("IPTC/APP13",R.string.unsupported);
+        for(String key:Arrays.asList("EXIF 0x0112","GPS","Make","Model","Serial","DateTimeOriginal","Software")){
+            int status=R.string.pending;
+            if(("Serial".equals(key) && !"JPEG".equals(r.format)) ||
+                ("DateTimeOriginal".equals(key) && ("PNG".equals(r.format)||"WEBP".equals(r.format))))
+                status=R.string.unsupported;
+            else if(!partial && !"PNG".equals(r.format) && !r.fields.contains("EXIF")) status=R.string.absent;
+            states.putIfAbsent(key,status);
+        }
+        return states;
+    }
     void details(Item x){
         page();
         button(getString(R.string.back),v->{state.detail=null;render();},false);
         text(getString(R.string.compare),25);
         text(title(x),17);
+        text(pair(getString(R.string.clean_result),getString(cleanResult(x))),16).setTextColor(accent());
+        text(pair(getString(R.string.check_result),getString(verificationResult(x))),16);
+        if(x.error!=0) text(error(x),16);
         MetadataCleaner.Report r=x.report;
-        if(r==null){text(error(x),16);return;}
-        boolean ok=x.verified();
-        Set<String> detected=fields(r);
-        Set<String> removed=new LinkedHashSet<>(detected);
-        removed.removeAll(r.retained);
+        if(r==null) return;
+        Map<String,Integer> states=fieldStates(x);
         text(getString(R.string.before),20);
-        text(info(r),16);
-        text(getString(R.string.fields)+" · "+detected.size(),16);
-        if(ok){
+        fileSummary(r,r.format,r.size);
+        text(pair(getString(R.string.fields),String.valueOf(fields(r).size())),16);
+        if(x.verified()){
             text("✓ "+getString(R.string.after),20).setTextColor(accent());
-            text(outputFormat(r.copy)+" · "+(r.pages>0?getString(R.string.pages)+" "+r.pages:"\u2066"+r.width+" × "+r.height+"\u2069")+" · "+size(r.copy.length())+(r.reencoded?" · "+getString(R.string.encoded):""),16);
-            text(getString(R.string.removed)+" · "+removed.size(),16);
-        }else text(getString(x.error==R.string.failed?R.string.failed_check:R.string.pending),17);
-        for(String key:removed) text(fieldLabel(key)+" · "+getString(ok?R.string.removed:R.string.pending),16);
-        if(ok && !r.retained.isEmpty()) text(getString(R.string.retained)+" · "+describe(r.retained),16);
-        if(!r.labels.contains(R.string.partial)){
-            // Negative claims are only for top-level containers explicitly inspected in this format.
-            List<String> inspected=switch(r.format){
-                case "JPEG" -> Arrays.asList("EXIF","XMP","IPTC/APP13","COM");
-                case "WEBP","HEIF" -> Arrays.asList("EXIF","XMP");
-                case "PNG" -> Arrays.asList("EXIF","tEXt","iTXt","zTXt","tIME");
-                case "PDF" -> Arrays.asList("PDF Info","XMP","PDF ID");
-                default -> Collections.emptyList();
-            };
-            List<String> absent=new ArrayList<>(inspected);
-            absent.removeAll(detected);
-            absent.removeAll(r.retained);
-            if(!absent.isEmpty()) text(getString(R.string.absent)+" · "+describe(absent),15);
+            fileSummary(r,outputFormat(r.copy),r.copy.length());
+            if(r.reencoded) text(getString(R.string.encoded),15);
+            text(pair(getString(R.string.removed),String.valueOf(Collections.frequency(states.values(),R.string.removed))),16);
+            text(getString(r.pages>0?R.string.page_check:R.string.pixel_check),15);
+        }
+        text(getString(R.string.metadata_status),20);
+        for(Map.Entry<String,Integer> entry:states.entrySet()){
+            String key=entry.getKey();
+            String label=fieldLabel(key);
+            if("EXIF 0x0112".equals(key) && r.orientation>=1 && r.orientation<=8)
+                label+=" ("+r.orientation+")";
+            String value=getString(entry.getValue());
+            if(entry.getValue()==R.string.removed) value=getString(R.string.present)+" · "+value;
+            TextView line=text(pair(label,value),16);
+            line.setTag(key);
+            if(entry.getValue()==R.string.retained) line.setTextColor(accent());
         }
         text(getString(R.string.partial),14);
         text(getString(R.string.about_text),14);
@@ -414,7 +474,7 @@ public class MainActivity extends Page {
         }
         text(getString(R.string.total)+" "+state.items.size()+" · "+getString(R.string.cleaned)+" "+clean+
                 " · "+getString(R.string.verified)+" "+clean,16).setTextColor(accent());
-        text(getString(R.string.failed_check)+" "+failed+" · "+getString(R.string.unsupported)+" "+unsupported+
+        text(getString(R.string.failed_state)+" "+failed+" · "+getString(R.string.unsupported)+" "+unsupported+
                 " · "+getString(R.string.cancelled)+" "+cancelled+" · "+getString(R.string.skipped)+" "+skipped,14);
         if(clean>1){
             button(getString(R.string.save_all),v->saveAll(),true);
@@ -462,6 +522,7 @@ public class MainActivity extends Page {
         }
         if(item.error!=0 || r==null){
             text(error(item),16);
+            button(getString(R.string.compare),v->compare(item),false);
             button(getString(R.string.retry),v->retry(item),false);
         }else if(item.verified()){
             text("✓ "+getString(R.string.after)+" · "+outputFormat(r.copy)+" · "+size(r.copy.length()),16).setTextColor(accent());
@@ -481,6 +542,7 @@ public class MainActivity extends Page {
                 consent.setOnCheckedChangeListener((v,checked)->{r.convert=checked;render();});
                 body.addView(consent);
             }
+            button(getString(R.string.compare),v->compare(item),false);
             button(getString(R.string.skip),v->exclude(item),false);
         }
     }
@@ -524,6 +586,7 @@ public class MainActivity extends Page {
                 File f=item.report.copy;
                 if(one!=null && !one.equals(f)) continue;
                 if(!f.isFile()) throw new IllegalArgumentException();
+                VerifiedFiles.touch(f);
                 streams.add(FileProvider.getUriForFile(this,"com.nexvary.mc.copies",f));
                 types.add(mime(f));
             }
@@ -538,7 +601,7 @@ public class MainActivity extends Page {
             send.setClipData(clip);
             startActivity(Intent.createChooser(send,null));
         }catch(ActivityNotFoundException e){toast(R.string.no_handler);}
-        catch(RuntimeException e){toast(R.string.failed);}
+        catch(IOException|RuntimeException e){toast(R.string.failed);}
     }
     void save(Item item){saveCopies(item);}
     void saveAll(){saveCopies(null);}
@@ -562,35 +625,37 @@ public class MainActivity extends Page {
     }
     static void saveCopy(ContentResolver cr,Session s,Item item) throws IOException {
         File f=item.report.copy;
-        if(!item.verified() || !f.isFile()) throw new IOException();
-        String type=mime(f);
-        ContentValues values=new ContentValues();
-        values.put(MediaStore.MediaColumns.DISPLAY_NAME,"MC-"+UUID.randomUUID()+"."+suffix(f));
-        values.put(MediaStore.MediaColumns.MIME_TYPE,type);
-        values.put(MediaStore.MediaColumns.IS_PENDING,1);
-        Uri collection="application/pdf".equals(type)?MediaStore.Downloads.EXTERNAL_CONTENT_URI:MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-        Uri target=Objects.requireNonNull(cr.insert(collection,values));
-        try{
-            try(OutputStream out=Objects.requireNonNull(cr.openOutputStream(target))){Files.copy(f.toPath(),out);}
-            s.progress(item,2);
-            try(InputStream in=Objects.requireNonNull(cr.openInputStream(target));
-                InputStream original=new FileInputStream(f)){
-                byte[] a=new byte[32768],b=new byte[a.length];
-                DataInputStream data=new DataInputStream(in);
-                for(int n;(n=original.read(a))!=-1;){
-                    if(s.cancel || item.cancelled) return;
-                    data.readFully(b,0,n);
-                    for(int k=0;k<n;k++) if(a[k]!=b[k]) throw new IOException();
+        try(VerifiedFiles.Lease ignored=VerifiedFiles.acquire(f)){
+            if(!item.verified() || !f.isFile()) throw new IOException();
+            String type=mime(f);
+            ContentValues values=new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME,"MC-"+UUID.randomUUID()+"."+suffix(f));
+            values.put(MediaStore.MediaColumns.MIME_TYPE,type);
+            values.put(MediaStore.MediaColumns.IS_PENDING,1);
+            Uri collection="application/pdf".equals(type)?MediaStore.Downloads.EXTERNAL_CONTENT_URI:MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            Uri target=Objects.requireNonNull(cr.insert(collection,values));
+            try{
+                try(OutputStream out=Objects.requireNonNull(cr.openOutputStream(target))){Files.copy(f.toPath(),out);}
+                s.progress(item,2);
+                try(InputStream in=Objects.requireNonNull(cr.openInputStream(target));
+                    InputStream original=new FileInputStream(f)){
+                    byte[] a=new byte[32768],b=new byte[a.length];
+                    DataInputStream data=new DataInputStream(in);
+                    for(int n;(n=original.read(a))!=-1;){
+                        if(s.cancel || item.cancelled) return;
+                        data.readFully(b,0,n);
+                        for(int k=0;k<n;k++) if(a[k]!=b[k]) throw new IOException();
+                    }
+                    if(in.read()!=-1) throw new IOException();
                 }
-                if(in.read()!=-1) throw new IOException();
+                values.clear();
+                values.put(MediaStore.MediaColumns.IS_PENDING,0);
+                if(s.cancel || item.cancelled) return;
+                if(cr.update(target,values,null,null)!=1) throw new IOException();
+                item.saved=true;
+            }finally{
+                if(!item.saved) cr.delete(target,null,null);
             }
-            values.clear();
-            values.put(MediaStore.MediaColumns.IS_PENDING,0);
-            if(s.cancel || item.cancelled) return;
-            if(cr.update(target,values,null,null)!=1) throw new IOException();
-            item.saved=true;
-        }finally{
-            if(!item.saved) cr.delete(target,null,null);
         }
     }
     void confirmClear(){
@@ -602,7 +667,7 @@ public class MainActivity extends Page {
         Session s=state;
         s.run(Collections.emptyList(),()->{
             try{
-                if(dir.exists()) for(File f:Objects.requireNonNull(dir.listFiles())) Files.deleteIfExists(f.toPath());
+                VerifiedFiles.clear(dir);
                 s.items.clear();
                 s.results=false;
                 s.detail=null;

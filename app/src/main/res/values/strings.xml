@@ -34,7 +34,6 @@
     <string name="absent">Not present</string>
     <string name="retained">Retained</string>
     <string name="pending">Not verified</string>
-    <string name="failed_check">Verification failed</string>
     <string name="fields">Detected categories</string>
     <string name="pages">Pages</string>
     <string name="encoded">Re-encoded</string>
@@ -50,7 +49,7 @@
     <string name="cleaned">Cleaned</string>
     <string name="animation">Animated files cannot be cleaned without losing frames.</string>
     <string name="protected_pdf">Protected, encrypted or signed PDF</string>
-    <string name="complex_pdf">Unsupported PDF structure or features</string>
+    <string name="complex_pdf">Unsupported PDF structure, forms or revisions</string>
     <string name="conversion">Convert this HEIF image to PNG. File size may increase. The original stays unchanged.</string>
     <string name="next_items">Next files</string>
     <string name="prev_items">Previous files</string>
@@ -71,4 +70,21 @@
     <string name="producer">Producer</string>
     <string name="custom_pdf">Custom fields</string>
     <string name="clear_warning">Wait for sharing to finish before deleting copies. Saved files will stay on your device.</string>
+    <string name="pdf_limit">PDF limit · 8 MiB and 32 pages</string>
+    <string name="check_result">Independent check</string>
+    <string name="clean_result">Cleaning result</string>
+    <string name="orientation">EXIF orientation</string>
+    <string name="captured">Capture time</string>
+    <string name="metadata_status">Metadata status</string>
+    <string name="present">Detected</string>
+    <string name="not_cleaned">Not cleaned</string>
+    <string name="failed_state">Failed</string>
+    <string name="file_format">File format</string>
+    <string name="file_size">File size</string>
+    <string name="dimensions">Image dimensions</string>
+    <string name="pixel_check">Image structure, decoding and dimensions</string>
+    <string name="page_check">PDF structure, page count and rendering</string>
+    <string name="alpha">Transparency</string>
+    <string name="ancillary">Additional chunks</string>
+    <string name="heif_subset">HEIF needs a device decoder and one 8-bit SDR image. HDR and tiled grids are unsupported.</string>
 </resources>

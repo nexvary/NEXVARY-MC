@@ -163,11 +163,45 @@ final class PdfProcessor {
         int inflatedBudget = 24 * 1024 * 1024;
 
         Document(File src) throws IOException {
-            if (src.length() > Math.min(MAX_BYTES, Runtime.getRuntime().maxMemory()/16))
+            if (src.length() > MAX_BYTES)
+                throw new MetadataCleaner.Unsupported("PDF_LIMIT");
+            if (src.length() > Runtime.getRuntime().maxMemory()/16)
                 throw new MetadataCleaner.Unsupported("LIMIT");
             data = Files.readAllBytes(src.toPath());
             require(data.length >= 32);
             header = text(0, 8);
+            try {
+                parse();
+            } catch (MetadataCleaner.Unsupported e) {
+                // Incrementally signed documents can hit a prior EOF or form
+                // before the parser reaches their signature. These indicators
+                // refine the refusal only. They never authorize a rewrite or
+                // establish signature validity.
+                if ("PDF_COMPLEX".equals(e.getMessage()) && protectionHint())
+                    throw new MetadataCleaner.Unsupported("PROTECTED");
+                throw e;
+            }
+        }
+
+        private boolean protectionHint() throws InterruptedIOException {
+            boolean range = false, signature = false;
+            for (pos = 0; pos < data.length; pos++) {
+                if ((pos & 65535) == 0) checkCancelled();
+                if (data[pos] != '/') continue;
+                if (at("/Encrypt") && endsName(8)) return true;
+                if (at("/ByteRange") && endsName(10)) range = true;
+                if (at("/Sig") && endsName(4)) signature = true;
+                if (signature && range) return true;
+            }
+            return false;
+        }
+
+        private boolean endsName(int length) {
+            int i = pos + length;
+            return i == data.length || white(data[i]) || "()<>[]{}/%".indexOf(data[i]) >= 0;
+        }
+
+        private void parse() throws IOException {
             require(header.matches("%PDF-1[.][0-7]") && lineBreak(8));
             pos = 8;
             Map<Integer, Integer> offsets = new HashMap<>();
@@ -237,8 +271,11 @@ final class PdfProcessor {
             List<Node> children = node.get("Kids").array;
             require(children != null);
             int n = 0;
-            for (Node child : children) n += countPages(child.ref, id, seen, depth + 1);
-            require(n == number(node.get("Count").token) && n <= MAX_PAGES);
+            for (Node child : children) {
+                n += countPages(child.ref, id, seen, depth + 1);
+                if (n > MAX_PAGES) throw new MetadataCleaner.Unsupported("PDF_LIMIT");
+            }
+            require(n == number(node.get("Count").token));
             return n;
         }
 
