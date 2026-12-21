@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-          ref: 4f65d83e3ae208a2f235a3ba7ee5c9cd545bf359
+          ref: 166300a0f2c4d2025e5b91b8b2241d2fda264ca5
       - name: Download public artifact without authentication
         run: |
           mkdir candidate
@@ -39,7 +39,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TRUSTED_CERT_SHA256: 0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0
-        run: bash tools/verify_release.sh candidate/NEXVARY-MC-1.5.0.apk v1.5.0
+        run: |
+          bash tools/verify_release.sh candidate/NEXVARY-MC-1.5.0.apk v1.5.0
+          python3 tools/check_public.py candidate/NEXVARY-MC-1.5.0.apk v1.5.0
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: ${{ matrix.api }}
