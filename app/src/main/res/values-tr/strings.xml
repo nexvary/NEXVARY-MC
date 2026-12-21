@@ -1,3 +1,29 @@
 <resources>
-<string name="app_name">NEXVARY MC</string><string name="tagline">Privacy Before Sharing</string><string name="select_photos">Fotoğraf Seç</string><string name="about">Hakkında</string><string name="language">Dil</string><string name="offline_note">100% Offline • No Uploads • No Tracking</string><string name="back">Geri</string><string name="review_metadata">Review &amp; Metadata</string><string name="photos_selected">Photos selected</string><string name="remove_metadata">Remove Metadata &amp; Protect</string><string name="cleaning">Cleaning…</string><string name="completed">Completed</string><string name="cleaned_successfully">photos cleaned successfully</string><string name="clean_more">Clean More Photos</string><string name="about_text">NEXVARY MC helps remove hidden image metadata and protect privacy before sharing.</string><string name="website">Website</string><string name="email">Email</string><string name="no_handler">No compatible app found</string>
+    <string name="app_name">NEXVARY MC</string>
+    <string name="select_photos">JPEG fotoğrafları seç</string>
+    <string name="language">Dil</string>
+    <string name="about">Hakkında</string>
+    <string name="back">Geri</string>
+    <string name="offline_note">Çevrimdışı · Reklam ve takip yok</string>
+    <string name="about_text">JPEG kopyalarından üst verileri kaldırın. Yeniden kodlama kaliteyi değiştirebilir. Görünür yüzler ve adlar kalır.</string>
+    <string name="clear">Geçici kopyaları sil</string>
+    <string name="no_handler">Uygun uygulama yok</string>
+    <string name="working">İşleniyor…</string>
+    <string name="cancel">İptal</string>
+    <string name="review_metadata">Üst verileri incele</string>
+    <string name="results">Sonuçlar</string>
+    <string name="before">Önce</string>
+    <string name="after">Sonra · APP veya yorum bölümü bulunamadı</string>
+    <string name="partial">Yalnızca belirli alanlar tanınır. Görünür içerik ve piksellerde gizli veriler taranmaz.</string>
+    <string name="clean">Temiz kopyalar oluştur</string>
+    <string name="save">Resimlere kaydet</string>
+    <string name="saved">Resimlere kaydedildi</string>
+    <string name="share">Kopyayı paylaş</string>
+    <string name="clean_more">Başka fotoğraflar seç</string>
+    <string name="unsupported">Desteklenmiyor. En fazla 100 JPEG, her biri en çok 24 MiB.</string>
+    <string name="failed">Doğrulama veya yazma başarısız. Dosyayı, boyutu, izinleri ve alanı kontrol edin.</string>
+    <string name="device">Kamera</string>
+    <string name="author">Yazar</string>
+    <string name="time">Tarih</string>
+    <string name="thumbnail">Küçük resim</string>
 </resources>

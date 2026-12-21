@@ -1,3 +1,29 @@
 <resources>
-<string name="app_name">NEXVARY MC</string><string name="tagline">Privacy Before Sharing</string><string name="select_photos">انتخاب تصاویر</string><string name="about">درباره ما</string><string name="language">زبان</string><string name="offline_note">100% Offline • No Uploads • No Tracking</string><string name="back">بازگشت</string><string name="review_metadata">Review &amp; Metadata</string><string name="photos_selected">Photos selected</string><string name="remove_metadata">Remove Metadata &amp; Protect</string><string name="cleaning">Cleaning…</string><string name="completed">Completed</string><string name="cleaned_successfully">photos cleaned successfully</string><string name="clean_more">Clean More Photos</string><string name="about_text">NEXVARY MC helps remove hidden image metadata and protect privacy before sharing.</string><string name="website">Website</string><string name="email">Email</string><string name="no_handler">No compatible app found</string>
+    <string name="app_name">NEXVARY MC</string>
+    <string name="select_photos">انتخاب عکس‌های JPEG</string>
+    <string name="language">زبان</string>
+    <string name="about">درباره برنامه</string>
+    <string name="back">بازگشت</string>
+    <string name="offline_note">آفلاین · بدون تبلیغات و ردیابی</string>
+    <string name="about_text">فراداده را از نسخه‌های JPEG پاک کنید. بازکدگذاری ممکن است کیفیت را تغییر دهد. چهره‌ها و نام‌های قابل مشاهده باقی می‌مانند.</string>
+    <string name="clear">حذف نسخه‌های موقت</string>
+    <string name="no_handler">برنامه سازگار پیدا نشد</string>
+    <string name="working">در حال پردازش…</string>
+    <string name="cancel">لغو</string>
+    <string name="review_metadata">بررسی فراداده</string>
+    <string name="results">نتایج</string>
+    <string name="before">پیش از پاک‌سازی</string>
+    <string name="after">پس از پاک‌سازی · هیچ بخش APP یا نظری پیدا نشد</string>
+    <string name="partial">فقط برخی فیلدها شناسایی می‌شوند. محتوای قابل مشاهده و داده‌های پنهان در پیکسل‌ها بررسی نمی‌شوند.</string>
+    <string name="clean">ایجاد نسخه‌های پاک</string>
+    <string name="save">ذخیره در تصاویر</string>
+    <string name="saved">در تصاویر ذخیره شد</string>
+    <string name="share">اشتراک نسخه</string>
+    <string name="clean_more">انتخاب عکس‌های بیشتر</string>
+    <string name="unsupported">پشتیبانی نمی‌شود. حداکثر ۱۰۰ عکس JPEG هرکدام تا ۲۴ میبی‌بایت.</string>
+    <string name="failed">بررسی یا نوشتن ناموفق بود. فایل، اندازه، مجوزها و فضای خالی را بررسی کنید.</string>
+    <string name="device">دوربین</string>
+    <string name="author">نویسنده</string>
+    <string name="time">تاریخ</string>
+    <string name="thumbnail">تصویر بندانگشتی</string>
 </resources>

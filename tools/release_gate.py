@@ -1,46 +1,49 @@
 from pathlib import Path
-import xml.etree.ElementTree as ET
+import hashlib,json,re,sys,xml.etree.ElementTree as ET
 
 root=Path(__file__).resolve().parents[1]
-files=list(root.rglob("*"))
-
-for p in files:
-    if p.suffix==".xml":
-        ET.parse(p)
-
-manifest=(root/"app/src/main/AndroidManifest.xml").read_text()
-gradle=(root/"app/build.gradle").read_text()
-
-# Scan application/build configuration only; do not scan gate scripts themselves,
-# because the deny-list is intentionally present in this file.
-scan_paths=[
-    root/"app",
-    root/"build.gradle",
-    root/"settings.gradle",
-    root/"gradle.properties",
-]
-parts=[]
-for base in scan_paths:
-    if base.is_file():
-        parts.append(base.read_text(errors="ignore"))
-    elif base.exists():
-        for p in base.rglob("*"):
-            if p.is_file() and p.stat().st_size < 500000:
-                parts.append(p.read_text(errors="ignore"))
-blob="\n".join(parts).lower()
-
-assert "android.permission.internet" not in manifest.lower()
-assert 'allowbackup="false"' in manifest.lower()
-assert 'usescleartexttraffic="false"' in manifest.lower()
-
-for forbidden in ("com.google.firebase","play-services","com.google.android.gms.ads","firebase-analytics"):
-    assert forbidden not in blob, f"Forbidden dependency marker: {forbidden}"
-
-locales=["values","values-ar","values-tr","values-es","values-de","values-it","values-fr","values-ur","values-fa","values-ru"]
-for x in locales:
-    assert (root/f"app/src/main/res/{x}/strings.xml").exists(), f"Missing locale: {x}"
-
-assert (root/"LICENSE").exists()
-assert "versionCode 6" in gradle
-assert "versionName '1.3.0'" in gradle
-print("Release Gate: PASS")
+main=root/'app/src/main'
+for p in main.rglob('*.xml'):
+    ET.parse(p)
+manifest=(main/'AndroidManifest.xml').read_text().lower()
+assert 'uses-permission' not in manifest
+assert 'allowbackup="false"' in manifest and 'usescleartexttraffic="false"' in manifest
+assert 'android:icon="@mipmap/ic_launcher"' in manifest
+paths=[root/p for p in ('app/build.gradle','build.gradle','settings.gradle','gradle.properties')]
+paths+=list(main.rglob('*.java'))+list(main.rglob('*.xml'))
+blob='\n'.join(p.read_text() for p in paths).lower()
+for forbidden in ('com.google.firebase','play-services','com.google.android.gms.ads','firebase-analytics','android.permission.internet','read_media_images'):
+    assert forbidden not in blob,forbidden
+def strings(locale):
+    entries=ET.parse(main/f'res/values{locale}/strings.xml').getroot()
+    values={i.attrib['name']:i.text for i in entries}
+    assert len(values)==len(entries) and all(values.values())
+    return values
+base=strings('')
+for locale in 'ar tr es de it fr ur fa ru'.split():
+    translated=strings('-'+locale)
+    assert translated.keys()==base.keys(),locale
+    assert all(translated[k]!=v for k,v in base.items() if k!='app_name' and (locale,k)!=('fr','time')),locale
+assert (root/'LICENSE').read_text().count('END OF TERMS AND CONDITIONS')==1
+assert hashlib.sha256(next((root/'brand').glob('*.png')).read_bytes()).hexdigest()=='088008e02dc40972aecf91af36dd26380574a9dfe6ac40278863915babb60d21'
+src=main/'java/com/nexvary/mc'
+links=(src/'AppLinks.java').read_text()
+about=(src/'AboutActivity.java').read_text()
+for label,url in json.loads((root/'brand/Nexvary-Links.json').read_text()).items():
+    key,=re.findall(r'String (\w+) = "'+re.escape(url)+'";',links)
+    if label=='Email': label=url[7:]
+    assert about.count(f'link("{label}",AppLinks.{key})')==1
+gradle=paths[0].read_text()
+code=int(re.search(r'versionCode (\d+)',gradle)[1])
+name=re.search("versionName '([^']+)'",gradle)[1]
+assert "applicationId 'com.nexvary.mc'" in gradle
+for arg in sys.argv[1:]:
+    receipt=Path(arg)
+    data=json.loads(receipt.read_text())
+    assert data['applicationId']=='com.nexvary.mc' and data['variantName']==receipt.parent.name
+    item,=data['elements']
+    assert (item['versionName'],item['versionCode'])==(name,code)
+    apk=receipt.parent/item['outputFile']
+    assert apk.stat().st_size>0
+    print(apk.name,hashlib.sha256(apk.read_bytes()).hexdigest())
+print('PASS',name,code,len(base),'keys x 10')

@@ -1,3 +1,29 @@
 <resources>
-<string name="app_name">NEXVARY MC</string><string name="tagline">Privacy Before Sharing</string><string name="select_photos">Fotos auswählen</string><string name="about">Über uns</string><string name="language">Sprache</string><string name="offline_note">100% Offline • No Uploads • No Tracking</string><string name="back">Zurück</string><string name="review_metadata">Review &amp; Metadata</string><string name="photos_selected">Photos selected</string><string name="remove_metadata">Remove Metadata &amp; Protect</string><string name="cleaning">Cleaning…</string><string name="completed">Completed</string><string name="cleaned_successfully">photos cleaned successfully</string><string name="clean_more">Clean More Photos</string><string name="about_text">NEXVARY MC helps remove hidden image metadata and protect privacy before sharing.</string><string name="website">Website</string><string name="email">Email</string><string name="no_handler">No compatible app found</string>
+    <string name="app_name">NEXVARY MC</string>
+    <string name="select_photos">JPEG-Fotos auswählen</string>
+    <string name="language">Sprache</string>
+    <string name="about">Über die App</string>
+    <string name="back">Zurück</string>
+    <string name="offline_note">Offline · Keine Werbung oder Verfolgung</string>
+    <string name="about_text">Metadaten aus JPEG-Kopien entfernen. Die Neukodierung kann die Qualität ändern. Sichtbare Gesichter und Namen bleiben erhalten.</string>
+    <string name="clear">Temporäre Kopien löschen</string>
+    <string name="no_handler">Keine passende App gefunden</string>
+    <string name="working">Verarbeitung…</string>
+    <string name="cancel">Abbrechen</string>
+    <string name="review_metadata">Metadaten prüfen</string>
+    <string name="results">Ergebnisse</string>
+    <string name="before">Vorher</string>
+    <string name="after">Nachher · Keine APP- oder Kommentarsegmente erkannt</string>
+    <string name="partial">Nur ausgewählte Felder werden erkannt. Sichtbare Inhalte und in Pixeln versteckte Daten werden nicht geprüft.</string>
+    <string name="clean">Bereinigte Kopien erstellen</string>
+    <string name="save">In Bilder speichern</string>
+    <string name="saved">In Bilder gespeichert</string>
+    <string name="share">Kopie teilen</string>
+    <string name="clean_more">Weitere Fotos wählen</string>
+    <string name="unsupported">Nicht unterstützt. Maximal 100 JPEG-Dateien mit je bis zu 24 MiB.</string>
+    <string name="failed">Prüfen oder Schreiben fehlgeschlagen. Datei, Größe, Rechte und Speicherplatz prüfen.</string>
+    <string name="device">Kamera</string>
+    <string name="author">Autor</string>
+    <string name="time">Datum</string>
+    <string name="thumbnail">Vorschaubild</string>
 </resources>

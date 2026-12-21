@@ -19,7 +19,9 @@ NEXVARY MC is designed for local image metadata cleaning. No advertising SDK, an
 Arabic, English, Turkish, Spanish, German, Italian, French, Urdu, Persian and Russian.
 
 ## Official channels
-Website: https://nexvary.com/  
+Nexvary.com: https://nexvary.com/<br>
+Nexvary.net: https://nexvary.net/<br>
+GitHub: https://github.com/nexvary<br>
 Facebook: https://www.facebook.com/share/14p9krEn5ij/  
 Email: info@nexvary.com  
 YouTube: https://www.youtube.com/@NexvaryInc  

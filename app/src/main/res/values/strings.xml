@@ -1,3 +1,29 @@
 <resources>
-<string name="app_name">NEXVARY MC</string><string name="tagline">Privacy Before Sharing</string><string name="select_photos">Select Photos</string><string name="about">About</string><string name="language">Language</string><string name="offline_note">100% Offline • No Uploads • No Tracking</string><string name="back">Back</string><string name="review_metadata">Review &amp; Metadata</string><string name="photos_selected">Photos selected</string><string name="remove_metadata">Remove Metadata &amp; Protect</string><string name="cleaning">Cleaning…</string><string name="completed">Completed</string><string name="cleaned_successfully">photos cleaned successfully</string><string name="clean_more">Clean More Photos</string><string name="about_text">NEXVARY MC helps remove hidden image metadata and protect privacy before sharing.</string><string name="website">Website</string><string name="email">Email</string><string name="no_handler">No compatible app found</string>
+    <string name="app_name">NEXVARY MC</string>
+    <string name="select_photos">Select JPEG photos</string>
+    <string name="language">Language</string>
+    <string name="about">About</string>
+    <string name="back">Back</string>
+    <string name="offline_note">Works offline · No ads or tracking</string>
+    <string name="about_text">Remove metadata from JPEG copies. Re-encoding may change quality. Visible faces and names remain.</string>
+    <string name="clear">Delete temporary copies</string>
+    <string name="no_handler">No compatible app found</string>
+    <string name="working">Processing…</string>
+    <string name="cancel">Cancel</string>
+    <string name="review_metadata">Review metadata</string>
+    <string name="results">Results</string>
+    <string name="before">Before</string>
+    <string name="after">After · No APP or comment segments detected</string>
+    <string name="partial">Only selected fields are identified. Visible content and hidden pixel data are not checked.</string>
+    <string name="clean">Create clean copies</string>
+    <string name="save">Save to Pictures</string>
+    <string name="saved">Saved to Pictures</string>
+    <string name="share">Share copy</string>
+    <string name="clean_more">Select more photos</string>
+    <string name="unsupported">Unsupported. Select up to 100 JPEG files, 24 MiB each.</string>
+    <string name="failed">Could not verify or write. Check file, permissions, size and free space.</string>
+    <string name="device">Camera</string>
+    <string name="author">Author</string>
+    <string name="time">Date</string>
+    <string name="thumbnail">Thumbnail</string>
 </resources>

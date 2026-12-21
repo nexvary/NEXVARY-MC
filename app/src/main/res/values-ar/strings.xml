@@ -1,3 +1,29 @@
 <resources>
-<string name="app_name">NEXVARY MC</string><string name="tagline">الخصوصية قبل المشاركة</string><string name="select_photos">اختيار الصور</string><string name="about">عنا</string><string name="language">اللغة</string><string name="offline_note">100% Offline • No Uploads • No Tracking</string><string name="back">رجوع</string><string name="review_metadata">مراجعة البيانات الوصفية</string><string name="photos_selected">الصور المحددة</string><string name="remove_metadata">إزالة البيانات الوصفية والحماية</string><string name="cleaning">جارٍ التنظيف…</string><string name="completed">اكتمل</string><string name="cleaned_successfully">photos cleaned successfully</string><string name="clean_more">تنظيف صور أخرى</string><string name="about_text">NEXVARY MC helps remove hidden image metadata and protect privacy before sharing.</string><string name="website">الموقع الإلكتروني</string><string name="email">البريد الإلكتروني</string><string name="no_handler">No compatible app found</string>
+    <string name="app_name">NEXVARY MC</string>
+    <string name="select_photos">اختيار صور JPEG</string>
+    <string name="language">اللغة</string>
+    <string name="about">عن التطبيق</string>
+    <string name="back">رجوع</string>
+    <string name="offline_note">يعمل دون اتصال · بلا إعلانات أو تتبع</string>
+    <string name="about_text">أزل البيانات الوصفية من نسخ JPEG. قد تتغير الجودة عند إعادة الترميز. تبقى الوجوه والأسماء الظاهرة.</string>
+    <string name="clear">حذف النسخ المؤقتة</string>
+    <string name="no_handler">لا يوجد تطبيق مناسب</string>
+    <string name="working">جارٍ العمل…</string>
+    <string name="cancel">إلغاء</string>
+    <string name="review_metadata">مراجعة البيانات الوصفية</string>
+    <string name="results">النتائج</string>
+    <string name="before">قبل التنظيف</string>
+    <string name="after">بعد التنظيف · لم نجد مقاطع APP أو تعليقات</string>
+    <string name="partial">نتعرّف على حقول محددة فقط. لا نفحص المحتوى المرئي أو البيانات المخفية في البكسلات.</string>
+    <string name="clean">إنشاء نسخ نظيفة</string>
+    <string name="save">حفظ في مجلد الصور</string>
+    <string name="saved">تم الحفظ في مجلد الصور</string>
+    <string name="share">مشاركة النسخة</string>
+    <string name="clean_more">اختيار صور أخرى</string>
+    <string name="unsupported">غير مدعوم. اختر حتى 100 صورة JPEG بحجم 24 ميبيبايت لكل صورة كحد أقصى.</string>
+    <string name="failed">تعذر التحقق أو الكتابة. افحص الملف والحجم والأذونات والمساحة المتاحة.</string>
+    <string name="device">الكاميرا</string>
+    <string name="author">المؤلف</string>
+    <string name="time">التاريخ</string>
+    <string name="thumbnail">صورة مصغرة</string>
 </resources>

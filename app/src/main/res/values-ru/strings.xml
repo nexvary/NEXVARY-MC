@@ -1,3 +1,29 @@
 <resources>
-<string name="app_name">NEXVARY MC</string><string name="tagline">Privacy Before Sharing</string><string name="select_photos">Выбрать фото</string><string name="about">О приложении</string><string name="language">Язык</string><string name="offline_note">100% Offline • No Uploads • No Tracking</string><string name="back">Назад</string><string name="review_metadata">Review &amp; Metadata</string><string name="photos_selected">Photos selected</string><string name="remove_metadata">Remove Metadata &amp; Protect</string><string name="cleaning">Cleaning…</string><string name="completed">Completed</string><string name="cleaned_successfully">photos cleaned successfully</string><string name="clean_more">Clean More Photos</string><string name="about_text">NEXVARY MC helps remove hidden image metadata and protect privacy before sharing.</string><string name="website">Website</string><string name="email">Email</string><string name="no_handler">No compatible app found</string>
+    <string name="app_name">NEXVARY MC</string>
+    <string name="select_photos">Выбрать фото JPEG</string>
+    <string name="language">Язык</string>
+    <string name="about">О приложении</string>
+    <string name="back">Назад</string>
+    <string name="offline_note">Без сети, рекламы и отслеживания</string>
+    <string name="about_text">Удалите метаданные из копий JPEG. Перекодирование может изменить качество. Видимые лица и имена сохраняются.</string>
+    <string name="clear">Удалить временные копии</string>
+    <string name="no_handler">Нет подходящего приложения</string>
+    <string name="working">Обработка…</string>
+    <string name="cancel">Отмена</string>
+    <string name="review_metadata">Проверка метаданных</string>
+    <string name="results">Результаты</string>
+    <string name="before">До</string>
+    <string name="after">После · Сегменты APP и комментарии не обнаружены</string>
+    <string name="partial">Распознаются только некоторые поля. Видимое содержимое и скрытые в пикселях данные не проверяются.</string>
+    <string name="clean">Создать очищенные копии</string>
+    <string name="save">Сохранить в Изображения</string>
+    <string name="saved">Сохранено в Изображения</string>
+    <string name="share">Поделиться копией</string>
+    <string name="clean_more">Выбрать другие фото</string>
+    <string name="unsupported">Не поддерживается. До 100 файлов JPEG по 24 МиБ каждый.</string>
+    <string name="failed">Ошибка проверки или записи. Проверьте файл, размер, разрешения и свободное место.</string>
+    <string name="device">Камера</string>
+    <string name="author">Автор</string>
+    <string name="time">Дата</string>
+    <string name="thumbnail">Миниатюра</string>
 </resources>

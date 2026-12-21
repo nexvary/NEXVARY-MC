@@ -1,3 +1,29 @@
 <resources>
-<string name="app_name">NEXVARY MC</string><string name="tagline">Privacy Before Sharing</string><string name="select_photos">Seleccionar fotos</string><string name="about">Acerca de</string><string name="language">Idioma</string><string name="offline_note">100% Offline • No Uploads • No Tracking</string><string name="back">Atrás</string><string name="review_metadata">Review &amp; Metadata</string><string name="photos_selected">Photos selected</string><string name="remove_metadata">Remove Metadata &amp; Protect</string><string name="cleaning">Cleaning…</string><string name="completed">Completed</string><string name="cleaned_successfully">photos cleaned successfully</string><string name="clean_more">Clean More Photos</string><string name="about_text">NEXVARY MC helps remove hidden image metadata and protect privacy before sharing.</string><string name="website">Website</string><string name="email">Email</string><string name="no_handler">No compatible app found</string>
+    <string name="app_name">NEXVARY MC</string>
+    <string name="select_photos">Elegir fotos JPEG</string>
+    <string name="language">Idioma</string>
+    <string name="about">Acerca de</string>
+    <string name="back">Volver</string>
+    <string name="offline_note">Sin conexión, anuncios ni rastreo</string>
+    <string name="about_text">Elimina metadatos de copias JPEG. La recodificación puede cambiar la calidad. Los rostros y nombres visibles permanecen.</string>
+    <string name="clear">Borrar copias temporales</string>
+    <string name="no_handler">No hay aplicaciones compatibles</string>
+    <string name="working">Procesando…</string>
+    <string name="cancel">Cancelar</string>
+    <string name="review_metadata">Revisar metadatos</string>
+    <string name="results">Resultados</string>
+    <string name="before">Antes</string>
+    <string name="after">Después · Sin segmentos APP ni comentarios detectados</string>
+    <string name="partial">Solo se identifican ciertos campos. No se analiza el contenido visible ni los datos ocultos en píxeles.</string>
+    <string name="clean">Crear copias limpias</string>
+    <string name="save">Guardar en Imágenes</string>
+    <string name="saved">Guardado en Imágenes</string>
+    <string name="share">Compartir copia</string>
+    <string name="clean_more">Elegir más fotos</string>
+    <string name="unsupported">No compatible. Hasta 100 archivos JPEG de 24 MiB cada uno.</string>
+    <string name="failed">Error al verificar o escribir. Comprueba archivo, tamaño, permisos y espacio.</string>
+    <string name="device">Cámara</string>
+    <string name="author">Autor</string>
+    <string name="time">Fecha</string>
+    <string name="thumbnail">Miniatura</string>
 </resources>

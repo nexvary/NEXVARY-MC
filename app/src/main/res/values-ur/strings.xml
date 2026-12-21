@@ -1,3 +1,29 @@
 <resources>
-<string name="app_name">NEXVARY MC</string><string name="tagline">Privacy Before Sharing</string><string name="select_photos">تصاویر منتخب کریں</string><string name="about">ہمارے بارے میں</string><string name="language">زبان</string><string name="offline_note">100% Offline • No Uploads • No Tracking</string><string name="back">واپس</string><string name="review_metadata">Review &amp; Metadata</string><string name="photos_selected">Photos selected</string><string name="remove_metadata">Remove Metadata &amp; Protect</string><string name="cleaning">Cleaning…</string><string name="completed">Completed</string><string name="cleaned_successfully">photos cleaned successfully</string><string name="clean_more">Clean More Photos</string><string name="about_text">NEXVARY MC helps remove hidden image metadata and protect privacy before sharing.</string><string name="website">Website</string><string name="email">Email</string><string name="no_handler">No compatible app found</string>
+    <string name="app_name">NEXVARY MC</string>
+    <string name="select_photos">JPEG تصاویر منتخب کریں</string>
+    <string name="language">زبان</string>
+    <string name="about">ایپ کے بارے میں</string>
+    <string name="back">واپس</string>
+    <string name="offline_note">آف لائن · اشتہارات اور نگرانی سے پاک</string>
+    <string name="about_text">JPEG کی نقول سے میٹا ڈیٹا ہٹائیں۔ دوبارہ انکوڈنگ سے معیار بدل سکتا ہے۔ نظر آنے والے چہرے اور نام باقی رہتے ہیں۔</string>
+    <string name="clear">عارضی نقول حذف کریں</string>
+    <string name="no_handler">موزوں ایپ نہیں ملی</string>
+    <string name="working">کام جاری ہے…</string>
+    <string name="cancel">منسوخ کریں</string>
+    <string name="review_metadata">میٹا ڈیٹا کا جائزہ</string>
+    <string name="results">نتائج</string>
+    <string name="before">پہلے</string>
+    <string name="after">بعد میں · کوئی APP حصہ یا تبصرہ نہیں ملا</string>
+    <string name="partial">صرف منتخب خانے پہچانے جاتے ہیں۔ دکھائی دینے والے مواد اور پکسلز میں پوشیدہ ڈیٹا کی جانچ نہیں ہوتی۔</string>
+    <string name="clean">صاف نقول بنائیں</string>
+    <string name="save">تصاویر میں محفوظ کریں</string>
+    <string name="saved">تصاویر میں محفوظ ہو گیا</string>
+    <string name="share">نقل شیئر کریں</string>
+    <string name="clean_more">مزید تصاویر چنیں</string>
+    <string name="unsupported">غیر معاون۔ زیادہ سے زیادہ 100 JPEG تصاویر، ہر ایک 24 MiB تک۔</string>
+    <string name="failed">تصدیق یا لکھنے میں ناکامی۔ فائل، حجم، اجازتیں اور خالی جگہ دیکھیں۔</string>
+    <string name="device">کیمرہ</string>
+    <string name="author">مصنف</string>
+    <string name="time">تاریخ</string>
+    <string name="thumbnail">چھوٹی تصویر</string>
 </resources>
