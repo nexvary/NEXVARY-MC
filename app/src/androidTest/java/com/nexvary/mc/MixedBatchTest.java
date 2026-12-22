@@ -106,6 +106,41 @@ public class MixedBatchTest {
             assertFalse(file.startsWith("input-") && file.endsWith(".tmp"));
     }
 
+    @Test public void exportNeverOverwritesExistingDocuments() throws Exception {
+        Uri input=fixture.input("1.jpg"), occupied=fixture.input("6.jpg");
+        byte[] before=hash(input), sentinel=hash(occupied);
+        activity=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        inst.runOnMainSync(()->activity.receive(new Intent(Intent.ACTION_SEND)
+                .setType("image/jpeg").putExtra(Intent.EXTRA_STREAM,input)));
+        fixture.waitForWork(activity);
+        inst.runOnMainSync(()->activity.process(true));
+        fixture.waitForWork(activity);
+        MainActivity.Item item=activity.state.items.get(0);
+        assertTrue(item.verified());
+        for(Uri target:Arrays.asList(input,occupied)){
+            inst.runOnMainSync(()->activity.exportCopy(item,target));
+            fixture.waitForWork(activity);
+            assertTrue(item.saveFailed);
+            assertTrue(item.verified());
+        }
+        assertArrayEquals(before,hash(input));
+        assertArrayEquals(sentinel,hash(occupied));
+    }
+
+    @Test public void safeDiagnosticStages() {
+        Set<String> codes=new HashSet<>();
+        for(String phase:new String[]{"RECEIVE","OPEN","READ","WRITE","DETECT","VALIDATE",
+                "ANALYZE","CLEAN","ENCODE","VERIFY","SAVE","OPEN_OUTPUT"}){
+            Diagnostic d=new Diagnostic();
+            d.phase=phase;
+            d.fail(new IOException("content://private/name.jpg"),null);
+            assertTrue(codes.add(d.code));
+            assertFalse(d.report.contains("private"));
+            assertTrue(d.report.contains(phase));
+        }
+    }
+
     @Test public void fullQueueProducesDistinctCopies() throws Exception {
         Uri source=fixture.input("1.jpg");
         byte[] original=hash(source);

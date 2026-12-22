@@ -320,10 +320,12 @@ final class PdfProcessor {
 
         // An indirect property could also be referenced by a page or resource.
         // This profile never guesses whether a shared object is disposable.
-        private static void checkRetained(Node n) throws IOException {
+        private void checkRetained(Node n) throws IOException {
             if (n.dict != null) {
                 for (Map.Entry<String, Node> entry : n.dict.entrySet()) {
                     String key = entry.getKey();
+                    // A visible bookmark is document content, not the Info title.
+                    if ("Title".equals(key) && singleBookmark(n)) continue;
                     require(!PROPERTIES.contains(key) && !"Info".equals(key));
                     if ("Type".equals(key) || "Subtype".equals(key))
                         require(entry.getValue().token.startsWith("/"));
@@ -331,6 +333,20 @@ final class PdfProcessor {
                 }
             }
             if (n.array != null) for (Node child : n.array) checkRetained(child);
+        }
+
+        private boolean singleBookmark(Node n) throws IOException {
+            Node catalog = objects.get(root);
+            if (catalog.dict == null || !catalog.dict.containsKey("Outlines")) return false;
+            int id = catalog.get("Outlines").ref;
+            Node outline = objects.get(id);
+            if (outline == null || outline.dict == null || n.get("Parent").ref != id ||
+                objects.get(outline.get("First").ref) != n || objects.get(outline.get("Last").ref) != n ||
+                !string(n.get("Title")) || n.length >= 0 || !outline.is("Count", "1")) return false;
+            List<Node> dest = n.get("Dest").array;
+            if (dest == null || dest.size() != 5 || !"/XYZ".equals(dest.get(1).token)) return false;
+            Node page = objects.get(dest.get(0).ref);
+            return page != null && page.is("Type", "/Page");
         }
 
         private void checkStream(Node obj) throws IOException {

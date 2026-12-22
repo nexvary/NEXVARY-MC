@@ -92,4 +92,10 @@
     <string name="reselect">Выбрать заново</string>
     <string name="access_again">Файл не читается. Выберите его снова.</string>
     <string name="invalid_input">Файл неизвестен, неполон или не поддерживается. Попробуйте другую копию.</string>
+    <string name="open_copy">Открыть копию</string>
+    <string name="save_elsewhere">Сохранить в другом месте</string>
+    <string name="unnamed">Файл</string>
+    <string name="storage_full">Освободите место и повторите попытку.</string>
+    <string name="archive_pdf">Архивный PDF или профиль вывода. Экспортируйте обычный PDF.</string>
+    <string name="verify_failed">Проверка не пройдена. Повторите экспорт.</string>
 </resources>

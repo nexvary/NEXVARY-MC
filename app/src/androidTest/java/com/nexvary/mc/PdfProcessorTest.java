@@ -38,6 +38,22 @@ public class PdfProcessorTest {
         return new String(Files.readAllBytes(f.toPath()), StandardCharsets.ISO_8859_1);
     }
 
+    @Test public void writerHeadingAndScannedPages() throws IOException {
+        for (String asset : new String[]{"writer-heading.b64","scan-three.b64"}) {
+            try (InputStream in = Base64.getMimeDecoder().wrap(InstrumentationRegistry.getInstrumentation()
+                    .getContext().getAssets().open(asset)); OutputStream out = new FileOutputStream(src)) {
+                byte[] block = new byte[4096];
+                for (int n; (n=in.read(block)) != -1;) out.write(block,0,n);
+            }
+            MetadataCleaner.Report report = new MetadataCleaner.Report();
+            PdfProcessor.inspect(src,report);
+            assertEquals(asset.startsWith("writer") ? 1 : 3, report.pages);
+            PdfProcessor.clean(src,dst,report);
+            assertFalse(read(dst).contains("/DocChecksum"));
+            assertFalse(read(dst).contains("/Info "));
+        }
+    }
+
     @Test public void rewriteAndCompareTwoPages() throws IOException {
         MetadataCleaner.Report report = new MetadataCleaner.Report();
         PdfProcessor.inspect(src, report);

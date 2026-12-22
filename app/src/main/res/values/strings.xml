@@ -92,4 +92,10 @@
     <string name="reselect">Select again</string>
     <string name="access_again">Cannot read the file. Select it again.</string>
     <string name="invalid_input">Unknown, incomplete or unsupported file. Try another copy.</string>
+    <string name="open_copy">Open copy</string>
+    <string name="save_elsewhere">Save elsewhere</string>
+    <string name="unnamed">File</string>
+    <string name="storage_full">Free some space and try again.</string>
+    <string name="archive_pdf">Archival PDF or output profile. Export a standard PDF.</string>
+    <string name="verify_failed">Verification failed. Try another export.</string>
 </resources>

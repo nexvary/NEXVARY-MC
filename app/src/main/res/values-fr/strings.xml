@@ -92,4 +92,10 @@
     <string name="reselect">Choisir à nouveau</string>
     <string name="access_again">Fichier illisible. Sélectionnez-le à nouveau.</string>
     <string name="invalid_input">Fichier inconnu, incomplet ou non pris en charge. Essayez une autre copie.</string>
+    <string name="open_copy">Ouvrir la copie</string>
+    <string name="save_elsewhere">Enregistrer ailleurs</string>
+    <string name="unnamed">Fichier</string>
+    <string name="storage_full">Libérez de l’espace et réessayez.</string>
+    <string name="archive_pdf">PDF d’archive ou profil de sortie. Exportez un PDF standard.</string>
+    <string name="verify_failed">Échec de vérification. Essayez un nouvel export.</string>
 </resources>

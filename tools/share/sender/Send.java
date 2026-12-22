@@ -10,7 +10,7 @@ public class Send extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         boolean mixed=getIntent().getBooleanExtra("mixed",false);
-        String[] names=mixed?new String[]{"1.jpg","other.png","unknown","other.webp","missing",
+        String[] names=mixed?new String[]{"1.jpg","pipe","unknown","other.webp","missing",
                 "metadata.pdf","corrupt","1.jpg","sample.heic","6.jpg"}:new String[]{"1.jpg"};
         ArrayList<Uri> streams=new ArrayList<>();
         for(String name:names) streams.add(Uri.parse("content://lab.mc.sender/"+name));

@@ -92,4 +92,10 @@
     <string name="reselect">انتخاب دوباره</string>
     <string name="access_again">خواندن فایل ممکن نیست. دوباره انتخاب کنید.</string>
     <string name="invalid_input">فایل ناشناخته، ناقص یا پشتیبانی‌نشده است. نسخه دیگری را امتحان کنید.</string>
+    <string name="open_copy">باز کردن نسخه</string>
+    <string name="save_elsewhere">ذخیره در محل دیگر</string>
+    <string name="unnamed">پرونده</string>
+    <string name="storage_full">فضا آزاد کنید و دوباره تلاش کنید.</string>
+    <string name="archive_pdf">پی‌دی‌اف بایگانی یا نمایه خروجی. پی‌دی‌اف استاندارد بسازید.</string>
+    <string name="verify_failed">تأیید نشد. خروجی دیگری بگیرید.</string>
 </resources>

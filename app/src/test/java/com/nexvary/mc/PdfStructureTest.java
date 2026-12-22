@@ -25,6 +25,21 @@ public class PdfStructureTest {
         assertThrows(IOException.class, () -> new PdfProcessor.Document(f));
     }
 
+    @Test public void writerChecksumMustBeExactAndDiscarded() throws IOException {
+        String sample = new String(Files.readAllBytes(fixture.toPath()), StandardCharsets.ISO_8859_1);
+        String hex = "/0123456789ABCDEF0123456789abcdef";
+        File src = files.newFile(), dst = files.newFile();
+        for (String value : Arrays.asList(hex, hex + "0", "/no", "true", "[]")) {
+            String changed = sample.replace("/Info ", "/DocChecksum " + value + " /Info ");
+            assertNotEquals(sample, changed);
+            Files.write(src.toPath(), changed.getBytes(StandardCharsets.ISO_8859_1));
+            if (value.equals(hex)) {
+                new PdfProcessor.Document(src).write(dst);
+                assertFalse(new String(Files.readAllBytes(dst.toPath()), StandardCharsets.ISO_8859_1).contains("DocChecksum"));
+            } else assertThrows(IOException.class, () -> new PdfProcessor.Document(src));
+        }
+    }
+
     @Test public void sharedMetadataCannotBeRetained() throws IOException {
         reject("(SYNTHETIC-author)", "5 0 R             ");
         reject("/Font<</helv 5 0 R", "/Font<</hlo 12 0 R");

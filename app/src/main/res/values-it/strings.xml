@@ -92,4 +92,10 @@
     <string name="reselect">Seleziona di nuovo</string>
     <string name="access_again">File illeggibile. Selezionalo di nuovo.</string>
     <string name="invalid_input">File sconosciuto, incompleto o non supportato. Prova una copia diversa.</string>
+    <string name="open_copy">Apri copia</string>
+    <string name="save_elsewhere">Salva altrove</string>
+    <string name="unnamed">Documento</string>
+    <string name="storage_full">Libera spazio e riprova.</string>
+    <string name="archive_pdf">PDF di archivio o profilo di uscita. Esporta un PDF standard.</string>
+    <string name="verify_failed">Verifica fallita. Prova una nuova esportazione.</string>
 </resources>

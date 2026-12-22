@@ -92,4 +92,10 @@
     <string name="reselect">إعادة الاختيار</string>
     <string name="access_again">تعذرت قراءة الملف. أعد اختياره.</string>
     <string name="invalid_input">الملف غير معروف أو ناقص أو غير مدعوم. جرّب نسخة أخرى.</string>
+    <string name="open_copy">فتح النسخة</string>
+    <string name="save_elsewhere">حفظ في مكان آخر</string>
+    <string name="unnamed">ملف</string>
+    <string name="storage_full">حرّر بعض المساحة ثم أعد المحاولة.</string>
+    <string name="archive_pdf">ملف PDF أرشيفي أو مزود بملف تعريف إخراج. صدّر نسخة PDF عادية.</string>
+    <string name="verify_failed">تعذر التحقق من النسخة. جرّب تصديرًا آخر.</string>
 </resources>

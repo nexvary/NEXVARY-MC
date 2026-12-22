@@ -34,6 +34,8 @@ def shell(*args):
 
 def verify(apk, code, version):
     digest = sha256(apk.read_bytes()).hexdigest()
+    if code == 9:
+        require(digest == "b665c3e2305820b6ca0a98a9cde96203c84a2e83f09679153198cf05f378edbf", "Unexpected RC1 bytes")
     if code == 7:
         require(digest == OLD, "Unexpected 1.4.0 bytes")
     details = cmd("apksigner", "verify", "--verbose", "--print-certs", apk).decode()
@@ -171,7 +173,7 @@ def run():
     evidence = Path("evidence") / f"{args.mode}-{api}"
     evidence.mkdir(parents=True, exist_ok=False)
     result = {"api": api, "mode": args.mode, "signer": CERT,
-              "candidate": verify(args.candidate, 9, "1.5.1")}
+              "candidate": verify(args.candidate, 10, "1.5.1")}
     if upgrade:
         result["previous"] = verify(args.previous, 8, "1.5.0") if args.mode=="recent" else verify(args.previous, 7, "1.4.0")
         before = install(args.previous)
@@ -222,7 +224,7 @@ def run():
                   if re.fullmatch(r"/sdcard/Pictures/MC-[a-f0-9-]+\.jpg", path)}
         require(result["saved_jpeg"] in hashes, "Previous output lost after restart")
     dump = shell("dumpsys","package",PACKAGE)
-    require("versionName=1.5.1" in dump and "versionCode=9 " in dump, "Installed version changed")
+    require("versionName=1.5.1" in dump and "versionCode=10 " in dump, "Installed version changed")
     events = cmd("adb","logcat","-d","-b","events","-s","am_anr","am_crash")
     require(PACKAGE.encode() not in events, "App crash or ANR in emulator log")
     require(sha256(args.candidate.read_bytes()).hexdigest()==result["candidate"],"Candidate changed")

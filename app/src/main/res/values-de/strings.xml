@@ -92,4 +92,10 @@
     <string name="reselect">Neu auswählen</string>
     <string name="access_again">Datei nicht lesbar. Erneut auswählen.</string>
     <string name="invalid_input">Datei unbekannt, unvollständig oder nicht unterstützt. Andere Kopie versuchen.</string>
+    <string name="open_copy">Kopie öffnen</string>
+    <string name="save_elsewhere">Anderen Speicherort wählen</string>
+    <string name="unnamed">Datei</string>
+    <string name="storage_full">Speicher freigeben und erneut versuchen.</string>
+    <string name="archive_pdf">Archiv-PDF oder Ausgabeprofil. Standard-PDF exportieren.</string>
+    <string name="verify_failed">Prüfung fehlgeschlagen. Erneut exportieren.</string>
 </resources>

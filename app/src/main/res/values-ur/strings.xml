@@ -92,4 +92,10 @@
     <string name="reselect">دوبارہ منتخب کریں</string>
     <string name="access_again">فائل پڑھی نہیں جا سکی۔ دوبارہ منتخب کریں۔</string>
     <string name="invalid_input">فائل نامعلوم، نامکمل یا غیر معاون ہے۔ دوسری نقل آزمائیں۔</string>
+    <string name="open_copy">نقل کھولیں</string>
+    <string name="save_elsewhere">دوسری جگہ محفوظ کریں</string>
+    <string name="unnamed">فائل</string>
+    <string name="storage_full">جگہ خالی کرکے دوبارہ کوشش کریں۔</string>
+    <string name="archive_pdf">آرکائیو پی ڈی ایف یا آؤٹ پٹ پروفائل۔ عام پی ڈی ایف بنائیں۔</string>
+    <string name="verify_failed">تصدیق ناکام۔ دوبارہ برآمد کریں۔</string>
 </resources>

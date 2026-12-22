@@ -24,7 +24,7 @@ public class MainActivity extends Page {
     static class Item {
         final Uri uri;
         MetadataCleaner.Report report;
-        volatile String name="";
+        volatile String name="",declared="";
         volatile int error,stage;
         volatile boolean cancelled;
         boolean excluded,duplicate,saved,saveFailed;
@@ -48,7 +48,7 @@ public class MainActivity extends Page {
         volatile boolean cancel;
         volatile int notice;
         boolean busy,results,settings;
-        Item detail,replacing;
+        Item detail,replacing,exporting;
         int offset;
         void progress(Item item,int stage){
             item.stage=stage;
@@ -136,6 +136,12 @@ public class MainActivity extends Page {
     }
     @Override protected void onActivityResult(int r,int c,Intent data){
         super.onActivityResult(r,c,data);
+        if(r==102){
+            Item item=state.exporting;
+            state.exporting=null;
+            if(!state.busy && state.items.contains(item) && c==RESULT_OK && data!=null && data.getData()!=null)
+                exportCopy(item,data.getData());
+        }
         if(r==101){
             Item old=state.replacing;
             state.replacing=null;
@@ -194,6 +200,7 @@ public class MainActivity extends Page {
                 String name=c.getString(c.getColumnIndexOrThrow(OpenableColumns.DISPLAY_NAME));
                 if(name!=null){
                     name=name.replaceAll("[\\p{Cntrl}\\p{Cf}/\\\\]","").trim();
+                    if(name.isEmpty()) return "";
                     return "\u2068"+(name.codePointCount(0,name.length())>90?name.substring(0,name.offsetByCodePoints(0,60))+"…"+name.substring(name.offsetByCodePoints(name.length(),-20)):name)+"\u2069";
                 }
             }
@@ -236,12 +243,23 @@ public class MainActivity extends Page {
             if(r==null){
                 if(item.uri!=null && "content".equals(item.uri.getScheme())) item.name=label(app,item.uri);
                 item.probe=new MetadataCleaner.Report();
+                if(item.uri!=null && "content".equals(item.uri.getScheme())){
+                    ContentResolver cr=app.getContentResolver();
+                    try{
+                        String type=cr.getType(item.uri);
+                        if(Arrays.asList(TYPES).contains(type)) item.declared=type;
+                    }catch(RuntimeException ignored){/* A hint only. */}
+                    try(Cursor cursor=cr.query(item.uri,new String[]{OpenableColumns.SIZE},null,null,null)){
+                        if(cursor!=null && cursor.moveToFirst() && !cursor.isNull(0) && cursor.getLong(0)>0)
+                            item.probe.size=cursor.getLong(0);
+                    }catch(RuntimeException ignored){/* Count the stream instead. */}
+                }
                 s.progress(item,1);
                 item.report=r=MetadataCleaner.preview(app,item.uri,item.probe,item.issue);
             }
             if(clean && item.consent() && !s.cancel && !item.cancelled){
                 s.progress(item,2);
-                item.issue.phase="PROCESS";
+                r.issue=item.issue;
                 copy=MetadataCleaner.clean(app,item.uri,r);
             }
         }catch(MetadataCleaner.Unsupported e){
@@ -305,7 +323,12 @@ public class MainActivity extends Page {
         String status=item.cancelled || item.error==R.string.cancel?getString(R.string.cancelled):
                 complete?(item.saveFailed?getString(R.string.failed):item.error==0?"✓":getString(item.error)):
                 item.stage==0?"…":getString(R.string.working);
-        row.setText(String.join(" · ",title(item),status+(complete||item.cancelled?"":" · "+getString(R.string.cancel))));
+        String brief=title(item);
+        if(!complete && item.report==null && item.probe!=null){
+            if(!item.declared.isEmpty()) brief+=" · "+item.declared;
+            if(item.probe.size>0) brief+=" · "+size(item.probe.size);
+        }
+        row.setText(String.join(" · ",brief,status+(complete||item.cancelled?"":" · "+getString(R.string.cancel))));
         row.setEnabled(!complete && !item.cancelled);
     }
     void working(){
@@ -325,7 +348,9 @@ public class MainActivity extends Page {
             progress(item);
         }
     }
-    String title(Item x){return "\u2066#"+(1+state.items.indexOf(x))+"\u2069  "+x.name;}
+    String title(Item x){
+        if(x.name.isEmpty()) return getString(R.string.unnamed)+" "+(x.report==null?"":x.report.format+" ")+(1+state.items.indexOf(x));
+        return "\u2066#"+(1+state.items.indexOf(x))+"\u2069  "+x.name;}
     String size(long n){return android.text.format.Formatter.formatShortFileSize(this,n);}
     String info(MetadataCleaner.Report r){
         return r.format+" · "+(r.pages>0?getString(R.string.pages)+" "+r.pages:"\u2066"+r.width+" × "+r.height+"\u2069")+" · "+size(r.size);
@@ -382,6 +407,7 @@ public class MainActivity extends Page {
         if(x.error==R.string.cancel) return getString(R.string.cancelled);
         if(x.error!=R.string.unsupported) return getString(x.issue.hint);
         return getString(R.string.unsupported)+" · "+switch(x.reason){
+            case "ARCHIVE" -> getString(R.string.archive_pdf);
             case "ANIMATION" -> getString(R.string.animation);
             case "PROTECTED" -> getString(R.string.protected_pdf);
             case "PDF_LIMIT" -> getString(R.string.pdf_limit);
@@ -557,14 +583,20 @@ public class MainActivity extends Page {
         MetadataCleaner.Report r=item.report;
         if(item.duplicate) text(getString(R.string.duplicate),16).setTextColor(accent());
         if(r!=null){
-            text(info(r),16).setTextColor(accent());
+            if(r.thumbnail!=null){
+                ImageView image=new ImageView(this);
+                image.setImageBitmap(r.thumbnail);
+                image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                body.addView(image,dp(64),dp(64));
+            }
+            text((r.pages>0?"▤ ":"▧ ")+info(r),16).setTextColor(accent());
             Set<String> labels=fields(r);
-            text(getString(R.string.before)+" · "+(labels.isEmpty()?"—":describe(labels)),15);
+            text(getString(R.string.before)+" ("+labels.size()+") · "+(labels.isEmpty()?"—":describe(labels)),15);
         }
         if(item.error!=0 || r==null){
             if(r==null && item.probe!=null && item.probe.size>=0)
                 text(Objects.toString(item.probe.format,"?")+" · "+size(item.probe.size),15);
-            text(error(item)+" "+item.issue.code,16);
+            text(error(item)+" · "+item.issue.phase+" "+item.issue.code,16);
             problem(item);
             if(r!=null) button(getString(R.string.compare),v->compare(item),false);
             button(getString(R.string.reselect),v->{
@@ -577,9 +609,12 @@ public class MainActivity extends Page {
         }else if(item.verified()){
             text("✓ "+getString(R.string.after)+" · "+outputFormat(r.copy)+" · "+size(r.copy.length()),16).setTextColor(accent());
             button(getString(R.string.compare),v->compare(item),false);
-            if(item.saveFailed){text(getString(R.string.failed)+" "+item.issue.code,15);problem(item);}
+            if("OPEN_OUTPUT".equals(item.issue.phase)){text(getString(R.string.no_handler)+" "+item.issue.code,15);problem(item);}
+            if(item.saveFailed){text(getString(item.issue.hint)+" "+item.issue.phase+" "+item.issue.code,15);problem(item);}
             if(item.saved) text(getString(R.string.saved),15);
             else button(getString(R.string.save),v->save(item),true);
+            button(getString(R.string.open_copy),v->openCopy(item),false);
+            button(getString(R.string.save_elsewhere),v->chooseTarget(item),false);
             button(getString(R.string.share),v->share(r.copy),false);
         }else{
             if("HEIF".equals(r.format)){
@@ -652,6 +687,84 @@ public class MainActivity extends Page {
             startActivity(Intent.createChooser(send,null));
         }catch(ActivityNotFoundException e){toast(R.string.no_handler);}
         catch(IOException|RuntimeException e){toast(R.string.failed);}
+    }
+    void openCopy(Item item){
+        if(state.busy || !item.verified()) return;
+        File f=item.report.copy;
+        try{
+            Uri u=FileProvider.getUriForFile(this,"com.nexvary.mc.copies",f);
+            Intent view=new Intent(Intent.ACTION_VIEW).setDataAndType(u,mime(f))
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            view.setClipData(ClipData.newRawUri("MC",u));
+            startActivity(view);
+        }catch(RuntimeException e){
+            item.issue=new Diagnostic();
+            item.issue.phase="OPEN_OUTPUT";
+            item.issue.fail(e,item.report);
+            toast(R.string.no_handler);
+            render();
+        }
+    }
+    void chooseTarget(Item item){
+        if(state.busy || !item.verified()) return;
+        state.exporting=item;
+        File f=item.report.copy;
+        try{
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(mime(f))
+                .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,f.getName()),102);
+        }catch(RuntimeException e){state.exporting=null;toast(R.string.no_handler);}
+    }
+    void exportCopy(Item item,Uri target){
+        Session session=state;
+        ContentResolver cr=getApplicationContext().getContentResolver();
+        session.run(Collections.singletonList(item),()->{
+            item.saveFailed=false;
+            session.progress(item,1);
+            File f=item.report.copy;
+            try(VerifiedFiles.Lease ignored=VerifiedFiles.acquire(f)){
+                if(!"content".equals(target.getScheme()) || "com.nexvary.mc.copies".equals(target.getAuthority()))
+                    throw new IOException();
+                for(Item input:session.items) if(target.equals(input.uri)) throw new IOException();
+                try(ParcelFileDescriptor p=Objects.requireNonNull(cr.openFileDescriptor(target,"rw"));
+                    InputStream src=new FileInputStream(f)){
+                    java.io.FileDescriptor fd=p.getFileDescriptor();
+                    android.system.StructStat st=android.system.Os.fstat(fd);
+                    if(!android.system.OsConstants.S_ISREG(st.st_mode) || st.st_size!=0) throw new IOException();
+                    long count=0;
+                    try{
+                        byte[] block=new byte[32768];
+                        for(int n;(n=src.read(block))!=-1;){
+                            if(session.cancel || item.cancelled) throw new InterruptedIOException();
+                            int written=android.system.Os.pwrite(fd,block,0,n,count);
+                            count+=written;
+                            if(written!=n) throw new IOException();
+                        }
+                        android.system.Os.fsync(fd);
+                        session.progress(item,2);
+                        try(InputStream check=new FileInputStream(f)){
+                            byte[] actual=new byte[block.length];
+                            long offset=0;
+                            for(int n;(n=check.read(block))!=-1;){
+                                if(session.cancel || item.cancelled || android.system.Os.pread(fd,actual,0,n,offset)!=n)
+                                    throw new IOException();
+                                for(int i=0;i<n;i++) if(actual[i]!=block[i]) throw new IOException();
+                                offset+=n;
+                            }
+                            if(offset!=count || android.system.Os.fstat(fd).st_size!=count) throw new IOException();
+                        }
+                    }catch(Exception e){
+                        if(count>0 && android.system.Os.fstat(fd).st_size==count) android.system.Os.ftruncate(fd,0);
+                        throw e;
+                    }
+                }
+                item.saved=true;
+            }catch(Exception|OutOfMemoryError e){
+                item.issue=new Diagnostic();
+                item.issue.phase="SAVE";
+                item.issue.fail(e,item.report);
+                item.saveFailed=true;
+            }finally{session.progress(item,3);}
+        });
     }
     void save(Item item){saveCopies(item);}
     void saveAll(){saveCopies(null);}

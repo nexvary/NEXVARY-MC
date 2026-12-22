@@ -92,4 +92,10 @@
     <string name="reselect">Tekrar seç</string>
     <string name="access_again">Dosya okunamadı. Tekrar seçin.</string>
     <string name="invalid_input">Dosya tanınmıyor, eksik veya desteklenmiyor. Başka bir kopya deneyin.</string>
+    <string name="open_copy">Kopyayı aç</string>
+    <string name="save_elsewhere">Başka yere kaydet</string>
+    <string name="unnamed">Dosya</string>
+    <string name="storage_full">Yer açıp yeniden deneyin.</string>
+    <string name="archive_pdf">Arşiv PDF veya çıktı profili. Standart PDF oluşturun.</string>
+    <string name="verify_failed">Doğrulama başarısız. Yeniden dışa aktarın.</string>
 </resources>

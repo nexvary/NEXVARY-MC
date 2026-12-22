@@ -92,4 +92,10 @@
     <string name="reselect">Volver a elegir</string>
     <string name="access_again">No se pudo leer el archivo. Vuelve a elegirlo.</string>
     <string name="invalid_input">Archivo desconocido, incompleto o incompatible. Prueba otra copia.</string>
+    <string name="open_copy">Abrir copia</string>
+    <string name="save_elsewhere">Guardar en otra ubicación</string>
+    <string name="unnamed">Archivo</string>
+    <string name="storage_full">Libera espacio e inténtalo de nuevo.</string>
+    <string name="archive_pdf">PDF de archivo o con perfil de salida. Exporta un PDF estándar.</string>
+    <string name="verify_failed">Error de verificación. Prueba otra exportación.</string>
 </resources>

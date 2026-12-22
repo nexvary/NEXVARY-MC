@@ -69,6 +69,14 @@ final class CrossUidShare {
             assertEquals(PackageManager.PERMISSION_DENIED,ctx.checkUriPermission(unrelated,pid,uid,read));
             if(mixed){
                 for(int index:new int[]{2,4,6}) assertTrue("accepted invalid source",items.get(index).error!=0);
+                MainActivity.Item pipe=items.get(1);
+                assertTrue(pipe.name.isEmpty());
+                assertTrue(a.title(pipe).contains("PNG"));
+                assertEquals("PNG",pipe.report.format);
+                assertTrue(pipe.report.size>0);
+                assertTrue(items.get(3).name.contains("…"));
+                assertEquals("WEBP",items.get(3).report.format);
+                assertTrue(items.get(3).report.size>0);
                 assertTrue(items.get(7).duplicate);
                 MainActivity.Item heif=items.get(8);
                 if(heif.report!=null){
