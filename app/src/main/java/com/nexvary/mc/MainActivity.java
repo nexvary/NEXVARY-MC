@@ -242,9 +242,11 @@ public class MainActivity extends Page {
         item.error=0;
         item.reason="";
         item.excluded=false;
+        boolean pdf=item.probe!=null && "PDF".equals(item.probe.format);
         discard(item);
         item.report=null;
-        submit(Collections.singletonList(item),state.results);
+        // Reconfirm the mode before exporting a retried PDF.
+        submit(Collections.singletonList(item),state.results && !pdf);
     }
     void process(boolean clean){
         List<Item> jobs=new ArrayList<>();
@@ -293,7 +295,7 @@ public class MainActivity extends Page {
         }catch(MetadataCleaner.Unsupported e){
             item.issue.fail(e,item.probe);
             item.error=R.string.unsupported;
-            item.reason=Objects.toString(e.getMessage(),"");
+            item.reason=e.signatureHint?"SIGNED":Objects.toString(e.getMessage(),"");
         }catch(Exception|OutOfMemoryError e){item.issue.fail(e,item.probe);item.error=R.string.failed;}
         finally{
             if((s.cancel || item.cancelled || item.error!=0) && r!=null) r.discard();
@@ -440,7 +442,7 @@ public class MainActivity extends Page {
             case "SPACE" -> getString(R.string.space_limit);
             case "ARCHIVE" -> getString(R.string.archive_pdf);
             case "ANIMATION" -> getString(R.string.animation);
-            case "PROTECTED" -> getString(R.string.protected_pdf);
+            case "PROTECTED","SIGNED" -> getString(R.string.protected_pdf);
             case "PDF_LIMIT" -> getString(R.string.pdf_limit);
             case "PDF_COMPLEX" -> getString(R.string.complex_pdf);
             case "HEIF" -> getString(R.string.heif_subset);
@@ -613,7 +615,11 @@ public class MainActivity extends Page {
         text(getString(r.deep?R.string.deep_pdf:R.string.standard_pdf),18).setTextColor(accent());
         text(getString(R.string.standard_note),15);
         if(!item.verified() || r.deep) text(getString(R.string.deep_note),15);
-        if(r.skipped>0 && r.deep) text(getString(R.string.resource_warning),16);
+        if(r.skipped>0 && r.deep) {
+            text(getString(R.string.resource_warning),16);
+            if("RESOURCE".equals(item.reason) && r.tagged>0)
+                text("PARTIALLY_CLEANED · "+getString(R.string.not_cleaned),14);
+        }
         if(item.verified()){
             if(r.deep) text(pair(getString(R.string.image_check),String.valueOf(r.supported)),15);
             text(item.pdfStatus(),14);

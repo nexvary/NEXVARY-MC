@@ -200,12 +200,17 @@ final class PdfProcessor {
                 // before the parser reaches their signature. These indicators
                 // refine the refusal only. They never authorize a rewrite or
                 // establish signature validity.
-                if ("PDF_COMPLEX".equals(e.getMessage()) && protectionHint())
-                    throw new MetadataCleaner.Unsupported("PROTECTED");
+                if (("PDF_COMPLEX".equals(e.getMessage()) || "PROTECTED".equals(e.getMessage()))
+                        && protectionHint()) {
+                    MetadataCleaner.Unsupported blocked=new MetadataCleaner.Unsupported("PROTECTED");
+                    blocked.signatureHint=signatureHint;
+                    throw blocked;
+                }
                 throw e;
             }
         }
 
+        private boolean signatureHint;
         private boolean protectionHint() throws InterruptedIOException {
             boolean range = false, signature = false;
             for (pos = 0; pos < data.length; pos++) {
@@ -214,7 +219,7 @@ final class PdfProcessor {
                 if (at("/Encrypt") && endsName(8)) return true;
                 if (at("/ByteRange") && endsName(10)) range = true;
                 if (at("/Sig") && endsName(4)) signature = true;
-                if (signature && range) return true;
+                if (signature && range) { signatureHint=true; return true; }
             }
             return false;
         }
@@ -434,9 +439,7 @@ final class PdfProcessor {
                 if (n.is("Subtype","/Type3")) inlineOrUnknown = true;
                 if (n.is("Subtype","/Form") || n.dict != null && n.dict.containsKey("PatternType"))
                     contentStreams.add(id);
-                if (n.array != null && !n.array.isEmpty() && "/ICCBased".equals(n.array.get(0).token))
-                    checkProfile(n);
-                if (n.dict != null) for (Node child : n.dict.values()) guardProfile(child);
+                guardProfile(n);
             }
             for (int id : contentStreams) {
                 Node n = objects.get(id);

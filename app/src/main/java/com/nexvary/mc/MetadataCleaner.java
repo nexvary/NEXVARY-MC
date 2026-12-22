@@ -14,6 +14,7 @@ import java.util.*;
 final class MetadataCleaner {
     static final int LIMIT=24*1024*1024;
     static final class Unsupported extends IOException {
+        boolean signatureHint;
         Unsupported(){this("FORMAT");}
         Unsupported(String reason){super(reason);}
     }
@@ -119,7 +120,7 @@ final class MetadataCleaner {
         try{
             Report result=inspectSnapshot(f,r,issue);
             if(r.stage){
-                if(f.getParentFile().getUsableSpace()<32L*1024*1024) throw new Unsupported("SPACE");
+                if(new android.os.StatFs(f.getParent()).getAvailableBytes()<32L*1024*1024) throw new Unsupported("SPACE");
                 r.staged=f;
             }
             return result;

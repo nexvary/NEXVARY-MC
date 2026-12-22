@@ -169,6 +169,11 @@ public class AppearanceTest {
                     // Exercise the failure state on a previously inspected input.
                     MainActivity.Item failed=list.get(6);
                     files.replace(changing,"2.jpg");
+                    // Changing the provider alone no longer changes the inspected bytes.
+                    // Tamper with the test-only cache entry to exercise the digest guard.
+                    try(java.io.FileOutputStream corrupt=new java.io.FileOutputStream(failed.report.staged,true)){
+                        corrupt.write(42);
+                    }
                     java.util.concurrent.CountDownLatch gate=DeviceTest.holdWorker(a);
                     try{
                         ui(()->{a.state.detail=null;a.process(true);a.cancelItem(list.get(5));});

@@ -1,0 +1,61 @@
+ID,Requirement,RC2,Build 11 preflight
+A01,سلامة المصدر المرجعي.,PASS,NOT RUN
+A02,التحقق من APK الرسمي السابق.,PASS,NOT RUN
+A03,إعادة إنتاج المشكلة الميدانية.,FIELD TEST PENDING,FIELD TEST PENDING
+A04,تحديد السبب الجذري لفشل الصور.,PARTIAL,PARTIAL
+A05,تحديد سبب رفض مستندات PDF.,PARTIAL,PARTIAL
+A06,إصلاح استقبال الملفات.,PARTIAL,PARTIAL
+A07,دعم ACTION_OPEN_DOCUMENT.,PASS,NOT RUN
+A08,دعم ACTION_SEND.,PASS,NOT RUN
+A09,دعم ACTION_SEND_MULTIPLE.,PASS,NOT RUN
+A10,سلامة Content URI.,PASS,NOT RUN
+A11,الملفات دون حجم معلن.,PASS,NOT RUN
+A12,الملفات دون اسم معلن.,PASS,NOT RUN
+A13,الملفات ذات الأسماء العربية.,PASS,NOT RUN
+A14,الاكتشاف الحقيقي للصيغة.,PASS,NOT RUN
+A15,معالجة JPEG الأساسي.,PASS,PASS
+A16,معالجة Progressive JPEG.,PASS,PASS
+A17,صور JPEG دون EXIF.,PASS,NOT RUN
+A18,صور JPEG ذات EXIF وGPS.,PASS,NOT RUN
+A19,صور الكاميرات الفعلية.,FIELD TEST PENDING,FIELD TEST PENDING
+A20,صور تطبيقات التواصل.,FIELD TEST PENDING,FIELD TEST PENDING
+A21,سلامة اتجاه الصورة.,PASS,NOT RUN
+A22,سلامة الألوان والجودة.,PARTIAL,PARTIAL
+A23,معالجة PNG.,PASS,PASS
+A24,سلامة شفافية PNG.,PASS,NOT RUN
+A25,معالجة WebP Lossy.,PASS,PASS
+A26,معالجة WebP Lossless.,PASS,PASS
+A27,سلامة شفافية WebP.,PASS,NOT RUN
+A28,معالجة HEIC وHEIF المدعومة.,PASS,NOT RUN
+A29,التحويل الاختياري الآمن إلى PNG.,PASS,NOT RUN
+A30,معالجة PDF البسيط.,PASS,PASS
+A31,مستندات PDF المكتبية.,PARTIAL,PARTIAL
+A32,مستندات PDF الممسوحة ضوئيًا.,PARTIAL,PARTIAL
+A33,مستندات PDF متعددة الصفحات.,PASS,PASS
+A34,مستندات PDF ذات النصوص العربية.,PASS,PASS
+A35,سلامة المحتوى المرئي للمستندات.,PASS,NOT RUN
+A36,الرفض الآمن للمستندات غير المدعومة.,PASS,PASS
+A37,حماية المستندات الموقعة والمشفرة.,PASS,PASS
+A38,نظام الأخطاء التشخيصية.,PASS,NOT RUN
+A39,عرض معلومات الملف قبل التحليل.,PASS,NOT RUN
+A40,إعادة المحاولة وإعادة الاختيار.,PASS,NOT RUN
+A41,معالجة الدفعات المختلطة.,PASS,NOT RUN
+A42,حفظ النسخة النظيفة.,PASS,NOT RUN
+A43,فتح النسخة الناتجة خارجيًا.,PASS,NOT RUN
+A44,مشاركة النسخة الناتجة.,PASS,NOT RUN
+A45,الحفاظ على الملف الأصلي.,PASS,NOT RUN
+A46,تنظيف الملفات المؤقتة.,PASS,NOT RUN
+A47,التحقق المستقل من النتائج.,PASS,NOT RUN
+A48,العمل دون إنترنت.,PASS,NOT RUN
+A49,الخصوصية والصلاحيات.,PASS,NOT RUN
+A50,اللغات العشر وRTL.,PASS,NOT RUN
+A51,الوضع الفاتح والداكن وTalkBack.,PARTIAL,PARTIAL
+A52,سلامة الأيقونة الأصلية.,PASS,PASS
+A53,اختبارات Android 10 إلى 16.,PASS,NOT RUN
+A54,اختبار الضغط والاستقرار.,PASS,NOT RUN
+A55,استمرارية شهادة التوقيع.,PASS,NOT RUN
+A56,الترقية من 1.4.0 و1.5.0.,PASS,NOT RUN
+A57,اختبار الهاتف الفعلي.,FIELD TEST PENDING,FIELD TEST PENDING
+A58,إغلاق بلاغ المالك الأصلي.,FIELD TEST PENDING,FIELD TEST PENDING
+A59,سلامة GitHub والمصدر وحزم التسليم.,PASS,NOT RUN
+A60,النشر والتحقق من روابط التحميل العامة.,PENDING POST-PUBLICATION,PENDING POST-PUBLICATION

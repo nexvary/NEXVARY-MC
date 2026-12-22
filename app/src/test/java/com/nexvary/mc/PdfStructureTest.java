@@ -168,4 +168,17 @@ public class PdfStructureTest {
             else rewrite("bytes" + total, bytes, 2);
         }
     }
+
+    @Test public void unsupportedImageCannotBecomeDeepSuccess() throws IOException {
+        File f=files.newFile();
+        byte[] data=Base64.getMimeDecoder().decode(Files.readAllBytes(
+            new File("src/androidTest/assets/unsupported-resource.b64").toPath()));
+        Files.write(f.toPath(),data);
+        PdfProcessor.Document doc=new PdfProcessor.Document(f);
+        doc.resources(false);
+        assertTrue(doc.skipped>0);
+        assertEquals("RESOURCE",assertThrows(MetadataCleaner.Unsupported.class,
+            ()->doc.resources(true)).getMessage());
+        assertArrayEquals(data,Files.readAllBytes(f.toPath()));
+    }
 }

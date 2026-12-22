@@ -150,8 +150,14 @@ public class DeviceTest {
             temp.remove(jpeg);
             inst.runOnMainSync(()->a.process(true));
             waitForWork(a);
-            assertEquals(R.string.failed,a.state.items.get(0).error);
-            assertNull(a.state.items.get(0).report.copy);
+            // The reviewed snapshot survives provider loss. A fresh read must still fail.
+            assertTrue(a.state.items.get(0).verified());
+            assertNull(a.state.items.get(0).report.staged);
+            assertTrue(a.state.items.get(0).report.copy.delete());
+            inst.runOnMainSync(()->a.showReview(Collections.singletonList(jpeg)));
+            waitForWork(a);
+            assertTrue(a.state.items.get(0).error!=0);
+            assertNull(a.state.items.get(0).report);
             Uri good=input("2.jpg");
             inst.runOnMainSync(()->a.showReview(Collections.singletonList(good)));
             waitForWork(a);
