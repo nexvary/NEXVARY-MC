@@ -42,6 +42,7 @@ final class PdfProcessor {
         Document input = new Document(src);
         require(input.pages == report.pages);
         input.write(dst);
+        if (report.issue != null) report.issue.phase = "VERIFY";
         Document output = new Document(dst);
         // The normalized graph (including fonts, text maps and ordered
         // page references) and every retained stream must be identical.
@@ -452,6 +453,10 @@ final class PdfProcessor {
                     }
                     // An Info object must never double as part of the content.
                     objects.remove(info);
+                } else if ("DocChecksum".equals(key)) {
+                    // Discard only the exact trailer checksum shape emitted by Writer.
+                    require(trailer.get(key).token.matches("/[A-Fa-f0-9]{32}"));
+                    fields.add("Custom PDF");
                 } else require("Root".equals(key) || "Size".equals(key));
             }
             expect("startxref");
@@ -554,8 +559,9 @@ final class PdfProcessor {
             require(pos - start <= 65536);
             String t = text(start, pos);
             if (first == '/') {
-                require(t.length() > 1 && t.indexOf('#') < 0);
+                require(t.length() > 1 && t.replace("#20"," ").indexOf('#') < 0);
                 String name = t.substring(1);
+                if ("OutputIntents".equals(name)) throw new MetadataCleaner.Unsupported("ARCHIVE");
                 if (PROTECTED.contains(name)) throw new MetadataCleaner.Unsupported("PROTECTED");
                 require(!COMPLEX.contains(name));
             }
