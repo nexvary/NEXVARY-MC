@@ -33,6 +33,19 @@ public class MainActivity extends Page {
         MetadataCleaner.Report probe;
         Item(Uri uri){this.uri=uri;}
         boolean verified(){return error==0 && !excluded && report!=null && report.copy!=null;}
+        String pdfStatus(){
+            if(error==R.string.cancel) return "CANCELLED";
+            if(saveFailed) return "SAVE_FAILED";
+            if(error!=0) return switch(reason){
+                case "PROTECTED" -> "PROTECTED_DOCUMENT";
+                case "SIGNED" -> "SIGNED_DOCUMENT";
+                case "RESOURCE" -> "UNSUPPORTED_RESOURCE";
+                case "PDF_LIMIT","LIMIT","SPACE" -> "LIMIT_EXCEEDED";
+                default -> "VERIFY".equals(issue.phase)?"VERIFICATION_FAILED":"INVALID_DOCUMENT";
+            };
+            if(!verified()) return "";
+            return report.deep?"DEEP_VERIFIED":"STANDARD_VERIFIED";
+        }
         boolean consent(){
             return report!=null && (!"HEIF".equals(report.format) || report.nativeHeif || report.convert);
         }
@@ -98,9 +111,14 @@ public class MainActivity extends Page {
         }
     }
     @Override public Object onRetainNonConfigurationInstance(){return state;}
+    void discard(Item item){
+        MetadataCleaner.Report report=item.report;
+        if(report!=null && report.staged!=null) state.worker.execute(report::discard);
+    }
+    void discardInputs(){for(Item item:state.items) discard(item);}
     @Override protected void onDestroy(){
         if(state.owner==this) state.owner=null;
-        if(!isChangingConfigurations()){state.cancel=true;state.worker.shutdownNow();}
+        if(!isChangingConfigurations()){state.cancel=true;discardInputs();state.worker.shutdown();}
         super.onDestroy();
     }
     void buildHome(){
@@ -148,6 +166,7 @@ public class MainActivity extends Page {
             int index=state.items.indexOf(old);
             if(!state.busy && index>=0 && c==RESULT_OK && data!=null && data.getData()!=null){
                 Item x=new Item(data.getData());
+                discard(old);
                 state.items.set(index,x);
                 state.results=false;
                 submit(Collections.singletonList(x),false);
@@ -185,6 +204,7 @@ public class MainActivity extends Page {
         if(state.busy) return;
         List<Item> items=new ArrayList<>();
         for(Uri u:list) items.add(new Item(u));
+        discardInputs();
         state.items.clear();
         state.results=state.settings=false;
         state.detail=null;
@@ -213,6 +233,7 @@ public class MainActivity extends Page {
     }
     void exclude(Item item){
         if(state.busy || item.verified()) return;
+        discard(item);
         item.excluded=true;
         render();
     }
@@ -221,6 +242,7 @@ public class MainActivity extends Page {
         item.error=0;
         item.reason="";
         item.excluded=false;
+        discard(item);
         item.report=null;
         submit(Collections.singletonList(item),state.results);
     }
@@ -243,6 +265,8 @@ public class MainActivity extends Page {
             if(r==null){
                 if(item.uri!=null && "content".equals(item.uri.getScheme())) item.name=label(app,item.uri);
                 item.probe=new MetadataCleaner.Report();
+                item.probe.stage=true;
+                item.probe.cancelled=()->s.cancel || item.cancelled;
                 if(item.uri!=null && "content".equals(item.uri.getScheme())){
                     ContentResolver cr=app.getContentResolver();
                     try{
@@ -256,6 +280,10 @@ public class MainActivity extends Page {
                 }
                 s.progress(item,1);
                 item.report=r=MetadataCleaner.preview(app,item.uri,item.probe,item.issue);
+                long bytes=0;
+                for(Item x:s.items) if(x.report!=null && x.report.staged!=null) bytes+=x.report.size;
+                if(bytes>128L*1024*1024) throw new MetadataCleaner.Unsupported("SPACE");
+                if(r.pages>0) r.deep=app.getSharedPreferences("ui",0).getBoolean("deep",false);
             }
             if(clean && item.consent() && !s.cancel && !item.cancelled){
                 s.progress(item,2);
@@ -268,6 +296,7 @@ public class MainActivity extends Page {
             item.reason=Objects.toString(e.getMessage(),"");
         }catch(Exception|OutOfMemoryError e){item.issue.fail(e,item.probe);item.error=R.string.failed;}
         finally{
+            if((s.cancel || item.cancelled || item.error!=0) && r!=null) r.discard();
             item.stage=3;
             if(s.cancel || item.cancelled){
                 item.error=R.string.cancel;
@@ -407,6 +436,8 @@ public class MainActivity extends Page {
         if(x.error==R.string.cancel) return getString(R.string.cancelled);
         if(x.error!=R.string.unsupported) return getString(x.issue.hint);
         return getString(R.string.unsupported)+" · "+switch(x.reason){
+            case "RESOURCE" -> getString(R.string.resource_warning);
+            case "SPACE" -> getString(R.string.space_limit);
             case "ARCHIVE" -> getString(R.string.archive_pdf);
             case "ANIMATION" -> getString(R.string.animation);
             case "PROTECTED" -> getString(R.string.protected_pdf);
@@ -490,6 +521,7 @@ public class MainActivity extends Page {
         if(x.error!=0) text(error(x),16);
         MetadataCleaner.Report r=x.report;
         if(r==null) return;
+        pdfPanel(x,false);
         Map<String,Integer> states=fieldStates(x);
         text(getString(R.string.before),20);
         fileSummary(r,r.format,r.size);
@@ -573,6 +605,68 @@ public class MainActivity extends Page {
                 getSystemService(ClipboardManager.class).setPrimaryClip(clip);
             }).show(),false);
     }
+    void pdfPanel(Item item,boolean controls){
+        MetadataCleaner.Report r=item.report;
+        if(r==null || r.pages==0) return;
+        text(getString(R.string.embedded),14);
+        text(r.images+" · "+r.supported+" · "+r.tagged+" · "+r.skipped,16);
+        text(getString(r.deep?R.string.deep_pdf:R.string.standard_pdf),18).setTextColor(accent());
+        text(getString(R.string.standard_note),15);
+        if(!item.verified() || r.deep) text(getString(R.string.deep_note),15);
+        if(r.skipped>0 && r.deep) text(getString(R.string.resource_warning),16);
+        if(item.verified()){
+            if(r.deep) text(pair(getString(R.string.image_check),String.valueOf(r.supported)),15);
+            text(item.pdfStatus(),14);
+            if(controls && !r.deep && r.skipped==0)
+                button(getString(R.string.deep_pdf),v->reviewDeep(item),false);
+        }else if(controls && item.error==0){
+            RadioGroup group=new RadioGroup(this);
+            for(boolean deep:new boolean[]{false,true}){
+                RadioButton choice=new RadioButton(this);
+                choice.setId(View.generateViewId());
+                choice.setText(deep?R.string.deep_pdf:R.string.standard_pdf);
+                choice.setTextColor(ink());
+                choice.setMinHeight(dp(48));
+                choice.setChecked(deep==r.deep);
+                choice.setOnClickListener(v->{r.deep=deep;render();});
+                group.addView(choice);
+            }
+            body.addView(group);
+            button(getString(R.string.remember_mode),v->{
+                getSharedPreferences("ui",0).edit().putBoolean("deep",r.deep).apply();
+                for(Item x:state.items) if(x.report!=null && x.report.pages>0 && !x.verified()) x.report.deep=r.deep;
+                render();
+            },false);
+        }
+    }
+    // Review the verified standard output directly, without re-opening a one-shot provider.
+    void reviewDeep(Item source){
+        if(state.busy || !source.verified()) return;
+        File f=source.report.copy;
+        Item item=new Item(source.uri);
+        item.name=source.name;
+        Session s=state;
+        s.items.set(s.items.indexOf(source),item);
+        s.results=false;
+        s.run(Collections.singletonList(item),()->{
+            MetadataCleaner.Report r=new MetadataCleaner.Report();
+            item.probe=r;
+            r.stage=true;
+            r.deep=true;
+            r.cancelled=()->s.cancel || item.cancelled;
+            try(VerifiedFiles.Lease ignored=VerifiedFiles.acquire(f)){
+                r.staged=File.createTempFile("input-", ".tmp",f.getParentFile().getParentFile());
+                try(OutputStream out=new FileOutputStream(r.staged)){Files.copy(f.toPath(),out);}
+                MetadataCleaner.inspectSnapshot(r.staged,r,item.issue);
+                if(r.cancelled.getAsBoolean()) throw new InterruptedIOException();
+                item.report=r;
+            }catch(Exception|OutOfMemoryError e){
+                r.discard();
+                item.error=r.cancelled.getAsBoolean()?R.string.cancel:R.string.failed;
+                item.issue.fail(e,r);
+            }finally{s.progress(item,3);}
+        });
+    }
     void display(Item item){
         text(title(item),20);
         if(item.excluded){
@@ -590,6 +684,7 @@ public class MainActivity extends Page {
                 body.addView(image,dp(64),dp(64));
             }
             text((r.pages>0?"▤ ":"▧ ")+info(r),16).setTextColor(accent());
+            pdfPanel(item,true);
             Set<String> labels=fields(r);
             text(getString(R.string.before)+" ("+labels.size()+") · "+(labels.isEmpty()?"—":describe(labels)),15);
         }
@@ -597,6 +692,7 @@ public class MainActivity extends Page {
             if(r==null && item.probe!=null && item.probe.size>=0)
                 text(Objects.toString(item.probe.format,"?")+" · "+size(item.probe.size),15);
             text(error(item)+" · "+item.issue.phase+" "+item.issue.code,16);
+            if(item.probe!=null && "PDF".equals(item.probe.format)) text(item.pdfStatus(),14);
             problem(item);
             if(r!=null) button(getString(R.string.compare),v->compare(item),false);
             button(getString(R.string.reselect),v->{
@@ -632,6 +728,7 @@ public class MainActivity extends Page {
         }
     }
     void home(){
+        discardInputs();
         state.items.clear();
         state.results=state.settings=false;
         state.detail=null;
@@ -831,6 +928,7 @@ public class MainActivity extends Page {
         s.run(Collections.emptyList(),()->{
             try{
                 VerifiedFiles.clear(dir);
+                for(Item x:s.items) if(x.report!=null) x.report.discard();
                 s.items.clear();
                 s.results=false;
                 s.detail=null;

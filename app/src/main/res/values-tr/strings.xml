@@ -98,4 +98,13 @@
     <string name="storage_full">Yer açıp yeniden deneyin.</string>
     <string name="archive_pdf">Arşiv PDF veya çıktı profili. Standart PDF oluşturun.</string>
     <string name="verify_failed">Doğrulama başarısız. Yeniden dışa aktarın.</string>
+    <string name="standard_pdf">Standart PDF</string>
+    <string name="deep_pdf">Derin PDF</string>
+    <string name="standard_note">Standart mod belge özelliklerini siler. Gömülü veriler kalabilir.</string>
+    <string name="deep_note">Derin mod desteklenen JPEG kaynaklarını da inceler. Daha uzun sürer. Görünen içerik ve gizli pikseller kalır.</string>
+    <string name="embedded">Gömülü görsel · desteklenen · etiketli · incelenmeyen</string>
+    <string name="resource_warning">Bazı kaynaklar doğrulanamadı. Derin kopya yok. Standart modu ayrıca seçin.</string>
+    <string name="image_check">Doğrulanan JPEG kaynakları</string>
+    <string name="remember_mode">Bu modu tüm PDF dosyalarına uygula ve hatırla</string>
+    <string name="space_limit">Geçici alan yetersiz. Daha az dosya deneyin.</string>
 </resources>

@@ -98,4 +98,13 @@
     <string name="storage_full">حرّر بعض المساحة ثم أعد المحاولة.</string>
     <string name="archive_pdf">ملف PDF أرشيفي أو مزود بملف تعريف إخراج. صدّر نسخة PDF عادية.</string>
     <string name="verify_failed">تعذر التحقق من النسخة. جرّب تصديرًا آخر.</string>
+    <string name="standard_pdf">التنظيف القياسي لملف PDF</string>
+    <string name="deep_pdf">التنظيف العميق لملف PDF</string>
+    <string name="standard_note">القياسي يزيل خصائص المستند. قد تبقى بيانات داخل الصور والموارد المضمّنة.</string>
+    <string name="deep_note">العميق يفحص أيضًا صور JPEG المدعومة وقد يستغرق وقتًا أطول. يبقى المحتوى المرئي والبيانات المخفية في البكسلات.</string>
+    <string name="embedded">الصور المضمّنة · المدعومة · ذات العلامات · غير المفحوصة</string>
+    <string name="resource_warning">تعذّر التحقق من بعض الموارد. لم تُصدّر نسخة عميقة. يمكن اختيار القياسي بشكل مستقل.</string>
+    <string name="image_check">صور JPEG المتحقق منها</string>
+    <string name="remember_mode">تطبيق الوضع على كل مستندات PDF وتذكّر اختياري</string>
+    <string name="space_limit">المساحة المؤقتة محدودة. جرّب ملفات أقل.</string>
 </resources>

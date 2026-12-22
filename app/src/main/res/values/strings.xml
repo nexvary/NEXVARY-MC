@@ -98,4 +98,13 @@
     <string name="storage_full">Free some space and try again.</string>
     <string name="archive_pdf">Archival PDF or output profile. Export a standard PDF.</string>
     <string name="verify_failed">Verification failed. Try another export.</string>
+    <string name="standard_pdf">Standard PDF</string>
+    <string name="deep_pdf">Deep PDF</string>
+    <string name="standard_note">Standard removes document properties. Embedded metadata may remain.</string>
+    <string name="deep_note">Deep also checks supported JPEG resources. It takes longer. Visible content and hidden pixels remain.</string>
+    <string name="embedded">Embedded images · supported · with markers · unchecked</string>
+    <string name="resource_warning">Some resources cannot be verified. No deep copy was exported. Choose standard separately.</string>
+    <string name="image_check">Verified JPEG resources</string>
+    <string name="remember_mode">Use this mode for all PDFs and remember it</string>
+    <string name="space_limit">Cache limit or low space. Try fewer files.</string>
 </resources>

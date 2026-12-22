@@ -74,6 +74,10 @@ final class CrossUidShare {
                 assertTrue(a.title(pipe).contains("PNG"));
                 assertEquals("PNG",pipe.report.format);
                 assertTrue(pipe.report.size>0);
+                assertTrue(pipe.report.staged.isFile());
+                try(java.io.InputStream again=ctx.getContentResolver().openInputStream(pipe.uri)){
+                    fail("second access to a one-shot URI");
+                }catch(java.io.FileNotFoundException expected){ /* single use */ }
                 assertTrue(items.get(3).name.contains("…"));
                 assertEquals("WEBP",items.get(3).report.format);
                 assertTrue(items.get(3).report.size>0);
@@ -93,6 +97,7 @@ final class CrossUidShare {
                 });
             }finally{gate.countDown();}
             fixture.waitForWork(a);
+            if(mixed) assertNull(items.get(1).report.staged);
             if(mixed) assertEquals(R.string.cancel,items.get(9).error);
             List<File> copies=new ArrayList<>();
             for(int i=0;i<items.size();i++){

@@ -14,10 +14,12 @@ public class Fixtures extends ContentProvider {
         String name=uri.getLastPathSegment();
         if("pipe".equals(name) && "r".equals(mode)){
             try{
+                if(!new File(getContext().getFilesDir(),"opened").createNewFile()) throw new FileNotFoundException();
                 final ParcelFileDescriptor[] pair=ParcelFileDescriptor.createPipe();
                 new Thread(()->{
                     try(OutputStream out=new ParcelFileDescriptor.AutoCloseOutputStream(pair[1]);
                         InputStream in=getContext().getAssets().open("other.png")){
+                        android.os.SystemClock.sleep(150);
                         byte[] block=new byte[8192];
                         for(int n;(n=in.read(block))!=-1;) out.write(block,0,n);
                     }catch(IOException ignored){/* peer may cancel */}

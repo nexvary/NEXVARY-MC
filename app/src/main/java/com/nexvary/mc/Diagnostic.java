@@ -31,6 +31,8 @@ final class Diagnostic {
         else if(phase.equals("VERIFY")){code="VERIFY-001";hint=R.string.verify_failed;}
         else if(phase.equals("VALIDATE")) code="INPUT-002";
         else if(phase.equals("ENCODE")) code="ENCODE-001";
+        else if("SPACE".equals(reason)) code="STORAGE-002";
+        else if("RESOURCE".equals(reason)) code="PDF-007";
         else if("ARCHIVE".equals(reason)) code="PDF-006";
         else if("ANIMATION".equals(reason)) code="FMT-005";
         else if("COLOR".equals(reason)) code="COLOR-001";
@@ -51,7 +53,7 @@ final class Diagnostic {
         String type=e instanceof SecurityException?"Security":e instanceof EOFException?"EOF":
             e instanceof FileNotFoundException?"FileNotFound":e instanceof MetadataCleaner.Unsupported?"Unsupported":
             e instanceof IOException?"IO":e instanceof OutOfMemoryError?"Memory":"Runtime";
-        report="MC 1.5.1 (10) · Android API "+Build.VERSION.SDK_INT+"\n"+format+" · "+bucket+
+        report="MC 1.5.1 (11) · Android API "+Build.VERSION.SDK_INT+"\n"+format+" · "+bucket+
             "\n"+phase+" · "+code+" · "+type+" · "+(SystemClock.elapsedRealtime()-started)+" ms";
     }
 }

@@ -98,4 +98,13 @@
     <string name="storage_full">Libera espacio e inténtalo de nuevo.</string>
     <string name="archive_pdf">PDF de archivo o con perfil de salida. Exporta un PDF estándar.</string>
     <string name="verify_failed">Error de verificación. Prueba otra exportación.</string>
+    <string name="standard_pdf">PDF estándar</string>
+    <string name="deep_pdf">PDF profundo</string>
+    <string name="standard_note">El modo estándar elimina propiedades. Pueden quedar metadatos incrustados.</string>
+    <string name="deep_note">El profundo revisa también los JPEG compatibles. Tarda más. Conserva el contenido visible y los datos ocultos en píxeles.</string>
+    <string name="embedded">Imágenes · compatibles · con marcas · sin revisar</string>
+    <string name="resource_warning">No se verificaron todos los recursos. Sin copia profunda. Selecciona el modo estándar por separado.</string>
+    <string name="image_check">Recursos JPEG verificados</string>
+    <string name="remember_mode">Aplicar a todos los PDF y recordar</string>
+    <string name="space_limit">Espacio temporal limitado. Prueba con menos archivos.</string>
 </resources>

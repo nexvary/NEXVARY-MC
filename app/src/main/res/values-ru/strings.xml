@@ -98,4 +98,13 @@
     <string name="storage_full">Освободите место и повторите попытку.</string>
     <string name="archive_pdf">Архивный PDF или профиль вывода. Экспортируйте обычный PDF.</string>
     <string name="verify_failed">Проверка не пройдена. Повторите экспорт.</string>
+    <string name="standard_pdf">Обычная очистка PDF</string>
+    <string name="deep_pdf">Глубокая очистка PDF</string>
+    <string name="standard_note">Обычная очистка удаляет свойства документа. Встроенные метаданные могут остаться.</string>
+    <string name="deep_note">Глубокая очистка также проверяет поддерживаемые JPEG. Требуется больше времени. Видимое содержимое и скрытые в пикселях данные сохраняются.</string>
+    <string name="embedded">Изображения · поддержаны · с метками · не проверены</string>
+    <string name="resource_warning">Не все ресурсы проверены. Глубокая копия не создана. Выберите обычную очистку отдельно.</string>
+    <string name="image_check">Проверенные ресурсы JPEG</string>
+    <string name="remember_mode">Применить ко всем PDF и запомнить</string>
+    <string name="space_limit">Мало временного места. Выберите меньше файлов.</string>
 </resources>

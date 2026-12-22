@@ -98,4 +98,13 @@
     <string name="storage_full">جگہ خالی کرکے دوبارہ کوشش کریں۔</string>
     <string name="archive_pdf">آرکائیو پی ڈی ایف یا آؤٹ پٹ پروفائل۔ عام پی ڈی ایف بنائیں۔</string>
     <string name="verify_failed">تصدیق ناکام۔ دوبارہ برآمد کریں۔</string>
+    <string name="standard_pdf">معیاری پی ڈی ایف</string>
+    <string name="deep_pdf">گہری صفائی</string>
+    <string name="standard_note">معیاری صفائی دستاویز کی خصوصیات ہٹاتی ہے۔ اندرونی میٹا ڈیٹا رہ سکتا ہے۔</string>
+    <string name="deep_note">گہری صفائی موافق JPEG بھی جانچتی ہے اور زیادہ وقت لیتی ہے۔ نظر آنے والا مواد اور پکسل میں پوشیدہ معلومات رہتی ہیں۔</string>
+    <string name="embedded">تصاویر · موافق · نشان زدہ · غیر جانچ شدہ</string>
+    <string name="resource_warning">کچھ وسائل کی تصدیق نہیں ہوئی۔ گہری نقل نہیں بنی۔ معیاری طریقہ الگ منتخب کریں۔</string>
+    <string name="image_check">تصدیق شدہ JPEG</string>
+    <string name="remember_mode">تمام پی ڈی ایف پر لاگو کریں اور یاد رکھیں</string>
+    <string name="space_limit">عارضی جگہ کم ہے۔ کم فائلیں منتخب کریں۔</string>
 </resources>

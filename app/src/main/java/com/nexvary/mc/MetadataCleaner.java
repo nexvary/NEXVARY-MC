@@ -19,6 +19,17 @@ final class MetadataCleaner {
     }
     static final class Report {
         Diagnostic issue;
+        int images,supported,tagged,skipped;
+        boolean deep,stage;
+        volatile File staged;
+        java.util.function.BooleanSupplier cancelled=()->false;
+        void discard() {
+            File f=staged;
+            if(f!=null) {
+                try { Files.deleteIfExists(f.toPath()); staged=null; }
+                catch(IOException|SecurityException ignored){/* Recovery also sweeps at next start. */}
+            }
+        }
         Bitmap thumbnail;
         final Set<String> fields=new LinkedHashSet<>();
         final List<Integer> labels=new ArrayList<>();
@@ -56,9 +67,9 @@ final class MetadataCleaner {
     }
 
     static File snapshot(Context c,Uri uri) throws IOException {
-        return snapshot(c,uri,new Diagnostic());
+        return snapshot(c,uri,new Diagnostic(),new Report());
     }
-    static File snapshot(Context c,Uri uri,Diagnostic issue) throws IOException {
+    static File snapshot(Context c,Uri uri,Diagnostic issue,Report report) throws IOException {
         issue.phase="RECEIVE";
         recover(c);
         if(uri==null || !"content".equals(uri.getScheme()) || "com.nexvary.mc.copies".equals(uri.getAuthority())) throw new Unsupported();
@@ -73,6 +84,7 @@ final class MetadataCleaner {
                 byte[] block=new byte[32768];
                 int total=0;
                 while(true){
+                    if(report.cancelled.getAsBoolean()) throw new InterruptedIOException();
                     issue.phase="READ";
                     int n=in.read(block);
                     if(n==-1) break;
@@ -103,8 +115,18 @@ final class MetadataCleaner {
     }
     static Report preview(Context c,Uri uri,Report r,Diagnostic issue) throws IOException {
         r.issue=issue;
-        File f=snapshot(c,uri,issue);
+        File f=snapshot(c,uri,issue,r);
         try{
+            Report result=inspectSnapshot(f,r,issue);
+            if(r.stage){
+                if(f.getParentFile().getUsableSpace()<32L*1024*1024) throw new Unsupported("SPACE");
+                r.staged=f;
+            }
+            return result;
+        }finally{if(r.staged==null) Files.deleteIfExists(f.toPath());}
+    }
+    static Report inspectSnapshot(File f,Report r,Diagnostic issue) throws IOException {
+        {
             issue.phase="DETECT";
             r.hash=digest(f);
             r.size=f.length();
@@ -169,7 +191,7 @@ final class MetadataCleaner {
             r.width=rotate?bounds.outHeight:bounds.outWidth;
             r.height=rotate?bounds.outWidth:bounds.outHeight;
             return r;
-        }finally{Files.deleteIfExists(f.toPath());}
+        }
     }
 
     private static long maxPixels(){
@@ -186,10 +208,34 @@ final class MetadataCleaner {
         });
     }
 
+    // Retain a digest, not a second full ARGB bitmap. Check every row in display sRGB.
+    private static byte[] pixelDigest(Bitmap b) throws IOException {
+        try{
+            MessageDigest d=MessageDigest.getInstance("SHA-256");
+            int width=b.getWidth();
+            int[] row=new int[width];
+            java.nio.ByteBuffer bytes=java.nio.ByteBuffer.allocate(4*width);
+            java.nio.IntBuffer values=bytes.asIntBuffer();
+            for(int y=0;y<b.getHeight();y++){
+                if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+                b.getPixels(row,0,width,0,y,width,1);
+                values.position(0);
+                values.put(row);
+                d.update(bytes.array());
+            }
+            return d.digest();
+        }catch(NoSuchAlgorithmException e){throw new IOException(e);}
+    }
     private static void jpeg(File src,File encoded,File copy,Report report) throws IOException {
         Bitmap input=decode(src);
         try{
             if(input.getWidth()!=report.width || input.getHeight()!=report.height) throw new IOException();
+            boolean large=(long)report.width*report.height>=4000000;
+            byte[] pixels=null;
+            if(large && !report.reencoded){
+                pixels=pixelDigest(input);
+                input.recycle();
+            }
             if(report.reencoded){
                 report.issue.phase="ENCODE";
                 try(OutputStream out=new FileOutputStream(encoded)){
@@ -214,7 +260,7 @@ final class MetadataCleaner {
             try{
                 if(decoded.getWidth()!=report.width || decoded.getHeight()!=report.height) throw new IOException();
                 if(!report.reencoded){
-                    if(!input.sameAs(decoded)) throw new IOException();
+                    if(pixels!=null?!Arrays.equals(pixels,pixelDigest(decoded)):!input.sameAs(decoded)) throw new IOException();
                 }else{
                     // Sample a grid in oriented sRGB. This is a quality gate, not a losslessness claim.
                     long error=0,count=0;
@@ -233,7 +279,12 @@ final class MetadataCleaner {
 
     static File clean(Context c,Uri uri,Report before) throws IOException {
         if(before.issue==null) before.issue=new Diagnostic();
-        File src=snapshot(c,uri,before.issue);
+        File src=before.staged;
+        before.staged=null;
+        if(src==null){
+            if(before.stage) throw new FileNotFoundException();
+            src=snapshot(c,uri,before.issue,before);
+        }
         before.issue.phase="VALIDATE";
         File encoded=null,copy=null;
 

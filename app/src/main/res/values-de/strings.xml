@@ -98,4 +98,13 @@
     <string name="storage_full">Speicher freigeben und erneut versuchen.</string>
     <string name="archive_pdf">Archiv-PDF oder Ausgabeprofil. Standard-PDF exportieren.</string>
     <string name="verify_failed">Prüfung fehlgeschlagen. Erneut exportieren.</string>
+    <string name="standard_pdf">Standard-PDF</string>
+    <string name="deep_pdf">Tiefenreinigung für PDF</string>
+    <string name="standard_note">Standard entfernt Dokumenteigenschaften. Eingebettete Metadaten können bleiben.</string>
+    <string name="deep_note">Die Tiefenreinigung prüft auch unterstützte JPEGs. Sie dauert länger. Sichtbare Inhalte und versteckte Pixeldaten bleiben.</string>
+    <string name="embedded">Bilder · unterstützt · markiert · ungeprüft</string>
+    <string name="resource_warning">Einige Ressourcen blieben ungeprüft. Keine tiefengereinigte Kopie. Standard separat wählen.</string>
+    <string name="image_check">Geprüfte JPEG-Ressourcen</string>
+    <string name="remember_mode">Für alle PDFs übernehmen und merken</string>
+    <string name="space_limit">Zu wenig Zwischenspeicher. Weniger Dateien wählen.</string>
 </resources>

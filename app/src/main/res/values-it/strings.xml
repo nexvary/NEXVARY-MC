@@ -98,4 +98,13 @@
     <string name="storage_full">Libera spazio e riprova.</string>
     <string name="archive_pdf">PDF di archivio o profilo di uscita. Esporta un PDF standard.</string>
     <string name="verify_failed">Verifica fallita. Prova una nuova esportazione.</string>
+    <string name="standard_pdf">PDF standard</string>
+    <string name="deep_pdf">PDF approfondito</string>
+    <string name="standard_note">La modalità standard rimuove le proprietà. Possono restare metadati incorporati.</string>
+    <string name="deep_note">La modalità approfondita controlla anche i JPEG supportati. Richiede più tempo. Restano contenuto visibile e dati nascosti nei pixel.</string>
+    <string name="embedded">Immagini · supportate · con marcatori · non verificate</string>
+    <string name="resource_warning">Alcune risorse non sono verificabili. Nessuna copia approfondita. Scegli la modalità standard separatamente.</string>
+    <string name="image_check">Risorse JPEG verificate</string>
+    <string name="remember_mode">Applica a tutti i PDF e ricorda</string>
+    <string name="space_limit">Spazio temporaneo limitato. Prova con meno file.</string>
 </resources>

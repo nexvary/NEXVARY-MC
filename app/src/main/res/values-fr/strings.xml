@@ -98,4 +98,13 @@
     <string name="storage_full">Libérez de l’espace et réessayez.</string>
     <string name="archive_pdf">PDF d’archive ou profil de sortie. Exportez un PDF standard.</string>
     <string name="verify_failed">Échec de vérification. Essayez un nouvel export.</string>
+    <string name="standard_pdf">PDF classique</string>
+    <string name="deep_pdf">PDF approfondi</string>
+    <string name="standard_note">Le mode classique retire les propriétés. Des métadonnées intégrées peuvent rester.</string>
+    <string name="deep_note">Le mode approfondi vérifie aussi les JPEG pris en charge. Il prend plus de temps. Les contenus visibles et les données cachées dans les pixels restent.</string>
+    <string name="embedded">Images · prises en charge · marquées · non vérifiées</string>
+    <string name="resource_warning">Certaines ressources restent non vérifiées. Pas de copie approfondie. Sélectionnez le mode classique séparément.</string>
+    <string name="image_check">Ressources JPEG vérifiées</string>
+    <string name="remember_mode">Appliquer à tous les PDF et mémoriser</string>
+    <string name="space_limit">Espace temporaire limité. Essayez moins de fichiers.</string>
 </resources>
