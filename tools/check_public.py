@@ -35,7 +35,7 @@ class Buttons(HTMLParser):
             self.href=None
 
 def check(apk,tag):
-    require(tag in ('v1.4.0','v1.5.0'),'Unknown version')
+    require(tag in ('v1.4.0','v1.5.0','v1.5.1'),'Unknown version')
     name='NEXVARY-MC-'+tag[1:]+'.apk'
     expected=SITE+'/releases/download/'+tag+'/'+name
     data=json.loads(read(API+'/releases/latest',2**20))
@@ -56,7 +56,7 @@ def check(apk,tag):
         print('PASS',lang,tag,digest,asset['size'])
     info=json.loads(read(API,2**20))
     print('Published metadata',json.dumps({k:info.get(k) for k in ['description','homepage','topics']}))
-    if tag=='v1.5.0':
+    if tag in ('v1.5.0','v1.5.1'):
         require(info.get('description') and info.get('homepage')=='https://nexvary.com/' and
                 {'android','privacy','metadata'}.issubset(info.get('topics',[])),'Repository metadata incomplete')
 

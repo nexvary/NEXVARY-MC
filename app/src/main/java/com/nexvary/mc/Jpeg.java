@@ -38,7 +38,10 @@ final class Jpeg {
             }
             entropy=false;
             if(m==217){
-                if(!started || in.read()!=-1) throw new IOException();
+                if(!started) throw new IOException();
+                // Permit only bounded zero alignment after EOI. Never discard a second payload.
+                for(int padding=0;(b=in.read())!=-1;padding++)
+                    if(b!=0 || padding>=4096) throw new IOException();
                 if(out!=null){out.write(255);out.write(m);}
                 return fields;
             }

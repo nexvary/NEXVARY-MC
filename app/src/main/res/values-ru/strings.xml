@@ -87,4 +87,24 @@
     <string name="alpha">Прозрачность</string>
     <string name="ancillary">Дополнительные блоки</string>
     <string name="heif_subset">Для HEIF нужен декодер устройства и одно 8-битное изображение SDR. HDR и мозаики не поддерживаются.</string>
+    <string name="problem">Сведения о проблеме</string>
+    <string name="copy_report">Копировать отчёт диагностики</string>
+    <string name="reselect">Выбрать заново</string>
+    <string name="access_again">Файл не читается. Выберите его снова.</string>
+    <string name="invalid_input">Файл неизвестен, неполон или не поддерживается. Попробуйте другую копию.</string>
+    <string name="open_copy">Открыть копию</string>
+    <string name="save_elsewhere">Сохранить в другом месте</string>
+    <string name="unnamed">Файл</string>
+    <string name="storage_full">Освободите место и повторите попытку.</string>
+    <string name="archive_pdf">Архивный PDF или профиль вывода. Экспортируйте обычный PDF.</string>
+    <string name="verify_failed">Проверка не пройдена. Повторите экспорт.</string>
+    <string name="standard_pdf">Обычная очистка PDF</string>
+    <string name="deep_pdf">Глубокая очистка PDF</string>
+    <string name="standard_note">Обычная очистка удаляет свойства документа. Встроенные метаданные могут остаться.</string>
+    <string name="deep_note">Глубокая очистка также проверяет поддерживаемые встроенные изображения JPEG и может занять больше времени. Она сохраняет видимое содержимое и не ищет данные, скрытые в пикселях.</string>
+    <string name="embedded">Изображения · поддержаны · с метками · не проверены</string>
+    <string name="resource_warning">Не все ресурсы проверены. Глубокая копия не создана. Выберите обычную очистку отдельно.</string>
+    <string name="image_check">Проверенные ресурсы JPEG</string>
+    <string name="remember_mode">Применить ко всем PDF и запомнить</string>
+    <string name="space_limit">Мало временного места. Выберите меньше файлов.</string>
 </resources>

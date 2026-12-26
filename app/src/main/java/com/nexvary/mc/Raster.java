@@ -328,6 +328,11 @@ final class Raster {
     }
 
     static void clean(File src, File dst, MetadataCleaner.Report r) throws IOException {
+        rewrite(src,dst,r);
+        check(MessageDigest.isEqual(pixels(src,r),pixels(dst,r)));
+    }
+
+    static void rewrite(File src, File dst, MetadataCleaner.Report r) throws IOException {
         boolean png=r.format.equals("PNG");
         try(RandomAccessFile in=new RandomAccessFile(src,"r")) {
             MetadataCleaner.Report audit=new MetadataCleaner.Report();
@@ -363,7 +368,6 @@ final class Raster {
             }
         }
         verify(dst,r);
-        check(MessageDigest.isEqual(pixels(src,r),pixels(dst,r)));
     }
 
     // Independent sequential reader of the much smaller allowed output grammar.

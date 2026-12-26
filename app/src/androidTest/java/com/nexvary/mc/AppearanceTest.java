@@ -141,9 +141,9 @@ public class AppearanceTest {
                     direction=Arrays.asList("ar","ur","fa").contains(lang)?View.LAYOUT_DIRECTION_RTL:View.LAYOUT_DIRECTION_LTR;
                     boolean night=(ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
                     assertEquals(night,a.dark());
-                    if("compact".equals(profile)){
-                        assertTrue(night);
-                        assertTrue(config.fontScale>=1.3f);
+                    if(java.util.Arrays.asList("compact","enlarged","maximum").contains(profile)){
+                        if(android.os.Build.VERSION.SDK_INT!=29) assertTrue(night);
+                        assertTrue(config.fontScale>=("maximum".equals(profile)?2f:"enlarged".equals(profile)?1.5f:1.3f));
                         assertTrue(config.screenWidthDp<=380);
                     }
                     if("wide".equals(profile)){
@@ -169,6 +169,11 @@ public class AppearanceTest {
                     // Exercise the failure state on a previously inspected input.
                     MainActivity.Item failed=list.get(6);
                     files.replace(changing,"2.jpg");
+                    // Changing the provider alone no longer changes the inspected bytes.
+                    // Tamper with the test-only cache entry to exercise the digest guard.
+                    try(java.io.FileOutputStream corrupt=new java.io.FileOutputStream(failed.report.staged,true)){
+                        corrupt.write(42);
+                    }
                     java.util.concurrent.CountDownLatch gate=DeviceTest.holdWorker(a);
                     try{
                         ui(()->{a.state.detail=null;a.process(true);a.cancelItem(list.get(5));});

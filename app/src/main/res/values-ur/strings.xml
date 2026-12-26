@@ -87,4 +87,24 @@
     <string name="alpha">شفافیت</string>
     <string name="ancillary">اضافی حصے</string>
     <string name="heif_subset">HEIF کے لیے آلے کا ڈیکوڈر اور صرف ایک 8 بٹ SDR تصویر درکار ہے۔ HDR اور خانوں والی تصاویر معاون نہیں ہیں۔</string>
+    <string name="problem">مسئلے کی تفصیلات</string>
+    <string name="copy_report">تشخیصی رپورٹ کاپی کریں</string>
+    <string name="reselect">دوبارہ منتخب کریں</string>
+    <string name="access_again">فائل پڑھی نہیں جا سکی۔ دوبارہ منتخب کریں۔</string>
+    <string name="invalid_input">فائل نامعلوم، نامکمل یا غیر معاون ہے۔ دوسری نقل آزمائیں۔</string>
+    <string name="open_copy">نقل کھولیں</string>
+    <string name="save_elsewhere">دوسری جگہ محفوظ کریں</string>
+    <string name="unnamed">فائل</string>
+    <string name="storage_full">جگہ خالی کرکے دوبارہ کوشش کریں۔</string>
+    <string name="archive_pdf">آرکائیو پی ڈی ایف یا آؤٹ پٹ پروفائل۔ عام پی ڈی ایف بنائیں۔</string>
+    <string name="verify_failed">تصدیق ناکام۔ دوبارہ برآمد کریں۔</string>
+    <string name="standard_pdf">معیاری پی ڈی ایف</string>
+    <string name="deep_pdf">گہری صفائی</string>
+    <string name="standard_note">معیاری صفائی دستاویز کی خصوصیات ہٹاتی ہے۔ اندرونی میٹا ڈیٹا رہ سکتا ہے۔</string>
+    <string name="deep_note">گہرا موڈ دستاویز میں شامل معاون JPEG تصاویر بھی جانچتا ہے اور زیادہ وقت لے سکتا ہے۔ یہ نظر آنے والا مواد برقرار رکھتا ہے اور پکسلز میں چھپے ڈیٹا کو تلاش نہیں کرتا۔</string>
+    <string name="embedded">تصاویر · موافق · نشان زدہ · غیر جانچ شدہ</string>
+    <string name="resource_warning">کچھ وسائل کی تصدیق نہیں ہوئی۔ گہری نقل نہیں بنی۔ معیاری طریقہ الگ منتخب کریں۔</string>
+    <string name="image_check">تصدیق شدہ JPEG</string>
+    <string name="remember_mode">تمام پی ڈی ایف پر لاگو کریں اور یاد رکھیں</string>
+    <string name="space_limit">عارضی جگہ کم ہے۔ کم فائلیں منتخب کریں۔</string>
 </resources>
