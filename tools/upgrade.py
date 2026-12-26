@@ -134,12 +134,16 @@ def stage(asset, mime):
     return path, fixture, uri
 
 
-def process(asset, mime, language, old=False):
+def process(asset, mime, language, old=False, deep=False):
     path, fixture, uri = stage(asset, mime)
     start("-a", "android.intent.action.SEND", "-d", uri, "-t", mime,
           "--grant-read-uri-permission", "--eu", "android.intent.extra.STREAM", uri)
     clean_label = "Create clean copies" if language == "en" else "إنشاء نسخ نظيفة"
+    if deep:
+        find_text("Deep PDF" if language == "en" else "التنظيف العميق لملف PDF", tap=True)
     find_text(clean_label if old else clean_label + " · 1", tap=True)
+    if mime == "application/pdf":
+        find_text("DEEP_VERIFIED" if deep else "STANDARD_VERIFIED")
     if old:
         find_text("Save to Pictures", tap=True)
         find_text("Saved to Pictures")
@@ -160,31 +164,40 @@ def saved_jpeg():
 
 def run():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("clean", "upgrade", "recent", "chain"))
+    parser.add_argument("mode", choices=("clean", "upgrade", "recent", "chain", "rc1", "rc1-to-rc3"))
     parser.add_argument("candidate", type=Path)
     parser.add_argument("previous", nargs="?", type=Path)
     parser.add_argument("middle", nargs="?", type=Path)
     args = parser.parse_args()
     upgrade = args.mode != "clean"
     require(upgrade == bool(args.previous), "Supply an official baseline for upgrades")
+    require((args.mode == "chain") == bool(args.middle), "Supply an intermediate APK for chain only")
+    candidate_code = 11 if args.mode == "rc1-to-rc3" else 12
+    baseline_code, baseline_version = {
+        "recent": (8, "1.5.0"), "rc1": (9, "1.5.1"), "rc1-to-rc3": (9, "1.5.1")
+    }.get(args.mode, (7, "1.4.0"))
     serial = cmd("adb", "get-serialno").decode().strip()
     require(serial.startswith("emulator-") and "1" in (shell("getprop","ro.kernel.qemu"),shell("getprop","ro.boot.qemu")),
             "Only disposable AOSP emulators are supported")
     require(not shell("pm", "list", "packages", PACKAGE), "Fresh emulator required")
     api = int(shell("getprop", "ro.build.version.sdk"))
+    if args.mode == "rc1-to-rc3":
+        require(api == 29, "Reproduce the incomplete RC1 to RC3 route on API 29")
+    space = shell("df", "-k", "/data").splitlines()[-1].split()
+    require(len(space) >= 4 and int(space[3]) >= 1024*1024, "Need at least 1 GiB free in /data")
     evidence = Path("evidence") / f"{args.mode}-{api}"
     evidence.mkdir(parents=True, exist_ok=False)
     result = {"api": api, "mode": args.mode, "signer": CERT,
-              "candidate": verify(args.candidate, 12, "1.5.1")}
+              "candidate": verify(args.candidate, candidate_code, "1.5.1")}
     if upgrade:
-        result["previous"] = verify(args.previous, 8, "1.5.0") if args.mode=="recent" else verify(args.previous, 7, "1.4.0")
+        result["previous"] = verify(args.previous, baseline_code, baseline_version)
         before = install(args.previous)
         start()
-        find_text("Choose files" if args.mode=="recent" else "Select JPEG photos")
-        process("1.jpg", "image/jpeg", "en", old=args.mode!="recent")
+        find_text("Choose files" if baseline_code >= 8 else "Select JPEG photos")
+        process("1.jpg", "image/jpeg", "en", old=baseline_code < 8)
         result["saved_jpeg"] = saved_jpeg()
         start()
-        if args.mode=="recent":
+        if baseline_code >= 8:
             find_text("Settings", tap=True)
         find_text("Language", tap=True)
         find_text("العربية", tap=True)
@@ -208,6 +221,8 @@ def run():
                         ("other.webp", "image/webp"), ("heif.b64", "image/heic"), ("metadata.pdf", "application/pdf")]:
         process(asset, mime, "ar" if upgrade else "en")
         (evidence/(asset+".png")).write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
+    process("metadata.pdf", "application/pdf", "ar" if upgrade else "en", deep=True)
+    (evidence/"deep.png").write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
     if upgrade:
         cmd("adb", "reboot")
         time.sleep(5)
@@ -226,7 +241,7 @@ def run():
                   if re.fullmatch(r"/sdcard/Pictures/MC-[a-f0-9-]+\.jpg", path)}
         require(result["saved_jpeg"] in hashes, "Previous output lost after restart")
     dump = shell("dumpsys","package",PACKAGE)
-    require("versionName=1.5.1" in dump and "versionCode=12 " in dump, "Installed version changed")
+    require("versionName=1.5.1" in dump and f"versionCode={candidate_code} " in dump, "Installed version changed")
     events = cmd("adb","logcat","-d","-b","events","-s","am_anr","am_crash")
     require(PACKAGE.encode() not in events, "App crash or ANR in emulator log")
     require(sha256(args.candidate.read_bytes()).hexdigest()==result["candidate"],"Candidate changed")

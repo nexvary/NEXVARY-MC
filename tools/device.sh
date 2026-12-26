@@ -35,7 +35,7 @@ adb exec-out run-as "$app" cat files/jpeg100.txt | tee evidence/jpeg100.txt
 grep -Eq '^elapsed_ms=[0-9]+$' evidence/jpeg100.txt
 adb exec-out run-as "$app" cat files/queue100.txt | tee evidence/queue100.txt
 grep -q '^distinct_copies=100$' evidence/queue100.txt
-for file in ui-audit.txt heif-capabilities.txt performance.csv deep.csv; do
+for file in ui-audit.txt heif-capabilities.txt performance.csv deep.csv quality.csv; do
   adb exec-out run-as "$app" cat "files/$file" | tee "evidence/$file"
 done
 grep -q '^complete,' evidence/performance.csv

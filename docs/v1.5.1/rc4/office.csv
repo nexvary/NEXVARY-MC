@@ -1,0 +1,3 @@
+fixture,pages,image_references,unique,checked,images_cleaned,unsupported,input_exif,input_gps_fields,input_iptc,input_xmp,input_comment,input_thumbnail,input_ifd_fields,standard_exif,standard_gps_fields,standard_iptc,standard_xmp,standard_comment,standard_thumbnail,standard_ifd_fields,deep_exif,deep_gps_fields,deep_iptc,deep_xmp,deep_comment,deep_thumbnail,deep_ifd_fields,visual,structure,privacy
+report.pdf,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,PASS,PASS,PASS
+sheet.pdf,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,PASS,PASS,PASS
