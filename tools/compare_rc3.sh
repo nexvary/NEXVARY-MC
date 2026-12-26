@@ -41,10 +41,7 @@ suite="$app.MixedBatchTest"
 tests="$suite#retryRechecksActualFormatAndPreservesExplicitPdfChoice,$suite#actionableDiagnosticsDoNotLeakProviderMessages"
 runner="$app.test/androidx.test.runner.AndroidJUnitRunner"
 adb shell am instrument -w -e class "$tests" "$runner" | tr -d '\r' | tee evidence/rc3-regression.txt
-grep -q 'Tests run: 2, *Failures: 2' evidence/rc3-regression.txt
-grep -q 'retryRechecksActualFormatAndPreservesExplicitPdfChoice(' evidence/rc3-regression.txt
-grep -q 'actionableDiagnosticsDoNotLeakProviderMessages(' evidence/rc3-regression.txt
-test "$(grep -Ec '^(java.lang.AssertionError|org.junit.ComparisonFailure)' evidence/rc3-regression.txt)" -eq 2
+python3 tools/rc3_failures.py evidence/rc3-regression.txt
 echo 'RC3: both regression assertions reproduced'
 install_debug "$new" 12
 adb shell am instrument -w -e class "$tests" "$runner" | tr -d '\r' > evidence/rc4-regression.txt
