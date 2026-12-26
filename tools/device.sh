@@ -3,6 +3,10 @@
 set -euo pipefail
 mkdir -p evidence
 test -f app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk || ./gradlew assembleDebug assembleDebugAndroidTest
+if [[ "${GITHUB_ACTIONS:-}" == true && -f app/build/outputs/apk/debug/rc3-baseline.apk &&
+      "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" == 35 ]]; then
+  bash tools/compare_rc3.sh
+fi
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then

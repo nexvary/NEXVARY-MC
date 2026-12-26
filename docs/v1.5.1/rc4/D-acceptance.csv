@@ -1,0 +1,21 @@
+﻿المعيار,النص الأصلي,RC3,RC4,نطاق التحقق أو العائق,البيئة,الدليل,Git SHA
+D01,اختيار الوضع القياسي والعميق.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D02,إزالة خصائص PDF.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D03,إزالة XMP المستهدف.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D04,اكتشاف موارد الصور المضمّنة.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D05,إزالة EXIF من JPEG المضمّن المدعوم.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D06,إزالة GPS المستهدف.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D07,إزالة IPTC المستهدف.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D08,معالجة الصور المشتركة بين الصفحات.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D09,معالجة الموارد المتداخلة المدعومة.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D10,الحفاظ على الألوان والشفافية.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D11,الحفاظ على بنية الصفحات.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D12,الحفاظ على النصوص والخطوط.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D13,التحقق المستقل من الموارد.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D14,التعامل الصحيح مع الموارد غير المدعومة.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D15,الرفض الآمن للمستندات المحمية.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D16,منع النجاح الزائف.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D17,الإلغاء الآمن.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D18,عدم تعديل الملف الأصلي.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D19,التحقق من النسخة المحفوظة.,PASS,PASS,اجتاز ضمن نطاق الاختبارات الآلية للمرشح.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
+D20,صحة رسائل الخصوصية باللغات العشر.,PARTIAL,PARTIAL,راجعت المعنى في اللغات العشر وصُحح deep_note. يلزم تدقيق لغوي مستقل قبل الاعتماد النهائي.,Android API 29–36 / Host,https://github.com/nexvary/NEXVARY-MC/actions/runs/51871927013,c1d82a4044252be0ec63ffacab4c48c83acdef23
