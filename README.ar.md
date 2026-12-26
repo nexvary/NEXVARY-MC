@@ -1,29 +1,69 @@
-<p align="center">
-  <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="116" alt="NEXVARY MC">
-</p>
-<h1 align="center">NEXVARY MC</h1>
-<p align="center">
-  <strong>نظّف البيانات الوصفية على جهاز أندرويد قبل مشاركة ملفاتك.</strong><br>
-  راجع البيانات الوصفية في الصور والمستندات المدعومة واحفظ نسخة نظيفة مع إبقاء الأصل.
-</p>
-<p align="center">مجاني ومفتوح المصدر · يعمل دون اتصال · بلا إعلانات أو تتبّع أو اشتراكات</p>
-<p align="center">
-  <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk"><img src="brand/download-ar.svg" width="288" alt="تحميل APK · NEXVARY MC 1.5.0"></a>
-</p>
-<p align="center">
-  أندرويد 10 فأحدث · 5.34 MiB · Apache-2.0<br>
-  <a href="README.md">English</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.5.0">ملاحظات الإصدار</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/SHA256SUMS">SHA-256</a> · <a href="docs/v1.5.0/screenshots/">لقطات 1.5.0</a>
-</p>
+<div align="center">
+  <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="132" alt="NEXVARY MC">
 
-### التثبيت والتحقق
+  <h1>NEXVARY MC</h1>
+  <p><strong>شارك ملفاتك دون البيانات الوصفية غير الضرورية.</strong></p>
+  <p>راجع البيانات الوصفية وأزل البيانات المدعومة من الصور والمستندات على أندرويد دون اتصال، مع الحفاظ على الملف الأصلي.</p>
+  <p>مجاني ومفتوح المصدر · يعمل دون اتصال · بلا إعلانات أو تتبّع أو اشتراكات</p>
+  <p>
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk"><img src="brand/download-ar.svg" width="288" alt="تحميل APK الموقّع · NEXVARY MC 1.5.0"></a>
+  </p>
+  <p>أندرويد 10 فأحدث · 5.34 MiB · Apache-2.0</p>
+  <p>
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.5.0">ملاحظات الإصدار</a> &nbsp;·&nbsp;
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/SHA256SUMS">SHA-256</a> &nbsp;·&nbsp;
+    <a href="https://nexvary.com/">موقع الشركة</a> &nbsp;·&nbsp;
+    <a href="README.md">English</a>
+  </p>
+  <p>
+    <img alt="Version 1.5.0" src="https://img.shields.io/badge/Release-v1.5.0-0B7180?style=flat-square">
+    <img alt="Android 10 and above" src="https://img.shields.io/badge/Android-10%2B-123247?style=flat-square&amp;logo=android&amp;logoColor=white">
+    <img alt="Apache 2.0 license" src="https://img.shields.io/badge/License-Apache%202.0-B18B42?style=flat-square">
+  </p>
+</div>
 
-[نزّل ملف APK الموقّع](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk) وافتحه على جهاز أندرويد. إذا طلب النظام إذن التثبيت من المتصفح، فعّله لهذا التثبيت ثم أوقفه. للتحقق من الملف، قارن بصمة SHA-256 بالقيمة التالية.
+<div align="center">
+  <a href="docs/v1.5.0/screenshots/ar-home.png"><img src="docs/v1.5.0/screenshots/ar-home.png" width="29%" alt="اختيار الملفات"></a>
+  <a href="docs/v1.5.0/screenshots/ar-review.png"><img src="docs/v1.5.0/screenshots/ar-review.png" width="29%" alt="مراجعة البيانات الوصفية"></a>
+  <a href="docs/v1.5.0/screenshots/ar-comparison.png"><img src="docs/v1.5.0/screenshots/ar-comparison.png" width="29%" alt="المقارنة قبل التنظيف وبعده"></a>
+</div>
+<div align="center">
+  <p><strong>اختيار الملفات &nbsp;·&nbsp; مراجعة البيانات &nbsp;·&nbsp; مقارنة النسخ المتحقق منها</strong></p>
+  <p><sub>لقطات فعلية من <a href="https://github.com/nexvary/NEXVARY-MC/actions/runs/50781136275">محاكي أندرويد 15</a> باستخدام ملفات اصطناعية، من نسخة Debug السابقة لـ RC2 عند a6ffc0d. قد يختلف مظهر الإصدار النهائي.</sub></p>
+</div>
 
-```text
-8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984
-```
+---
 
-### الصيغ المدعومة
+## تحكّم أفضل فيما تشاركه
+
+قد تحمل الصور والمستندات بيانات وصفية لا تظهر عند فتح الملف، مثل الموقع ومعلومات الكاميرا والتواريخ وخصائص المستند. يتيح لك **NEXVARY MC** مراجعة البيانات المدعومة وإنشاء نسخة محلية جديدة وفحص نتيجة التنظيف قبل المشاركة.
+
+| الميزة | ماذا تقدم لك؟ |
+| :--- | :--- |
+| **يعمل دون اتصال** | تتم عمليات المعالجة المدعومة محليًا على جهازك. |
+| **تنظيف دفعات** | اختر حتى 100 ملف وراجع الاختيارات وأنشئ نسخًا نظيفة. |
+| **مقارنة قبل وبعد** | راجع الفئات المكتشفة والمزالة والمحتفظ بها وغير المتحقق منها. |
+| **الحفاظ على الأصل** | تُنشأ نسخ جديدة دون تعديل الملف الأصلي. |
+| **التحقق من النتيجة** | لا تكون الملفات غير المدعومة أو غير المتحقق منها مؤهلة للتصدير. |
+
+## استكشف التطبيق
+
+<div align="center">
+  <a href="docs/v1.5.0/screenshots/ar-mixed.png"><img src="docs/v1.5.0/screenshots/ar-mixed.png" width="29%" alt="اختيار ملفات بصيغ مختلفة"></a>
+  <a href="docs/v1.5.0/screenshots/ar-progress.png"><img src="docs/v1.5.0/screenshots/ar-progress.png" width="29%" alt="تقدم تنظيف الدفعة"></a>
+  <a href="docs/v1.5.0/screenshots/ar-results.png"><img src="docs/v1.5.0/screenshots/ar-results.png" width="29%" alt="النتائج والنسخ المتحقق منها"></a>
+</div>
+<div align="center"><p><strong>صيغ متعددة &nbsp;·&nbsp; معالجة دفعات &nbsp;·&nbsp; النتائج</strong></p></div>
+
+## طريقة الاستخدام
+
+1. اضغط **اختيار الملفات**، أو حدّد الملفات في تطبيق آخر ثم اختر **مشاركة ← NEXVARY MC**. إذا لم يظهر التطبيق عند مشاركة دفعة مختلطة، استخدم منتقي الملفات من داخل التطبيق.
+2. راجع الفئات المكتشفة، واستبعد الملفات غير المطلوبة وتفقّد تنبيهات التكرار. قد تحتوي فئة مثل EXIF على حقول كثيرة، لذا يشير العدد إلى الفئات المكتشفة ولا يحصي كل معلومة شخصية.
+3. اضغط **إنشاء نسخ نظيفة** وتابع نتيجة كل ملف. عند تعذّر معالجة ملف، تحقق من إذن الوصول والحجم والمساحة المتبقية قبل إعادة المحاولة. يبقى الأصل كما هو.
+4. افتح **قبل التنظيف وبعده**. إذا ظهرت حالة **أُزيل** بجانب GPS فهذا يعني أن التطبيق اكتشف الفئة أولًا وتحقق من إزالتها في النسخة. تشير حالة **تم الاحتفاظ به** إلى بيانات لازمة للعرض أو المحتوى. لا تؤكد حالة **لم يتم التحقق** إزالة الحقل.
+5. احفظ النسخ المتحقق منها أو شاركها. احفظ ما تحتاجه قبل مغادرة شاشة النتائج لأن أندرويد قد يحذف الملفات المؤقتة. انتظر انتهاء التطبيق المستلم من القراءة قبل حذف النسخ المؤقتة.
+
+## الصيغ المدعومة
 
 يمكن تحديث النسخة الرسمية 1.4.0 مباشرة دون حذف التطبيق.
 
@@ -35,31 +75,7 @@
 | HEIC / HEIF | دعم تجريبي لبعض الصور الثابتة المرمّزة بتقنية HEVC على الأجهزة القادرة على فتحها. | يعتمد الاحتفاظ بصيغة HEIC على بنية الملف. يتطلب التحويل إلى PNG اختيارك وقد يكبّر الملف. لا تفترض دعم HDR أو بيانات العمق أو الصور المتعددة. |
 | PDF | مستندات بسيطة ذات مراجعة واحدة وجدول إحالات تقليدي. إعادة كتابة الملف دون خصائص المستند والمعرّفات المدعومة وبيانات XMP. | حتى 8 ميبيبايت و32 صفحة. تُرفض المستندات الموقعة أو المشفّرة أو التفاعلية والمرفقات والتعليقات وبنى حديثة عديدة. |
 
-### جولة في التطبيق
-
-لقطات فعلية من [اختبار أندرويد 15 على المحاكي](https://github.com/nexvary/NEXVARY-MC/actions/runs/50781136275) بملفات اصطناعية. التُقطت من نسخة Debug السابقة لـ RC2 عند التعديل `a6ffc0d`. قد يختلف مظهر النسخة النهائية.
-
-<p align="center">
-  <a href="docs/v1.5.0/screenshots/ar-home.png"><img src="docs/v1.5.0/screenshots/ar-home.png" width="31%" alt="اختيار الملفات"></a>
-  <a href="docs/v1.5.0/screenshots/ar-mixed.png"><img src="docs/v1.5.0/screenshots/ar-mixed.png" width="31%" alt="دفعة من صيغ مختلفة"></a>
-  <a href="docs/v1.5.0/screenshots/ar-review.png"><img src="docs/v1.5.0/screenshots/ar-review.png" width="31%" alt="الفئات المكتشفة"></a>
-</p>
-
-<p align="center">
-  <a href="docs/v1.5.0/screenshots/ar-progress.png"><img src="docs/v1.5.0/screenshots/ar-progress.png" width="31%" alt="تقدّم المعالجة"></a>
-  <a href="docs/v1.5.0/screenshots/ar-comparison.png"><img src="docs/v1.5.0/screenshots/ar-comparison.png" width="31%" alt="قبل التنظيف وبعده"></a>
-  <a href="docs/v1.5.0/screenshots/ar-results.png"><img src="docs/v1.5.0/screenshots/ar-results.png" width="31%" alt="نتيجة التحقق"></a>
-</p>
-
-### تنظيف دفعة ملفات
-
-1. اضغط **اختيار الملفات**، أو حدّد الملفات في تطبيق آخر ثم اختر **مشاركة ← NEXVARY MC**. إذا لم يظهر التطبيق عند مشاركة دفعة مختلطة، استخدم منتقي الملفات من داخل التطبيق.
-2. راجع الفئات المكتشفة، واستبعد الملفات غير المطلوبة وتفقّد تنبيهات التكرار. قد تحتوي فئة مثل EXIF على حقول كثيرة، لذا يشير العدد إلى الفئات المكتشفة ولا يحصي كل معلومة شخصية.
-3. اضغط **إنشاء نسخ نظيفة** وتابع نتيجة كل ملف. عند تعذّر معالجة ملف، تحقق من إذن الوصول والحجم والمساحة المتبقية قبل إعادة المحاولة. يبقى الأصل كما هو.
-4. افتح **قبل التنظيف وبعده**. إذا ظهرت حالة **أُزيل** بجانب GPS فهذا يعني أن التطبيق اكتشف الفئة أولًا وتحقق من إزالتها في النسخة. تشير حالة **تم الاحتفاظ به** إلى بيانات لازمة للعرض أو المحتوى. لا تؤكد حالة **لم يتم التحقق** إزالة الحقل.
-5. احفظ النسخ المتحقق منها أو شاركها. احفظ ما تحتاجه قبل مغادرة شاشة النتائج لأن أندرويد قد يحذف الملفات المؤقتة. انتظر انتهاء التطبيق المستلم من القراءة قبل حذف النسخ المؤقتة.
-
-### ما الذي يشمله التحقق؟
+## ما الذي يشمله التحقق؟
 
 يفحص التطبيق محتوى الملف حتى عند تغيير امتداده. يعيد فتح النسخة الجديدة ويتحقق من البيانات الوصفية المدعومة وبنية الصورة أو الصفحات. تشمل فحوص PNG وWebP فك ترميز الصورة. وفي ملفات PDF المدعومة يقارن عدد الصفحات وأبعادها وتدفقات البيانات المحتفظ بها وصورًا مصغّرة لكل صفحة. يبقى المحتوى بصيغة PDF للحفاظ على قابلية البحث في النصوص الأصلية.
 
@@ -67,7 +83,23 @@
 
 يمكن اختيار 100 ملف كحد أقصى. حد الإدخال 24 ميبيبايت لكل ملف، مع حدود أقل لبعض الصيغ. الحد الأقصى للصورة 16 مليون بكسل أو أقل بحسب الذاكرة. يمنع التطبيق تصدير الملفات التالفة أو غير المدعومة أو غير المتحقق منها. راجع [سياسة الخصوصية](PRIVACY.md) و[إرشادات الأمان](SECURITY.md).
 
-### البناء والتحقق
+## اللغات العشر
+
+English · العربية · Türkçe · Español · Deutsch · Italiano · Français · اردو · فارسی · Русский
+
+---
+
+## التثبيت والتحقق
+
+[نزّل ملف APK الموقّع](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk) وافتحه على جهاز أندرويد. إذا طلب النظام إذن التثبيت من المتصفح، فعّله لهذا التثبيت ثم أوقفه. للتحقق من الملف، قارن بصمة SHA-256 بالقيمة التالية.
+
+```text
+8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984
+```
+
+## موارد المطورين
+
+### البناء والتحقق من المصدر
 
 ثبّت JDK 17 ومنصة Android SDK 35 وأدوات البناء 35.0.0 واضبط ANDROID_HOME. يستخدم المشروع Gradle 8.7. نفّذ الأوامر التالية واستخدم محاكيًا مخصصًا للاختبار لأن الاختبارات تحفظ صورًا اصطناعية.
 
@@ -94,10 +126,21 @@ apksigner verify --verbose --print-certs NEXVARY-MC-1.5.0.apk
 
 [ترخيص Apache 2.0](LICENSE) · [إشعارات الأطراف الثالثة](THIRD_PARTY_NOTICES.md) · [التبعيات](DEPENDENCIES.md) · [سجل التغييرات](CHANGELOG.md)
 
-### اللغات العشر
+---
 
-English · العربية · Türkçe · Español · Deutsch · Italiano · Français · اردو · فارسی · Русский
-
-### قنوات الشركة
-
-[Nexvary.com](https://nexvary.com/) · [Nexvary.net](https://nexvary.net/) · [GitHub](https://github.com/nexvary) · [Facebook](https://www.facebook.com/share/14p9krEn5ij/) · [YouTube](https://www.youtube.com/@NexvaryInc) · [X](https://x.com/Nexvary) · [info@nexvary.com](mailto:info@nexvary.com)
+<div align="center">
+  <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="68" alt="NEXVARY MC">
+  <h3>تواصل مع NEXVARY Inc.</h3>
+  <p>
+    <a href="https://nexvary.com/"><strong>nexvary.com</strong></a> &nbsp;·&nbsp;
+    <a href="https://nexvary.net/">nexvary.net</a> &nbsp;·&nbsp;
+    <a href="mailto:info@nexvary.com">Email</a>
+  </p>
+  <p>
+    <a href="https://www.youtube.com/@NexvaryInc">YouTube</a> &nbsp;·&nbsp;
+    <a href="https://www.facebook.com/share/14p9krEn5ij/">Facebook</a> &nbsp;·&nbsp;
+    <a href="https://x.com/Nexvary">X</a> &nbsp;·&nbsp;
+    <a href="https://github.com/nexvary">GitHub</a>
+  </p>
+  <p><sub>NEXVARY MC · أحد منتجات NEXVARY Inc.</sub></p>
+</div>

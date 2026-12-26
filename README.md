@@ -1,29 +1,69 @@
-<p align="center">
-  <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="116" alt="NEXVARY MC">
-</p>
-<h1 align="center">NEXVARY MC</h1>
-<p align="center">
-  <strong>Clean metadata offline on Android before you share.</strong><br>
-  Review metadata in supported images and documents and save a verified copy while keeping the original.
-</p>
-<p align="center">Free and open source · Works offline · No ads, tracking or subscriptions</p>
-<p align="center">
-  <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk"><img src="brand/download-en.svg" width="288" alt="Download APK · NEXVARY MC 1.5.0"></a>
-</p>
-<p align="center">
-  Android 10+ · 5.34 MiB · Apache-2.0<br>
-  <a href="README.ar.md">العربية</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.5.0">Release notes</a> · <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/SHA256SUMS">SHA-256</a> · <a href="docs/v1.5.0/screenshots/">1.5.0 screenshots</a>
-</p>
+<div align="center">
+  <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="132" alt="NEXVARY MC">
 
-### Install and verify
+  <h1>NEXVARY MC</h1>
+  <p><strong>Share the file. Leave unnecessary metadata behind.</strong></p>
+  <p>Review and remove supported metadata from images and documents on Android — offline, with the original preserved.</p>
+  <p>Free and open source · Works offline · No ads, tracking or subscriptions</p>
+  <p>
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk"><img src="brand/download-en.svg" width="288" alt="Download signed APK · NEXVARY MC 1.5.0"></a>
+  </p>
+  <p>Android 10+ · 5.34 MiB · Apache-2.0</p>
+  <p>
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.5.0">Release notes</a> &nbsp;·&nbsp;
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/SHA256SUMS">SHA-256</a> &nbsp;·&nbsp;
+    <a href="https://nexvary.com/">Company website</a> &nbsp;·&nbsp;
+    <a href="README.ar.md">العربية</a>
+  </p>
+  <p>
+    <img alt="Version 1.5.0" src="https://img.shields.io/badge/Release-v1.5.0-0B7180?style=flat-square">
+    <img alt="Android 10 and above" src="https://img.shields.io/badge/Android-10%2B-123247?style=flat-square&amp;logo=android&amp;logoColor=white">
+    <img alt="Apache 2.0 license" src="https://img.shields.io/badge/License-Apache%202.0-B18B42?style=flat-square">
+  </p>
+</div>
 
-[Download the signed APK](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk) on your Android device and open it. If prompted, allow installation from your browser for this installation, then turn that permission off. To check the file, compare its SHA-256 with the value below.
+<div align="center">
+  <a href="docs/v1.5.0/screenshots/en-home.png"><img src="docs/v1.5.0/screenshots/en-home.png" width="29%" alt="Choose files"></a>
+  <a href="docs/v1.5.0/screenshots/en-review.png"><img src="docs/v1.5.0/screenshots/en-review.png" width="29%" alt="Review detected metadata"></a>
+  <a href="docs/v1.5.0/screenshots/en-comparison.png"><img src="docs/v1.5.0/screenshots/en-comparison.png" width="29%" alt="Verified before and after comparison"></a>
+</div>
+<div align="center">
+  <p><strong>Choose files &nbsp;·&nbsp; Review metadata &nbsp;·&nbsp; Compare verified copies</strong></p>
+  <p><sub>Real <a href="https://github.com/nexvary/NEXVARY-MC/actions/runs/50781136275">Android 15 emulator captures</a> using synthetic files, pre-RC2 debug build at a6ffc0d. The final interface may differ.</sub></p>
+</div>
 
-```text
-8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984
-```
+---
 
-### Supported formats
+## More control over what you share
+
+Images and documents can contain metadata you never see when opening a file — location, camera information, timestamps and document properties. **NEXVARY MC** gives you a way to review supported metadata, create a new local copy, and inspect the checked result before sharing.
+
+| Capability | What it means for you |
+| :--- | :--- |
+| **Offline by design** | Supported processing runs locally on your Android device. |
+| **Batch cleaning** | Choose up to 100 files, review the selection and create clean copies. |
+| **Before and after** | See detected, removed, retained and unverified metadata categories. |
+| **Keep the original** | Work with new copies without modifying the input. |
+| **Verified output** | Export eligible copies after supported checks; unsupported or unverified files are not eligible for export. |
+
+## Explore the app
+
+<div align="center">
+  <a href="docs/v1.5.0/screenshots/en-mixed.png"><img src="docs/v1.5.0/screenshots/en-mixed.png" width="29%" alt="Mixed file selection"></a>
+  <a href="docs/v1.5.0/screenshots/en-progress.png"><img src="docs/v1.5.0/screenshots/en-progress.png" width="29%" alt="Batch cleaning progress"></a>
+  <a href="docs/v1.5.0/screenshots/en-results.png"><img src="docs/v1.5.0/screenshots/en-results.png" width="29%" alt="Results and verified copies"></a>
+</div>
+<div align="center"><p><strong>Mixed formats &nbsp;·&nbsp; Batch processing &nbsp;·&nbsp; Results</strong></p></div>
+
+## How it works
+
+1. Select **Choose files**, or select items in another app and use **Share → NEXVARY MC**. For a mixed batch, use the system picker if the sending app hides incompatible targets.
+2. Review the detected categories. Exclude unwanted entries and check duplicate warnings. A container such as EXIF can hold several fields. A count of detected categories can cover more than one personal detail.
+3. Select **Create clean copies**. Check the result for each file. If a file fails, check access, size and free space before retrying. A rejected file keeps its original contents.
+4. Open **Before and after**. For example, a GPS category marked **Removed** was found before cleaning and cleared in the checked output. **Retained** identifies data needed for display or content. **Not verified** does not establish removal.
+5. Save or share verified copies. Save any copies you need before leaving results. Android may evict cached files. Wait until the receiving app has finished reading before deleting temporary copies.
+
+## Supported formats
 
 You can update directly from the official 1.4.0 release without uninstalling the app.
 
@@ -35,31 +75,7 @@ You can update directly from the official 1.4.0 release without uninstalling the
 | HEIC / HEIF | Experimental. Only selected HEVC still images on devices that can decode them. | Keeping HEIC depends on file structure. Conversion to PNG requires your choice and can increase size. Do not assume support for HDR, depth or multi-image photos. |
 | PDF | Restricted to simple, single-revision documents with classic cross-reference tables. Rewrite the file without supported document properties, IDs and XMP. | Up to 8 MiB and 32 pages. Signed, encrypted, annotated and interactive documents, attachments and many modern PDF structures are unsupported. |
 
-### App screenshots
-
-Real [Android 15 emulator captures](https://github.com/nexvary/NEXVARY-MC/actions/runs/50781136275) using synthetic files. These show the pre-RC2 debug build at `a6ffc0d`. The final interface may differ.
-
-<p align="center">
-  <a href="docs/v1.5.0/screenshots/en-home.png"><img src="docs/v1.5.0/screenshots/en-home.png" width="31%" alt="Choose files"></a>
-  <a href="docs/v1.5.0/screenshots/en-mixed.png"><img src="docs/v1.5.0/screenshots/en-mixed.png" width="31%" alt="Mixed selection"></a>
-  <a href="docs/v1.5.0/screenshots/en-review.png"><img src="docs/v1.5.0/screenshots/en-review.png" width="31%" alt="Detected categories"></a>
-</p>
-
-<p align="center">
-  <a href="docs/v1.5.0/screenshots/en-progress.png"><img src="docs/v1.5.0/screenshots/en-progress.png" width="31%" alt="Batch progress"></a>
-  <a href="docs/v1.5.0/screenshots/en-comparison.png"><img src="docs/v1.5.0/screenshots/en-comparison.png" width="31%" alt="Before and after"></a>
-  <a href="docs/v1.5.0/screenshots/en-results.png"><img src="docs/v1.5.0/screenshots/en-results.png" width="31%" alt="Verification result"></a>
-</p>
-
-### Clean a batch
-
-1. Select **Choose files**, or select items in another app and use **Share → NEXVARY MC**. For a mixed batch, use the system picker if the sending app hides incompatible targets.
-2. Review the detected categories. Exclude unwanted entries and check duplicate warnings. A container such as EXIF can hold several fields. A count of detected categories can cover more than one personal detail.
-3. Select **Create clean copies**. Check the result for each file. If a file fails, check access, size and free space before retrying. A rejected file keeps its original contents.
-4. Open **Before and after**. For example, a GPS category marked **Removed** was found before cleaning and cleared in the checked output. **Retained** identifies data needed for display or content. **Not verified** does not establish removal.
-5. Save or share verified copies. Save any copies you need before leaving results. Android may evict cached files. Wait until the receiving app has finished reading before deleting temporary copies.
-
-### What verification covers
+## What verification covers
 
 The app identifies formats from file contents even if someone renames a file. It opens the new copy and checks supported metadata and image or page structure. PNG and WebP checks include decoding. For supported PDFs, the app compares page counts, dimensions, retained streams and reduced-resolution page renderings. The output keeps page content as PDF, so a searchable page can remain searchable.
 
@@ -67,7 +83,34 @@ The app identifies formats from file contents even if someone renames a file. It
 
 Choose up to 100 files. Each input is limited to 24 MiB, with tighter format-specific limits. Images are limited to 16 megapixels or fewer depending on memory. Malformed, unsupported or unverified files are ineligible for export. Read the [privacy policy](PRIVACY.md) and [security guidance](SECURITY.md).
 
-### Build and verify
+## واجهة عربية
+
+<div dir="rtl" align="right">
+  <p>يساعدك <strong>NEXVARY MC</strong> على مراجعة البيانات الوصفية في الصور والمستندات المدعومة وإزالة ما يدعمه التطبيق منها، مع إنشاء نسخة محلية متحقق منها والحفاظ على الأصل. يعمل دون اتصال بالإنترنت، ويتيح معاينة النتيجة قبل المشاركة.</p>
+  <p><a href="README.ar.md">اقرأ الدليل العربي الكامل</a></p>
+</div>
+<div align="center">
+  <a href="docs/v1.5.0/screenshots/ar-home.png"><img src="docs/v1.5.0/screenshots/ar-home.png" width="35%" alt="الواجهة العربية"></a>
+  <a href="docs/v1.5.0/screenshots/ar-comparison.png"><img src="docs/v1.5.0/screenshots/ar-comparison.png" width="35%" alt="مقارنة النسخة قبل وبعد التنظيف بالعربية"></a>
+</div>
+
+## Ten languages
+
+English · العربية · Türkçe · Español · Deutsch · Italiano · Français · اردو · فارسی · Русский
+
+---
+
+## Install and verify
+
+[Download the signed APK](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk) on your Android device and open it. If prompted, allow installation from your browser for this installation, then turn that permission off. To check the file, compare its SHA-256 with the value below.
+
+```text
+8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984
+```
+
+## Developer resources
+
+### Build and verify from source
 
 Use JDK 17, Android SDK platform 35, build tools 35.0.0 and the pinned Gradle 8.7 wrapper. Set ANDROID_HOME and run from the checkout.
 
@@ -94,10 +137,21 @@ The SHA-256 of the 1.5.0 signing certificate is distinct from the APK digest. Fo
 
 [Apache 2.0 license](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md) · [Dependencies](DEPENDENCIES.md) · [Changelog](CHANGELOG.md)
 
-### Ten languages
+---
 
-English · العربية · Türkçe · Español · Deutsch · Italiano · Français · اردو · فارسی · Русский
-
-### NEXVARY Inc.
-
-[Nexvary.com](https://nexvary.com/) · [Nexvary.net](https://nexvary.net/) · [GitHub](https://github.com/nexvary) · [Facebook](https://www.facebook.com/share/14p9krEn5ij/) · [YouTube](https://www.youtube.com/@NexvaryInc) · [X](https://x.com/Nexvary) · [info@nexvary.com](mailto:info@nexvary.com)
+<div align="center">
+  <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="68" alt="NEXVARY MC">
+  <h3>Connect with NEXVARY Inc.</h3>
+  <p>
+    <a href="https://nexvary.com/"><strong>nexvary.com</strong></a> &nbsp;·&nbsp;
+    <a href="https://nexvary.net/">nexvary.net</a> &nbsp;·&nbsp;
+    <a href="mailto:info@nexvary.com">Email</a>
+  </p>
+  <p>
+    <a href="https://www.youtube.com/@NexvaryInc">YouTube</a> &nbsp;·&nbsp;
+    <a href="https://www.facebook.com/share/14p9krEn5ij/">Facebook</a> &nbsp;·&nbsp;
+    <a href="https://x.com/Nexvary">X</a> &nbsp;·&nbsp;
+    <a href="https://github.com/nexvary">GitHub</a>
+  </p>
+  <p><sub>NEXVARY MC · A product by NEXVARY Inc.</sub></p>
+</div>
