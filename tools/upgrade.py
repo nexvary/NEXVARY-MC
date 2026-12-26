@@ -175,7 +175,7 @@ def run():
     evidence = Path("evidence") / f"{args.mode}-{api}"
     evidence.mkdir(parents=True, exist_ok=False)
     result = {"api": api, "mode": args.mode, "signer": CERT,
-              "candidate": verify(args.candidate, 11, "1.5.1")}
+              "candidate": verify(args.candidate, 12, "1.5.1")}
     if upgrade:
         result["previous"] = verify(args.previous, 8, "1.5.0") if args.mode=="recent" else verify(args.previous, 7, "1.4.0")
         before = install(args.previous)
@@ -226,7 +226,7 @@ def run():
                   if re.fullmatch(r"/sdcard/Pictures/MC-[a-f0-9-]+\.jpg", path)}
         require(result["saved_jpeg"] in hashes, "Previous output lost after restart")
     dump = shell("dumpsys","package",PACKAGE)
-    require("versionName=1.5.1" in dump and "versionCode=11 " in dump, "Installed version changed")
+    require("versionName=1.5.1" in dump and "versionCode=12 " in dump, "Installed version changed")
     events = cmd("adb","logcat","-d","-b","events","-s","am_anr","am_crash")
     require(PACKAGE.encode() not in events, "App crash or ANR in emulator log")
     require(sha256(args.candidate.read_bytes()).hexdigest()==result["candidate"],"Candidate changed")

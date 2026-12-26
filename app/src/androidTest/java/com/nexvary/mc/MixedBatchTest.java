@@ -329,4 +329,68 @@ public class MixedBatchTest {
             assertArrayEquals(MetadataCleaner.digest(item.report.copy),hash(u));
         }
     }
+
+    @Test public void retryRechecksActualFormatAndPreservesExplicitPdfChoice() throws Exception {
+        Uri source=document(null,"application/pdf","fixture.pdf");
+        activity=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        inst.runOnMainSync(()->activity.showReview(Collections.singletonList(source)));
+        fixture.waitForWork(activity);
+        MainActivity.Item item=activity.state.items.get(0);
+        assertNotEquals(0,item.error);
+        replace(source,"metadata.pdf");
+        byte[] original=hash(source);
+        inst.runOnMainSync(()->{
+            activity.state.results=true;
+            activity.retry(item);
+        });
+        fixture.waitForWork(activity);
+        assertFalse(activity.state.results);
+        assertFalse(item.verified());
+        assertNotNull(item.report.staged);
+        inst.runOnMainSync(()->{
+            assertNotNull(activity.body.getAccessibilityPaneTitle());
+            for(int i=0;i<activity.body.getChildCount();i++){
+                if(activity.body.getChildAt(i) instanceof android.widget.RadioGroup group){
+                    android.view.View deep=group.getChildAt(1);
+                    deep.performClick();
+                    assertSame(activity.body,group.getParent());
+                    assertTrue(item.report.deep);
+                    return;
+                }
+            }
+            fail("Missing PDF selector");
+        });
+        try(FileOutputStream corrupt=new FileOutputStream(item.report.staged,true)){corrupt.write(1);}
+        inst.runOnMainSync(()->activity.process(true));
+        fixture.waitForWork(activity);
+        assertNotEquals(0,item.error);
+        assertFalse(item.verified());
+        inst.runOnMainSync(()->activity.retry(item));
+        fixture.waitForWork(activity);
+        assertTrue(item.report.deep);
+        assertFalse(item.verified());
+        inst.runOnMainSync(()->activity.process(true));
+        fixture.waitForWork(activity);
+        assertEquals("DEEP_VERIFIED",item.pdfStatus());
+        assertArrayEquals(original,hash(source));
+        assertTrue(item.report.copy.delete());
+    }
+
+    @Test public void actionableDiagnosticsDoNotLeakProviderMessages(){
+        Diagnostic d=new Diagnostic();
+        d.phase="ANALYZE";
+        d.fail(new MetadataCleaner.Unsupported("SPACE"),null);
+        assertEquals("MC-STORAGE-002",d.code);
+        assertEquals(R.string.space_limit,d.hint);
+        d=new Diagnostic();
+        d.phase="READ";
+        d.fail(new IOException("content://redacted/private"),null);
+        assertEquals(R.string.access_again,d.hint);
+        assertFalse(d.report.contains("redacted"));
+        d=new Diagnostic();
+        d.phase="ANALYZE";
+        d.fail(new IOException(new android.system.ErrnoException("write",android.system.OsConstants.ENOSPC)),null);
+        assertEquals(R.string.storage_full,d.hint);
+    }
 }

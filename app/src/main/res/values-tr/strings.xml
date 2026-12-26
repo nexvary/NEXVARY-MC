@@ -101,7 +101,7 @@
     <string name="standard_pdf">Standart PDF</string>
     <string name="deep_pdf">Derin PDF</string>
     <string name="standard_note">Standart mod belge özelliklerini siler. Gömülü veriler kalabilir.</string>
-    <string name="deep_note">Derin mod desteklenen JPEG kaynaklarını da inceler. Daha uzun sürer. Görünen içerik ve gizli pikseller kalır.</string>
+    <string name="deep_note">Derin mod desteklenen gömülü JPEG görüntülerini de denetler ve daha uzun sürebilir. Görünür içeriği değiştirmez ve piksellerde gizlenmiş verileri taramaz.</string>
     <string name="embedded">Gömülü görsel · desteklenen · etiketli · incelenmeyen</string>
     <string name="resource_warning">Bazı kaynaklar doğrulanamadı. Derin kopya yok. Standart modu ayrıca seçin.</string>
     <string name="image_check">Doğrulanan JPEG kaynakları</string>

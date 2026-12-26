@@ -28,6 +28,7 @@ public class MainActivity extends Page {
         volatile int error,stage;
         volatile boolean cancelled;
         boolean excluded,duplicate,saved,saveFailed;
+        Boolean retryDeep;
         String reason="";
         Diagnostic issue=new Diagnostic();
         MetadataCleaner.Report probe;
@@ -243,6 +244,7 @@ public class MainActivity extends Page {
         item.reason="";
         item.excluded=false;
         boolean pdf=item.probe!=null && "PDF".equals(item.probe.format);
+        if(item.report!=null && item.report.pages>0) item.retryDeep=item.report.deep;
         discard(item);
         item.report=null;
         // Reconfirm the mode before exporting a retried PDF.
@@ -285,7 +287,12 @@ public class MainActivity extends Page {
                 long bytes=0;
                 for(Item x:s.items) if(x.report!=null && x.report.staged!=null) bytes+=x.report.size;
                 if(bytes>128L*1024*1024) throw new MetadataCleaner.Unsupported("SPACE");
-                if(r.pages>0) r.deep=app.getSharedPreferences("ui",0).getBoolean("deep",false);
+                // A provider may return a PDF on retry even if the first probe failed
+                // before detection. Never export a newly discovered PDF without review.
+                if(r.pages>0){
+                    r.deep=item.retryDeep!=null?item.retryDeep:app.getSharedPreferences("ui",0).getBoolean("deep",false);
+                    return;
+                }
             }
             if(clean && item.consent() && !s.cancel && !item.cancelled){
                 s.progress(item,2);
@@ -294,7 +301,7 @@ public class MainActivity extends Page {
             }
         }catch(MetadataCleaner.Unsupported e){
             item.issue.fail(e,item.probe);
-            item.error=R.string.unsupported;
+            item.error="SPACE".equals(e.getMessage())?R.string.failed:R.string.unsupported;
             item.reason=e.signatureHint?"SIGNED":Objects.toString(e.getMessage(),"");
         }catch(Exception|OutOfMemoryError e){item.issue.fail(e,item.probe);item.error=R.string.failed;}
         finally{
@@ -335,6 +342,8 @@ public class MainActivity extends Page {
                 Set<String> hashes=new HashSet<>();
                 for(Item x:s.items) x.duplicate=x.report!=null && !hashes.add(Arrays.toString(x.report.hash));
                 s.results=clean;
+                for(Item x:jobs) if(x.error==0 && x.report!=null && x.report.pages>0 && !x.verified())
+                    s.results=false;
             }catch(InterruptedException e){Thread.currentThread().interrupt();}
             catch(ExecutionException e){s.notice=R.string.failed;}
             finally{if(helper!=null) helper.shutdownNow();}
@@ -368,6 +377,8 @@ public class MainActivity extends Page {
         if(state.jobs.isEmpty()) return;
         counter=text("",20);
         counter.setTextDirection(View.TEXT_DIRECTION_LTR);
+        counter.setAccessibilityHeading(false);
+        counter.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         bar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
         bar.setMax(state.jobs.size());
         bar.setContentDescription(getString(R.string.working));
@@ -578,7 +589,9 @@ public class MainActivity extends Page {
         if(state.detail!=null){details(state.detail);return;}
         page();
         button(getString(R.string.back),v->home(),false);
-        text(getString(state.results?R.string.results:R.string.review_metadata),25);
+        String heading=getString(state.results?R.string.results:R.string.review_metadata);
+        body.setAccessibilityPaneTitle(heading);
+        text(heading,25);
         if(state.results) summary();
         else text(getString(R.string.total)+" · "+state.items.size(),16);
         text(getString(R.string.partial),14);
@@ -612,14 +625,17 @@ public class MainActivity extends Page {
         if(r==null || r.pages==0) return;
         text(getString(R.string.embedded),14);
         text(r.images+" · "+r.supported+" · "+r.tagged+" · "+r.skipped,16);
-        text(getString(r.deep?R.string.deep_pdf:R.string.standard_pdf),18).setTextColor(accent());
+        TextView mode=text(getString(r.deep?R.string.deep_pdf:R.string.standard_pdf),18);
+        mode.setTextColor(accent());
         text(getString(R.string.standard_note),15);
         if(!item.verified() || r.deep) text(getString(R.string.deep_note),15);
-        if(r.skipped>0 && r.deep) {
-            text(getString(R.string.resource_warning),16);
+        TextView warning;
+        if(r.skipped>0) {
+            warning=text(getString(R.string.resource_warning),16);
+            warning.setVisibility(r.deep?View.VISIBLE:View.GONE);
             if("RESOURCE".equals(item.reason) && r.tagged>0)
-                text("PARTIALLY_CLEANED · "+getString(R.string.not_cleaned),14);
-        }
+                text(getString(R.string.not_cleaned),14);
+        }else warning=null;
         if(item.verified()){
             if(r.deep) text(pair(getString(R.string.image_check),String.valueOf(r.supported)),15);
             text(item.pdfStatus(),14);
@@ -634,7 +650,12 @@ public class MainActivity extends Page {
                 choice.setTextColor(ink());
                 choice.setMinHeight(dp(48));
                 choice.setChecked(deep==r.deep);
-                choice.setOnClickListener(v->{r.deep=deep;render();});
+                choice.setOnClickListener(v->{
+                    r.deep=deep;
+                    // Keep the focused radio button and scroll position while switching.
+                    mode.setText(deep?R.string.deep_pdf:R.string.standard_pdf);
+                    if(warning!=null) warning.setVisibility(deep?View.VISIBLE:View.GONE);
+                });
                 group.addView(choice);
             }
             body.addView(group);
@@ -697,7 +718,8 @@ public class MainActivity extends Page {
         if(item.error!=0 || r==null){
             if(r==null && item.probe!=null && item.probe.size>=0)
                 text(Objects.toString(item.probe.format,"?")+" · "+size(item.probe.size),15);
-            text(error(item)+" · "+item.issue.phase+" "+item.issue.code,16);
+            text(error(item)+" · "+item.issue.phase+" "+item.issue.code,16)
+                    .setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
             if(item.probe!=null && "PDF".equals(item.probe.format)) text(item.pdfStatus(),14);
             problem(item);
             if(r!=null) button(getString(R.string.compare),v->compare(item),false);

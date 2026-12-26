@@ -101,7 +101,7 @@
     <string name="standard_pdf">PDF standard</string>
     <string name="deep_pdf">PDF approfondito</string>
     <string name="standard_note">La modalità standard rimuove le proprietà. Possono restare metadati incorporati.</string>
-    <string name="deep_note">La modalità approfondita controlla anche i JPEG supportati. Richiede più tempo. Restano contenuto visibile e dati nascosti nei pixel.</string>
+    <string name="deep_note">La modalità approfondita verifica anche i JPEG incorporati supportati e può richiedere più tempo. Mantiene i contenuti visibili e non cerca dati nascosti nei pixel.</string>
     <string name="embedded">Immagini · supportate · con marcatori · non verificate</string>
     <string name="resource_warning">Alcune risorse non sono verificabili. Nessuna copia approfondita. Scegli la modalità standard separatamente.</string>
     <string name="image_check">Risorse JPEG verificate</string>

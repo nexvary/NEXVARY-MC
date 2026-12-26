@@ -101,7 +101,7 @@
     <string name="standard_pdf">PDF classique</string>
     <string name="deep_pdf">PDF approfondi</string>
     <string name="standard_note">Le mode classique retire les propriétés. Des métadonnées intégrées peuvent rester.</string>
-    <string name="deep_note">Le mode approfondi vérifie aussi les JPEG pris en charge. Il prend plus de temps. Les contenus visibles et les données cachées dans les pixels restent.</string>
+    <string name="deep_note">Le mode approfondi vérifie aussi les JPEG intégrés pris en charge et peut prendre plus de temps. Il conserve le contenu visible et ne recherche pas les données cachées dans les pixels.</string>
     <string name="embedded">Images · prises en charge · marquées · non vérifiées</string>
     <string name="resource_warning">Certaines ressources restent non vérifiées. Pas de copie approfondie. Sélectionnez le mode classique séparément.</string>
     <string name="image_check">Ressources JPEG vérifiées</string>

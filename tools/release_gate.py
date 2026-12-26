@@ -37,7 +37,7 @@ gradle=paths[0].read_text()
 code=int(re.search(r'versionCode (\d+)',gradle)[1])
 name=re.search("versionName '([^']+)'",gradle)[1]
 assert "applicationId 'com.nexvary.mc'" in gradle
-assert (name,code)==("1.5.1",11)
+assert (name,code)==("1.5.1",12)
 assert all(x in gradle for x in ("minSdk 29","compileSdk 35","targetSdk 35"))
 for arg in sys.argv[1:]:
     receipt=Path(arg)
@@ -49,3 +49,14 @@ for arg in sys.argv[1:]:
     assert apk.stat().st_size>0
     print(apk.name,hashlib.sha256(apk.read_bytes()).hexdigest())
 print('PASS',name,code,len(base),'keys x 10')
+
+# Guard the safety copy separately from translated-key coverage.
+pixel_terms = dict(en="pixels", ar="البكسلات", tr="piksellerde", de="Pixeln",
+                   fr="pixels", it="pixel", es="píxeles", ru="пикселях", fa="پیکسل", ur="پکسل")
+for language, term in pixel_terms.items():
+    copy = strings('' if language == 'en' else '-' + language)
+    note = copy['deep_note']
+    assert 'JPEG' in note and term in note, language
+    assert len({note, copy['standard_note'], copy['partial'], copy['resource_warning']}) == 4
+    assert 'hidden pixels' not in note and 'gizli pikseller' not in note
+print('PASS PDF disclosure guards x 10')

@@ -101,7 +101,7 @@
     <string name="standard_pdf">معیاری پی ڈی ایف</string>
     <string name="deep_pdf">گہری صفائی</string>
     <string name="standard_note">معیاری صفائی دستاویز کی خصوصیات ہٹاتی ہے۔ اندرونی میٹا ڈیٹا رہ سکتا ہے۔</string>
-    <string name="deep_note">گہری صفائی موافق JPEG بھی جانچتی ہے اور زیادہ وقت لیتی ہے۔ نظر آنے والا مواد اور پکسل میں پوشیدہ معلومات رہتی ہیں۔</string>
+    <string name="deep_note">گہرا موڈ دستاویز میں شامل معاون JPEG تصاویر بھی جانچتا ہے اور زیادہ وقت لے سکتا ہے۔ یہ نظر آنے والا مواد برقرار رکھتا ہے اور پکسلز میں چھپے ڈیٹا کو تلاش نہیں کرتا۔</string>
     <string name="embedded">تصاویر · موافق · نشان زدہ · غیر جانچ شدہ</string>
     <string name="resource_warning">کچھ وسائل کی تصدیق نہیں ہوئی۔ گہری نقل نہیں بنی۔ معیاری طریقہ الگ منتخب کریں۔</string>
     <string name="image_check">تصدیق شدہ JPEG</string>

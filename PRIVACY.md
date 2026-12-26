@@ -25,3 +25,9 @@ The development build checks that the selected file still matches the reviewed b
 تتحقق نسخة التطوير من تطابق الملف المحدد مع النسخة التي راجعتها قبل التنظيف. تحفظ المدخلات والنتائج الوسيطة خارج مجلد المشاركة، ثم تنقل إليه النسخة بعد اجتياز الفحص باسم مولّد. يفحص التطبيق بقايا الملفات الوسيطة عند بدء عملية جديدة بعد توقف مفاجئ. استخدم **حفظ نسخة** للاحتفاظ بالملفات المطلوبة خارج التخزين المؤقت.
 
 On the first sweep of a new process, managed copies become eligible for expiry at seven days from the last file timestamp. Saving or sharing refreshes that timestamp. Active in-process save leases and open external provider readers are skipped by cleanup. Android itself may evict cache data, especially after process death. A URI grant is not a permanent storage guarantee. Wait for recipients to finish before confirming a manual clear.
+
+## PDF cleaning in the 1.5.1 candidate
+
+Standard removes supported document properties. Embedded images can retain location and camera data. Deep mode also checks supported embedded JPEGs and strips targeted metadata. If a resource cannot be verified, no deep copy is exported. Choosing Standard is a separate decision. Neither mode redacts visible content or scans for information hidden in pixels. The app can remember a PDF mode locally if you explicitly choose to do so.
+
+يزيل الوضع القياسي خصائص المستند المدعومة. قد تحتفظ الصور المضمّنة بالموقع وبيانات الكاميرا. يفحص الوضع العميق أيضًا صور JPEG المضمّنة المدعومة ويزيل البيانات الوصفية المستهدفة. إذا تعذّر التحقق من مورد فلن تُصدّر نسخة عميقة. يتطلب استخدام الوضع القياسي اختيارًا منفصلًا. لا يحجب أي من الوضعين المحتوى المرئي ولا يفحص المعلومات المخفية داخل البكسلات. يمكن حفظ اختيار الوضع محليًا بطلب صريح منك.

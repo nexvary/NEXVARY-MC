@@ -101,7 +101,7 @@
     <string name="standard_pdf">PDF estándar</string>
     <string name="deep_pdf">PDF profundo</string>
     <string name="standard_note">El modo estándar elimina propiedades. Pueden quedar metadatos incrustados.</string>
-    <string name="deep_note">El profundo revisa también los JPEG compatibles. Tarda más. Conserva el contenido visible y los datos ocultos en píxeles.</string>
+    <string name="deep_note">El modo profundo también comprueba las imágenes JPEG incrustadas compatibles y puede tardar más. Conserva el contenido visible y no busca datos ocultos en los píxeles.</string>
     <string name="embedded">Imágenes · compatibles · con marcas · sin revisar</string>
     <string name="resource_warning">No se verificaron todos los recursos. Sin copia profunda. Selecciona el modo estándar por separado.</string>
     <string name="image_check">Recursos JPEG verificados</string>

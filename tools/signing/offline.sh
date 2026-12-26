@@ -28,7 +28,7 @@ if [[ "$1" == sign ]]; then
     unzip -p unsigned.apk META-INF/version-control-info.textproto | grep -Fx "  revision: \"${approved[0]}\""
     "$tools/zipalign" -c 4 unsigned.apk
     "$tools/aapt2" dump badging unsigned.apk > info
-    grep -q "^package: name='com.nexvary.mc' versionCode='11' versionName='1.5.1'" info
+    grep -q "^package: name='com.nexvary.mc' versionCode='12' versionName='1.5.1'" info
     if grep -Eq 'application-debuggable|^uses-permission.*android.permission' info; then exit 1; fi
     if "$tools/apksigner" verify unsigned.apk >/dev/null 2>&1; then exit 1; fi
 fi
