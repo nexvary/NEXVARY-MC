@@ -12,6 +12,11 @@ import java.security.*;
 import java.util.*;
 
 final class MetadataCleaner {
+    static final long BATCH_LIMIT=128L*1024*1024;
+    // Keep headroom without counting cache that Android might reclaim mid-review.
+    static boolean hasStageSpace(File file,long additionalBytes){
+        return new android.os.StatFs(file.getParent()).getAvailableBytes()>=additionalBytes+32L*1024*1024;
+    }
     static final int LIMIT=24*1024*1024;
     static final class Unsupported extends IOException {
         boolean signatureHint;
@@ -120,7 +125,7 @@ final class MetadataCleaner {
         try{
             Report result=inspectSnapshot(f,r,issue);
             if(r.stage){
-                if(new android.os.StatFs(f.getParent()).getAvailableBytes()<32L*1024*1024) throw new Unsupported("SPACE");
+                if(!hasStageSpace(f,0)) throw new Unsupported("SPACE");
                 r.staged=f;
             }
             return result;

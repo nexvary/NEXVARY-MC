@@ -207,4 +207,32 @@ public class AppearanceTest {
             files.fixture.cleanup();
         }
     }
+
+    @Test public void appearanceAndArabicSurviveRelaunch() throws Exception {
+        SharedPreferences prefs=ctx.getSharedPreferences("ui",0);
+        String oldTheme=prefs.getString(Page.THEME_KEY,null);
+        String oldLocale=prefs.getString("locale",null);
+        boolean system=(ctx.getResources().getConfiguration().uiMode &
+                Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES;
+        direction=View.LAYOUT_DIRECTION_RTL;
+        try{
+            for(String mode:new String[]{"dark","light","system","unknown"}){
+                assertTrue(prefs.edit().putString("locale","ar").putString(Page.THEME_KEY,mode).commit());
+                boolean expected=mode.equals("dark") || (!mode.equals("light") && system);
+                MainActivity main=open(MainActivity.class);
+                try{
+                    assertEquals(expected,main.dark());
+                    ui(()->{main.state.settings=true;main.render();});
+                    check(main,"settings-"+mode);
+                    AboutActivity about=open(AboutActivity.class);
+                    try{
+                        assertEquals(expected,about.dark());
+                        check(about,"about-"+mode);
+                    }finally{ui(about::finish);}
+                }finally{ui(main::finish);}
+            }
+        }finally{
+            prefs.edit().putString(Page.THEME_KEY,oldTheme).putString("locale",oldLocale).commit();
+        }
+    }
 }

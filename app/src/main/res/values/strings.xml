@@ -107,4 +107,8 @@
     <string name="image_check">Verified JPEG resources</string>
     <string name="remember_mode">Use this mode for all PDFs and remember it</string>
     <string name="space_limit">Cache limit or low space. Try fewer files.</string>
+    <string name="appearance">Appearance</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

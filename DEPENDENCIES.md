@@ -1,6 +1,6 @@
 # Dependencies and distribution
 
-The 1.5.0 development branch uses the existing Android 10+ runtime dependencies. Android supplies the image decoders and PDF renderer. It determines device codec support. The application does not ship a separate HEVC encoder or native PDF library. Native 16 KiB page alignment applies if shared libraries are added in future.
+The 1.5.1 development branch uses the existing Android 10+ runtime dependencies. Android supplies the image decoders and PDF renderer. It determines device codec support. The application does not ship a separate HEVC encoder or native PDF library. Native 16 KiB page alignment applies if shared libraries are added in future.
 
 | Runtime artifact | Version | Archive bytes | Role | License |
 | --- | --- | ---: | --- | --- |
@@ -20,7 +20,7 @@ The 1.4.0 release dependency graph supplies the baseline. The following artifact
 
 ### Build and test
 
-JDK 17, Gradle 8.7, Android Gradle Plugin 8.6.1 and Android SDK 35 build the app. JUnit 4.13.2 (EPL-1.0) and AndroidX Test runner 1.6.2 (Apache-2.0) are test-only. Do not distribute the test APK as a product.
+JDK 17, Gradle 8.7, Android Gradle Plugin 8.6.1 and Android SDK 35 build the app. JUnit 4.13.2 (EPL-1.0) and AndroidX Test runner 1.7.0 (Apache-2.0) are test-only. Do not distribute the test APK as a product.
 
 Run from the project root with the SDK installed. The last command lists bundled notices and any native libraries for inspection.
 

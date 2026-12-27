@@ -107,4 +107,8 @@
     <string name="image_check">Doğrulanan JPEG kaynakları</string>
     <string name="remember_mode">Bu modu tüm PDF dosyalarına uygula ve hatırla</string>
     <string name="space_limit">Geçici alan yetersiz. Daha az dosya deneyin.</string>
+    <string name="appearance">Görünüm</string>
+    <string name="theme_system">Sistem ayarını kullan</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
 </resources>

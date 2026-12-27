@@ -139,8 +139,9 @@ def process(asset, mime, language, old=False, deep=False):
     start("-a", "android.intent.action.SEND", "-d", uri, "-t", mime,
           "--grant-read-uri-permission", "--eu", "android.intent.extra.STREAM", uri)
     clean_label = "Create clean copies" if language == "en" else "إنشاء نسخ نظيفة"
-    if deep:
-        find_text("Deep PDF" if language == "en" else "التنظيف العميق لملف PDF", tap=True)
+    # Exercise an explicit standard selection and the unsaved default separately.
+    if mime == "application/pdf" and not deep and not old:
+        find_text("Standard PDF" if language == "en" else "التنظيف القياسي لملف PDF", tap=True)
     find_text(clean_label if old else clean_label + " · 1", tap=True)
     if mime == "application/pdf":
         find_text("DEEP_VERIFIED" if deep else "STANDARD_VERIFIED")
@@ -172,7 +173,7 @@ def run():
     upgrade = args.mode != "clean"
     require(upgrade == bool(args.previous), "Supply an official baseline for upgrades")
     require((args.mode == "chain") == bool(args.middle), "Supply an intermediate APK for chain only")
-    candidate_code = 11 if args.mode == "rc1-to-rc3" else 12
+    candidate_code = 11 if args.mode == "rc1-to-rc3" else 13
     baseline_code, baseline_version = {
         "recent": (8, "1.5.0"), "rc1": (9, "1.5.1"), "rc1-to-rc3": (9, "1.5.1")
     }.get(args.mode, (7, "1.4.0"))

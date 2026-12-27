@@ -107,4 +107,8 @@
     <string name="image_check">منابع JPEG تأییدشده</string>
     <string name="remember_mode">برای همهٔ PDFها اعمال و ذخیره شود</string>
     <string name="space_limit">فضای موقت کم است. پرونده‌های کمتری انتخاب کنید.</string>
+    <string name="appearance">نمای برنامه</string>
+    <string name="theme_system">مطابق سیستم</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_dark">تیره</string>
 </resources>
