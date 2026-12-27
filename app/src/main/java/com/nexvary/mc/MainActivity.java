@@ -120,7 +120,7 @@ public class MainActivity extends Page {
     // Register only while Back belongs to the app. At home the system owns Back.
     private Runnable unregisterBack;
 
-    @android.annotation.TargetApi(33)
+    @androidx.annotation.RequiresApi(33)
     private Runnable registerBack(){
         android.window.OnBackInvokedDispatcher dispatcher=getOnBackInvokedDispatcher();
         android.window.OnBackInvokedCallback callback=this::handleBack;

@@ -45,6 +45,9 @@ jobs:
       matrix:
         api: [29,30,31,32,33,34,35,36]
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: mc-b14
@@ -54,6 +57,8 @@ jobs:
           set -eo pipefail
           adb install -t outputs/apk/debug/app-debug.apk
           adb install -t outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          python3 -c "from tools.upgrade import find_text,shell,start; start(); find_text('Settings',tap=True); find_text('Language'); shell('input','keyevent','KEYCODE_BACK'); find_text('Choose files'); print('Settings Back PASS')"
+          adb shell am force-stop com.nexvary.mc
           adb shell am instrument -w com.nexvary.mc.test/androidx.test.runner.AndroidJUnitRunner | tee results.txt
           grep -E '^OK \([0-9]+ tests?\)' results.txt
           EOF
