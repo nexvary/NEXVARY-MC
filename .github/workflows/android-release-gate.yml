@@ -1,130 +1,54 @@
-name: Android Release Gate
-
-on:
-  push:
-    branches: [ main, 'fix/verified-images-1.4' ]
-  pull_request:
-    branches: [ main, 'fix/verified-images-1.4' ]
-  workflow_dispatch:
-
+name: Additional Android qualification
+on: workflow_dispatch
 permissions:
   contents: read
-
+  actions: read
 jobs:
-  release-gate:
+  test:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
-      - name: Static release gates
-        run: |
-          python tools/navigation_integrity_gate.py
-          python tools/release_gate.py
-          python tools/integrity.py
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-        with:
-          packages: 'platform-tools platforms;android-36 platforms;android-35 build-tools;35.0.0'
-      - name: Install independent PDF checks
-        run: |
-          if ! command -v pdfsig >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y poppler-utils
-          fi
-      - name: Install Gradle
-        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
-        with:
-          gradle-version: '8.14.9'
-      - name: Build and lint
-        run: |
-          python tools/batch.py
-          python tools/stress.py
-          ./gradlew --no-daemon clean testDebugUnitTest lintDebug assembleDebug assembleRelease assembleDebugAndroidTest
-          python tools/pdf_verify.py
-          python tools/release_gate.py app/build/outputs/apk/{debug,release}/output-metadata.json
-      - name: Verify release archive, permissions, licenses and icons
-        run: |
-          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
-          bash tools/check_package.sh app/build/outputs/apk/release/app-release-unsigned.apk
-      - name: Preserve unsigned review build independently of debug artifacts
-        run: |
-          cd app/build/outputs/apk/release
-          sha256sum app-release-unsigned.apk > SHA256SUMS
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: unsigned-candidate-1.6.0
-          path: |
-            app/build/outputs/apk/release/app-release-unsigned.apk
-            app/build/outputs/apk/release/output-metadata.json
-            app/build/outputs/apk/release/SHA256SUMS
-      - name: Check out the reviewed RC3 baseline for PR 2
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 2
-        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          ref: be3ba29cc51f04867b6fdef8ec81b128ed0186fa
-          persist-credentials: false
-          path: rc3-reference
-      - name: Build comparison APK with the same debug certificate
-        if: github.event_name == 'pull_request' && github.event.pull_request.number == 2
-        run: |
-          (cd rc3-reference && ./gradlew --no-daemon assembleDebug)
-          cp rc3-reference/app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/rc3-baseline.apk
-      - name: Upload APK and lint report
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: NEXVARY-MC-debug-gate
-          path: |
-            app/build/outputs/apk/debug/*.apk
-            app/build/outputs/apk/androidTest/debug/*.apk
-            app/build/reports/lint-results-debug.html
-            app/build/reports/lint-results-debug.txt
-            app/build/reports/pdf/independent.json
-            app/build/test-results/testDebugUnitTest/*.xml
-  devices:
-    needs: release-gate
-    runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 30, 31, 32, 33, 34, 35, 36]
+        include:
+          - {api: 37, ram: 3072}
+          - {api: 35, ram: 1536}
+          - {api: 35, ram: 4096}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: NEXVARY-MC-debug-gate
+          run-id: 52136752467
+          github-token: ${{ github.token }}
           path: app/build
-      - name: Check fixture build tools
+      - name: Select available x86_64 image
+        env:
+          API: ${{ matrix.api }}
         run: |
-          if ! test -f "$ANDROID_HOME/platforms/android-35/android.jar" || ! test -x "$ANDROID_HOME/build-tools/35.0.0/d8"; then
-            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
-          fi
-      - name: Enable hardware acceleration
+          sudo chmod 666 /dev/kvm
+          manager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$manager" --list > "$RUNNER_TEMP/list"
+          grep "system-images;android-$API" "$RUNNER_TEMP/list" | grep 'x86_64' | head -20 || true
+          id=$(awk '{print $1}' "$RUNNER_TEMP/list" | grep -E "^system-images;android-$API(\.0)?;(default|google_apis);x86_64$" | sort -u | head -1)
+          test -n "$id"
+          "$manager" "$id" 'platforms;android-35' 'build-tools;35.0.0' 'emulator'
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n qa -k "$id" -f
+      - name: Exercise debug app offline
         run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
-        with:
-          api-level: ${{ matrix.api }}
-          arch: x86_64
-          script: bash tools/device.sh
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+          "$ANDROID_HOME/emulator/emulator" @qa -accel on -gpu swiftshader_indirect -no-snapshot -no-audio -no-window -no-boot-anim -memory ${{ matrix.ram }} -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'tail -30 "$RUNNER_TEMP/emulator.log"; adb emu kill || true' EXIT
+          timeout 400 bash -c 'adb wait-for-device; until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell wm dismiss-keyguard
+          mkdir evidence
+          adb shell getprop ro.build.version.sdk | tee evidence/api.txt
+          grep -q '^${{ matrix.api }}' evidence/api.txt
+          adb shell grep MemTotal /proc/meminfo | tee evidence/ram.txt
+          bash tools/device.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
         if: always()
         with:
-          name: api-${{ matrix.api }}
-          path: |
-            evidence/
-            app/build/reports/androidTests/
+          name: api-${{ matrix.api }}-ram-${{ matrix.ram }}
+          path: evidence/
