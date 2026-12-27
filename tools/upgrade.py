@@ -214,6 +214,7 @@ def run():
             start()
             find_text("اختيار الملفات")
             require(saved_jpeg()==result["saved_jpeg"],"Intermediate copy changed")
+        print("Verified baseline, saved JPEG and Arabic preference",before)
         after = install(args.candidate, replace=True)
         require(before == after, "Installation identity changed")
         require(saved_jpeg() == result["saved_jpeg"], "User output changed during upgrade")
@@ -222,6 +223,10 @@ def run():
     label = "اختيار الملفات" if upgrade else "Choose files"
     start()
     find_text(label)
+    if upgrade:
+        result.update(identity_before=before,identity_after=after,retained_language="ar",status="DIRECT_PASS")
+        (evidence/"direct.json").write_text(json.dumps(result,indent=2))
+        print(json.dumps(result))
     (evidence/"home.png").write_bytes(cmd("adb", "exec-out", "screencap", "-p"))
     for asset, mime in [("6.jpg", "image/jpeg"), ("other.png", "image/png"),
                         ("other.webp", "image/webp"), ("heif.b64", "image/heic"), ("metadata.pdf", "application/pdf")]:
