@@ -1,0 +1,39 @@
+name: Verify original-signed MC 1.5.1
+on:
+  push:
+    branches: [qualification/mc-151-upgrade]
+permissions:
+  contents: read
+jobs:
+  signed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: be215d96aa1b533c107c717d8ac78141813c9b5f
+          persist-credentials: false
+      - name: Verify installer hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.5.1 -p '*.apk'
+          echo 'c0f197616c01bb5d1c9472458793cdea1f3fc6596a2b51ea807e7fb17c4454d1  NEXVARY-MC-1.5.1.apk' | sha256sum -c -
+          gh release download v1.5.0 -p '*.apk' -O recent.apk
+          echo '8ccaef43fc8c396437d57182af40a7975be197650e49d6b39bb50c29ebd77984  recent.apk' | sha256sum -c -
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          script: python3 tools/upgrade.py recent NEXVARY-MC-1.5.1.apk recent.apk
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: upgrade-${{ matrix.api }}
+          path: evidence/
