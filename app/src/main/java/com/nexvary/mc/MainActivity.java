@@ -297,7 +297,7 @@ public class MainActivity extends Page {
                 item.report=r=MetadataCleaner.preview(app,item.uri,item.probe,item.issue);
                 long bytes=0;
                 for(Item x:s.items) if(x.report!=null && x.report.staged!=null) bytes+=x.report.size;
-                if(bytes>128L*1024*1024) throw new MetadataCleaner.Unsupported("SPACE");
+                if(bytes>MetadataCleaner.BATCH_LIMIT) throw new MetadataCleaner.Unsupported("SPACE");
                 // A provider may return a PDF on retry even if the first probe failed
                 // before detection. Never export a newly discovered PDF without review.
                 if(r.pages>0){
@@ -697,7 +697,7 @@ public class MainActivity extends Page {
                 long total=f.length();
                 for(Item other:s.items)
                     if(other.report!=null && other.report.staged!=null) total+=other.report.size;
-                if(total>128L*1024*1024 || f.getParentFile().getUsableSpace()<f.length()+32L*1024*1024){
+                if(total>MetadataCleaner.BATCH_LIMIT || !MetadataCleaner.hasStageSpace(f,f.length())){
                     s.notice=R.string.space_limit;
                     return;
                 }
