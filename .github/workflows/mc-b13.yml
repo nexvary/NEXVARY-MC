@@ -1,0 +1,42 @@
+name: MC Build 13 qualification
+on:
+  push:
+    branches: [qualification/mc-151-b13]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 9b28ad23ff7f537dd06a950592b2fc4460716795
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build and check
+        run: bash gradlew lintDebug testDebugUnitTest assembleRelease assembleDebug assembleDebugAndroidTest
+      - name: Lint results
+        run: cat app/build/reports/lint-results-debug.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mc-b13-build
+          path: |
+            app/build/outputs/apk/
+            app/build/reports/
+      - name: Enable KVM
+        run: sudo chmod 666 /dev/kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: bash gradlew connectedDebugAndroidTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mc-b13-device-results
+          path: app/build/outputs/androidTest-results/
