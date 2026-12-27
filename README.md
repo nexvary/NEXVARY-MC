@@ -6,17 +6,17 @@
   <p>Review and remove supported metadata from images and documents on Android — offline, with the original preserved.</p>
   <p>Free and open source · Works offline · No ads, tracking or subscriptions</p>
   <p>
-    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.1/NEXVARY-MC-1.5.1.apk"><img src="brand/download-en.svg" width="288" alt="Download signed APK · NEXVARY MC 1.5.1"></a>
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.2/NEXVARY-MC-1.5.2.apk"><img src="brand/download-en.svg" width="288" alt="Download signed APK · NEXVARY MC 1.5.2"></a>
   </p>
-  <p>Android 10+ · 5.31 MiB · Apache-2.0</p>
+  <p>Android 10+ · Targets Android 16 · 5.31 MiB · Apache-2.0</p>
   <p>
-    <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.5.1">Release notes</a> &nbsp;·&nbsp;
-    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.1/SHA256SUMS">SHA-256</a> &nbsp;·&nbsp;
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.5.2">Release notes</a> &nbsp;·&nbsp;
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.2/SHA256SUMS">SHA-256</a> &nbsp;·&nbsp;
     <a href="https://nexvary.com/">Company website</a> &nbsp;·&nbsp;
     <a href="README.ar.md">العربية</a>
   </p>
   <p>
-    <img alt="Version 1.5.1" src="https://img.shields.io/badge/Release-v1.5.1-0B7180?style=flat-square">
+    <img alt="Version 1.5.2" src="https://img.shields.io/badge/Release-v1.5.2-0B7180?style=flat-square">
     <img alt="Android 10 and above" src="https://img.shields.io/badge/Android-10%2B-123247?style=flat-square&amp;logo=android&amp;logoColor=white">
     <img alt="Apache 2.0 license" src="https://img.shields.io/badge/License-Apache%202.0-B18B42?style=flat-square">
   </p>
@@ -65,9 +65,9 @@ Images and documents can contain metadata you never see when opening a file — 
 
 ## Supported formats
 
-You can update directly from the official 1.5.0 release without uninstalling the app.
+You can update directly from the official 1.5.1 release without uninstalling the app.
 
-| Input | Scope in 1.5.1 | Important limits |
+| Input | Scope in 1.5.2 | Important limits |
 | --- | --- | --- |
 | JPEG / JPG | Baseline and progressive. Strip APP and comment segments including EXIF, GPS, XMP and IPTC. | A scan-preserving path avoids recompression when safe. Orientation or color correction can require re-encoding. |
 | PNG | Static images, including transparency. Strip text, EXIF and time chunks while keeping compressed image data. | No APNG. Some color profiles and display transforms are unsupported. |
@@ -104,23 +104,23 @@ English · العربية · Türkçe · Español · Deutsch · Italiano · Fran
 
 ## Install and verify
 
-[Download the signed APK](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.1/NEXVARY-MC-1.5.1.apk) on your Android device and open it. If prompted, allow installation from your browser for this installation, then turn that permission off. To check the file, compare its SHA-256 with the value below.
+[Download the signed APK](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.2/NEXVARY-MC-1.5.2.apk) on your Android device and open it. If prompted, allow installation from your browser for this installation, then turn that permission off. To check the file, compare its SHA-256 with the value below.
 
 ```text
-c0f197616c01bb5d1c9472458793cdea1f3fc6596a2b51ea807e7fb17c4454d1
+66c5425d14fd3d12bfd0761b1af4993d1b07ff900f9f009804991bc04a31098c
 ```
 
 ## Developer resources
 
 ### Build and verify from source
 
-Use JDK 17, Android SDK platform 35, build tools 35.0.0 and the pinned Gradle 8.7 wrapper. Set ANDROID_HOME and run from the checkout.
+Use JDK 17, Android SDK platform 36, build tools 35.0.0 and the pinned Gradle 8.14.9 wrapper. Set ANDROID_HOME and run from the checkout.
 
 ```sh
 python3 tools/navigation_integrity_gate.py
 python3 tools/integrity.py
 python3 tools/batch.py
-git switch --detach v1.5.1
+git switch --detach v1.5.2
 ./gradlew clean testDebugUnitTest lintDebug assembleDebug assembleRelease
 python3 tools/release_gate.py app/build/outputs/apk/{debug,release}/output-metadata.json
 PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH" bash tools/check_package.sh app/build/outputs/apk/release/app-release-unsigned.apk
@@ -131,10 +131,10 @@ Run device tests on disposable emulators only. They save synthetic examples to P
 
 ```sh
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs NEXVARY-MC-1.5.1.apk
+apksigner verify --verbose --print-certs NEXVARY-MC-1.5.2.apk
 ```
 
-The SHA-256 of the 1.5.1 signing certificate is distinct from the APK digest. For updates, compare the certificate below and install the newer official APK over your existing app. Stop and check the source if Android refuses the update. Do not uninstall to bypass a signer mismatch.
+The SHA-256 of the 1.5.2 signing certificate is distinct from the APK digest. For updates, compare the certificate below and install the newer official APK over your existing app. Stop and check the source if Android refuses the update. Do not uninstall to bypass a signer mismatch.
 
 `0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0`
 

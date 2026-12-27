@@ -6,17 +6,17 @@
   <p>راجع البيانات الوصفية وأزل البيانات المدعومة من الصور والمستندات على أندرويد دون اتصال، مع الحفاظ على الملف الأصلي.</p>
   <p>مجاني ومفتوح المصدر · يعمل دون اتصال · بلا إعلانات أو تتبّع أو اشتراكات</p>
   <p>
-    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.1/NEXVARY-MC-1.5.1.apk"><img src="brand/download-ar.svg" width="288" alt="تحميل APK الموقّع · NEXVARY MC 1.5.1"></a>
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.2/NEXVARY-MC-1.5.2.apk"><img src="brand/download-ar.svg" width="288" alt="تحميل APK الموقّع · NEXVARY MC 1.5.2"></a>
   </p>
-  <p>أندرويد 10 فأحدث · 5.31 MiB · Apache-2.0</p>
+  <p>أندرويد 10 فأحدث · يستهدف أندرويد 16 · 5.31 MiB · Apache-2.0</p>
   <p>
-    <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.5.1">ملاحظات الإصدار</a> &nbsp;·&nbsp;
-    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.1/SHA256SUMS">SHA-256</a> &nbsp;·&nbsp;
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/tag/v1.5.2">ملاحظات الإصدار</a> &nbsp;·&nbsp;
+    <a href="https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.2/SHA256SUMS">SHA-256</a> &nbsp;·&nbsp;
     <a href="https://nexvary.com/">موقع الشركة</a> &nbsp;·&nbsp;
     <a href="README.md">English</a>
   </p>
   <p>
-    <img alt="Version 1.5.1" src="https://img.shields.io/badge/Release-v1.5.1-0B7180?style=flat-square">
+    <img alt="Version 1.5.2" src="https://img.shields.io/badge/Release-v1.5.2-0B7180?style=flat-square">
     <img alt="Android 10 and above" src="https://img.shields.io/badge/Android-10%2B-123247?style=flat-square&amp;logo=android&amp;logoColor=white">
     <img alt="Apache 2.0 license" src="https://img.shields.io/badge/License-Apache%202.0-B18B42?style=flat-square">
   </p>
@@ -65,9 +65,9 @@
 
 ## الصيغ المدعومة
 
-يمكن تحديث النسخة الرسمية 1.5.0 مباشرة دون حذف التطبيق.
+يمكن تحديث النسخة الرسمية 1.5.1 مباشرة دون حذف التطبيق.
 
-| الصيغة | نطاق العمل في 1.5.1 | أهم القيود |
+| الصيغة | نطاق العمل في 1.5.2 | أهم القيود |
 | --- | --- | --- |
 | JPEG / JPG | الصور العادية والتقدمية. إزالة مقاطع APP والتعليقات، بما يشمل EXIF وGPS وXMP وIPTC. | يُحفظ محتوى الصورة المضغوط متى كان ذلك آمنًا. قد يتطلب تصحيح الاتجاه أو الألوان إعادة الترميز. |
 | PNG | الصور الثابتة مع الشفافية. إزالة الكتل النصية وبيانات EXIF والوقت مع إبقاء بيانات الصورة المضغوطة. | لا يدعم صور APNG المتحركة وبعض ملفات الألوان وتحويلات العرض. |
@@ -93,23 +93,23 @@ English · العربية · Türkçe · Español · Deutsch · Italiano · Fran
 
 ## التثبيت والتحقق
 
-[نزّل ملف APK الموقّع](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.1/NEXVARY-MC-1.5.1.apk) وافتحه على جهاز أندرويد. إذا طلب النظام إذن التثبيت من المتصفح، فعّله لهذا التثبيت ثم أوقفه. للتحقق من الملف، قارن بصمة SHA-256 بالقيمة التالية.
+[نزّل ملف APK الموقّع](https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.2/NEXVARY-MC-1.5.2.apk) وافتحه على جهاز أندرويد. إذا طلب النظام إذن التثبيت من المتصفح، فعّله لهذا التثبيت ثم أوقفه. للتحقق من الملف، قارن بصمة SHA-256 بالقيمة التالية.
 
 ```text
-c0f197616c01bb5d1c9472458793cdea1f3fc6596a2b51ea807e7fb17c4454d1
+66c5425d14fd3d12bfd0761b1af4993d1b07ff900f9f009804991bc04a31098c
 ```
 
 ## موارد المطورين
 
 ### البناء والتحقق من المصدر
 
-ثبّت JDK 17 ومنصة Android SDK 35 وأدوات البناء 35.0.0 واضبط ANDROID_HOME. يستخدم المشروع Gradle 8.7. نفّذ الأوامر التالية واستخدم محاكيًا مخصصًا للاختبار لأن الاختبارات تحفظ صورًا اصطناعية.
+ثبّت JDK 17 ومنصة Android SDK 36 وأدوات البناء 35.0.0 واضبط ANDROID_HOME. يستخدم المشروع Gradle 8.14.9. نفّذ الأوامر التالية واستخدم محاكيًا مخصصًا للاختبار لأن الاختبارات تحفظ صورًا اصطناعية.
 
 ```sh
 python3 tools/navigation_integrity_gate.py
 python3 tools/integrity.py
 python3 tools/batch.py
-git switch --detach v1.5.1
+git switch --detach v1.5.2
 ./gradlew clean testDebugUnitTest lintDebug assembleDebug assembleRelease
 python3 tools/release_gate.py app/build/outputs/apk/{debug,release}/output-metadata.json
 PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH" bash tools/check_package.sh app/build/outputs/apk/release/app-release-unsigned.apk
@@ -120,10 +120,10 @@ PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH" bash tools/check_package.sh app/bu
 
 ```sh
 sha256sum -c SHA256SUMS
-apksigner verify --verbose --print-certs NEXVARY-MC-1.5.1.apk
+apksigner verify --verbose --print-certs NEXVARY-MC-1.5.2.apk
 ```
 
-بصمة SHA-256 لشهادة توقيع الإصدار 1.5.1 تختلف عن بصمة ملف APK. تأكد من مطابقة الشهادة عند التحديث، ثم ثبّت الإصدار الرسمي الأحدث فوق النسخة الحالية. إذا رفض أندرويد التحديث فتوقّف وراجع المصدر. لا تحذف التطبيق لتجاوز تعارض التوقيع.
+بصمة SHA-256 لشهادة توقيع الإصدار 1.5.2 تختلف عن بصمة ملف APK. تأكد من مطابقة الشهادة عند التحديث، ثم ثبّت الإصدار الرسمي الأحدث فوق النسخة الحالية. إذا رفض أندرويد التحديث فتوقّف وراجع المصدر. لا تحذف التطبيق لتجاوز تعارض التوقيع.
 
 `0d39b619663937e57e23453bdcdb3d5f952c4356f69608c8a65f9a4ebbd701a0`
 
