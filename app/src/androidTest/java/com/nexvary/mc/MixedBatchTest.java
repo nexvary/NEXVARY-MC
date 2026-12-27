@@ -448,4 +448,68 @@ public class MixedBatchTest {
             else prefs.edit().remove("deep").commit();
         }
     }
+    @Test public void largeRgbAndCompressedPdfThroughPickerAndShare() throws Exception {
+        Uri png=document(null,"image/png","synthetic-4096.png");
+        // Build a 24-bit RGB fixture to the target length, without a bitmap.
+        try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(cr.openOutputStream(png,"wt")))){
+            out.writeLong(0x89504e470d0a1a0aL);
+            PerformanceTest.chunk(out,"IHDR",new byte[]{0,0,16,0,0,0,16,0,8,2,0,0,0});
+            PerformanceTest.chunk(out,"tEXt","Author\0Synthetic".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            byte[] row=new byte[12289],noise=new byte[3300],block=new byte[32768];
+            Random random=new Random(160);
+            java.util.zip.Deflater z=new java.util.zip.Deflater(1);
+            try{
+                for(int y=0;y<4096;y++){
+                    random.nextBytes(noise);
+                    System.arraycopy(noise,0,row,1,noise.length);
+                    z.setInput(row);
+                    while(!z.needsInput()){
+                        int n=z.deflate(block);
+                        if(n>0) PerformanceTest.chunk(out,"IDAT",Arrays.copyOf(block,n));
+                    }
+                }
+                z.finish();
+                while(!z.finished()){
+                    int n=z.deflate(block);
+                    if(n>0) PerformanceTest.chunk(out,"IDAT",Arrays.copyOf(block,n));
+                }
+            }finally{z.end();}
+            PerformanceTest.chunk(out,"vpAg",new byte[14876139-out.size()-24]);
+            PerformanceTest.chunk(out,"IEND",new byte[0]);
+            assertEquals(14876139,out.size());
+        }
+        Uri pdf=document("modern.pdf","application/pdf","وثيقة-تجريبية.pdf");
+        byte[] pngHash=hash(png),pdfHash=hash(pdf);
+        activity=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        ClipData clip=ClipData.newRawUri("synthetic",png);
+        clip.addItem(new ClipData.Item(pdf));
+        for(boolean share:new boolean[]{false,true}){
+            inst.runOnMainSync(()->{
+                Intent input=new Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*");
+                input.setClipData(clip);
+                if(share) activity.receive(input);
+                else activity.onActivityResult(100,Activity.RESULT_OK,input);
+            });
+            fixture.waitForWork(activity);
+            assertEquals(2,activity.state.items.size());
+            MainActivity.Item image=activity.state.items.get(0),document=activity.state.items.get(1);
+            assertEquals(0,image.error);
+            assertEquals(0,document.error);
+            assertEquals(4096,image.report.width);
+            assertEquals(4096,image.report.height);
+            assertEquals(1,document.report.pages);
+            inst.runOnMainSync(()->{
+                document.report.deep=true;
+                activity.process(true);
+            });
+            fixture.waitForWork(activity);
+            assertTrue(image.issue.code,image.verified());
+            assertTrue(document.issue.code,document.verified());
+            Raster.verify(image.report.copy,image.report);
+            assertTrue(new PdfProcessor.Document(document.report.copy).fields.isEmpty());
+            assertArrayEquals(pngHash,hash(png));
+            assertArrayEquals(pdfHash,hash(pdf));
+        }
+    }
 }

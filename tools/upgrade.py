@@ -34,6 +34,8 @@ def shell(*args):
 
 def verify(apk, code, version):
     digest = sha256(apk.read_bytes()).hexdigest()
+    if code == 14:
+        require(digest == "66c5425d14fd3d12bfd0761b1af4993d1b07ff900f9f009804991bc04a31098c", "Unexpected 1.5.2 bytes")
     if code == 13:
         require(digest == "c0f197616c01bb5d1c9472458793cdea1f3fc6596a2b51ea807e7fb17c4454d1", "Unexpected 1.5.1 bytes")
     if code == 10:
@@ -167,7 +169,7 @@ def saved_jpeg():
 
 def run():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("clean", "upgrade", "previous", "recent", "chain", "rc1", "rc1-to-rc3"))
+    parser.add_argument("mode", choices=("clean", "upgrade", "from152", "previous", "recent", "chain", "rc1", "rc1-to-rc3"))
     parser.add_argument("candidate", type=Path)
     parser.add_argument("previous", nargs="?", type=Path)
     parser.add_argument("middle", nargs="?", type=Path)
@@ -175,10 +177,10 @@ def run():
     upgrade = args.mode != "clean"
     require(upgrade == bool(args.previous), "Supply an official baseline for upgrades")
     require((args.mode == "chain") == bool(args.middle), "Supply an intermediate APK for chain only")
-    candidate_code = 11 if args.mode == "rc1-to-rc3" else 14
-    candidate_version = "1.5.1" if candidate_code == 11 else "1.5.2"
+    candidate_code = 11 if args.mode == "rc1-to-rc3" else 15
+    candidate_version = "1.5.1" if candidate_code == 11 else "1.6.0"
     baseline_code, baseline_version = {
-        "previous": (13, "1.5.1"), "recent": (8, "1.5.0"), "rc1": (9, "1.5.1"), "rc1-to-rc3": (9, "1.5.1")
+        "from152": (14, "1.5.2"), "previous": (13, "1.5.1"), "recent": (8, "1.5.0"), "rc1": (9, "1.5.1"), "rc1-to-rc3": (9, "1.5.1")
     }.get(args.mode, (7, "1.4.0"))
     serial = cmd("adb", "get-serialno").decode().strip()
     require(serial.startswith("emulator-") and "1" in (shell("getprop","ro.kernel.qemu"),shell("getprop","ro.boot.qemu")),

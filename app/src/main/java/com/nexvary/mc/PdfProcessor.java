@@ -212,14 +212,14 @@ final class PdfProcessor {
 
         private boolean signatureHint;
         private boolean protectionHint() throws InterruptedIOException {
-            boolean range = false, signature = false;
             for (pos = 0; pos < data.length; pos++) {
                 if ((pos & 65535) == 0) checkCancelled();
                 if (data[pos] != '/') continue;
                 if (at("/Encrypt") && endsName(8)) return true;
-                if (at("/ByteRange") && endsName(10)) range = true;
-                if (at("/Sig") && endsName(4)) signature = true;
-                if (signature && range) { signatureHint=true; return true; }
+                if ((at("/ByteRange") && endsName(10)) || (at("/Sig") && endsName(4))) {
+                    signatureHint=true;
+                    return true;
+                }
             }
             return false;
         }
@@ -466,14 +466,32 @@ final class PdfProcessor {
         private void readIndex(int start) throws IOException {
             indexed=true;
             Node latest=revision(start);
-            expect("startxref"); require(number(token())==start);
-            endOfFile();
+            expect("startxref");
+            int pointer=number(token());
+            boolean linear=pointer==0 && latest.dict.containsKey("Prev") && scalar(latest.get("Prev"))>start;
+            if(linear){
+                // In a linearized PDF the first trailer points forward to the main table.
+                // The final startxref points back to this first section.
+                pos=8;
+                skip();
+                Node hints=indirect(0,pos);
+                require(hints.dict!=null && hints.is("Linearized","1") && scalar(hints.get("L"))==data.length);
+            } else {
+                require(pointer==start);
+                endOfFile();
+            }
             size=scalar(latest.get("Size"));
             Node cursor=latest;
             while(cursor.dict.containsKey("Prev")){
-                fields.add("PDF revisions");
+                if(!linear) fields.add("PDF revisions");
                 int prev=scalar(cursor.get("Prev"));
                 cursor=revision(prev);
+                if(linear){
+                    require(!cursor.dict.containsKey("Prev"));
+                    expect("startxref");
+                    require(number(token())==start);
+                    endOfFile();
+                }
                 if(!latest.dict.containsKey("Root")) latest.dict.put("Root",cursor.get("Root"));
                 if(!latest.dict.containsKey("Info") && cursor.dict.containsKey("Info"))
                     latest.dict.put("Info",cursor.get("Info"));
@@ -511,7 +529,7 @@ final class PdfProcessor {
             int startxref=number(token());
             require(startxref>0 && startxref<data.length);
             pos=startxref;
-            if(!at("xref") || tail.substring(0,marker).contains("/Prev") ||
+            if(!at("xref") || text(0,Math.min(1024,data.length)).contains("/Linearized") || tail.substring(0,marker).contains("/Prev") ||
                     tail.substring(0,marker).contains("/XRefStm")) readIndex(startxref);
             else classic();
             validate();
@@ -645,6 +663,32 @@ final class PdfProcessor {
         private boolean inlineOrUnknown;
         private final Set<Integer> contentStreams = new HashSet<>();
 
+        // A complete, direct 8-bit raw sample plane has no independent EXIF or XMP container.
+        // Reject masks, predictors and trailing deflate payloads on this path.
+        private boolean rawSamples(Node n) throws IOException {
+            if(n.length<=0 || !n.is("BitsPerComponent","8") || n.dict.containsKey("SMask") ||
+                    n.dict.containsKey("Mask") || n.dict.containsKey("Alternates") ||
+                    n.dict.containsKey("ImageMask") || n.dict.containsKey("DecodeParms")) return false;
+            int channels=n.is("ColorSpace","/DeviceGray")?1:n.is("ColorSpace","/DeviceRGB")?3:0;
+            if(channels==0) return false;
+            long expected=(long)scalar(n.get("Width"))*scalar(n.get("Height"))*channels;
+            if(!n.dict.containsKey("Filter")) return n.length==expected;
+            if(!n.is("Filter","/FlateDecode")) return false;
+            java.util.zip.Inflater decoder=new java.util.zip.Inflater();
+            try{
+                decoder.setInput(data,n.offset,n.length);
+                byte[] block=new byte[16384];
+                while(!decoder.finished()){
+                    checkCancelled();
+                    int count=decoder.inflate(block);
+                    expected-=count;
+                    if(expected<0 || (count==0 && !decoder.finished())) return false;
+                }
+                return expected==0 && decoder.getRemaining()==0;
+            }catch(java.util.zip.DataFormatException e){throw new IOException(e);}
+            finally{decoder.end();}
+        }
+
         void resources(boolean rewrite) throws IOException {
             images = supported = tagged = skipped = 0;
             for (int id : live) {
@@ -652,6 +696,10 @@ final class PdfProcessor {
                 Node n = objects.get(id);
                 if (n.is("Subtype", "/Image")) {
                     images++;
+                    if(rawSamples(n)){
+                        supported++;
+                        continue;
+                    }
                     if (images > 256 || !n.is("Filter", "/DCTDecode") ||
                         n.length < 4 || n.length > 4194304 || n.get("Length").ref != 0 ||
                         !n.is("BitsPerComponent","8") || n.dict.containsKey("SMask") ||
@@ -933,7 +981,8 @@ final class PdfProcessor {
                 ++pos;
             } else if (UINT.matcher(s).matches()) {
                 int saved = pos;
-                if ("0".equals(token()) && "R".equals(token())) {
+                skip();
+                if (at("0") && "0".equals(token()) && atReference()) {
                     n.ref = number(s);
                     require(n.ref > 0);
                 } else pos = saved;
@@ -942,6 +991,11 @@ final class PdfProcessor {
                     || s.equals("true") || s.equals("false") || s.equals("null") || NUMBER.matcher(s).matches());
             }
             return n;
+        }
+
+        private boolean atReference() throws IOException {
+            skip();
+            return at("R") && "R".equals(token());
         }
 
         void expect(String s) throws IOException { require(s.equals(token())); }

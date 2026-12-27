@@ -182,10 +182,18 @@ public class PdfStructureTest {
         assertArrayEquals(data,Files.readAllBytes(f.toPath()));
     }
 
+    @Test public void signatureMarkerBeforeBrokenOffset() throws IOException {
+        String raw=new String(Files.readAllBytes(fixture.toPath()),StandardCharsets.ISO_8859_1);
+        refuse(raw.replace("/Metadata","/ByteRange").getBytes(StandardCharsets.ISO_8859_1),"PROTECTED");
+    }
+
     @Test public void modernAndBrokenIndex() throws IOException {
         byte[] bytes=Files.readAllBytes(new File("src/androidTest/assets/modern.pdf").toPath());
         assertEquals(17467,bytes.length);
         rewrite("modern",bytes,1);
+        for(String name:Arrays.asList("linear","hybrid")){
+            rewrite(name,Files.readAllBytes(new File("src/androidTest/assets/"+name+".pdf").toPath()),1);
+        }
         String source=new String(bytes,StandardCharsets.ISO_8859_1);
         refuse(source.replace("/Predictor 12","/Predictor 88").getBytes(StandardCharsets.ISO_8859_1),"PDF_COMPLEX");
         refuse(source.replace("/First 32","/First 99").getBytes(StandardCharsets.ISO_8859_1),"PDF_COMPLEX");
