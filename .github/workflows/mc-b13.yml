@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 9b28ad23ff7f537dd06a950592b2fc4460716795
+          ref: be215d96aa1b533c107c717d8ac78141813c9b5f
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -23,7 +23,7 @@ jobs:
         run: cat app/build/reports/lint-results-debug.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: mc-b13-build
+          name: mc-b13-final
           path: |
             app/build/outputs/apk/
             app/build/reports/
@@ -38,5 +38,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mc-b13-device-results
+          name: mc-b13-final-results
           path: app/build/outputs/androidTest-results/
