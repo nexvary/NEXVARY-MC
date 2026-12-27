@@ -78,7 +78,7 @@ for profile in "${profiles[@]}"; do
     fi
     adb shell am instrument -w -e appearance "$profile" -e class com.nexvary.mc.AppearanceTest \
         com.nexvary.mc.test/androidx.test.runner.AndroidJUnitRunner | tee "evidence/ui-$profile.txt"
-    grep -Eq '^OK \(1 test[s]?\)' "evidence/ui-$profile.txt"
+    grep -Eq '^OK \(2 tests\)' "evidence/ui-$profile.txt"
     adb exec-out run-as "$app" cat files/ui-audit.txt >"evidence/ui-$profile-audit.txt"
     [[ "$(grep -c ' PASS$' "evidence/ui-$profile-audit.txt")" -eq "$count" ]]
     for f in $(read_device run-as "$app" ls files | grep -E "^ui-[a-z]{2}-$pattern-(compare|fields)\\.png$"); do
