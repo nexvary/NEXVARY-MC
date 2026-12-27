@@ -47,7 +47,10 @@
     <string name="share_all">Doğrulanmış kopyaları paylaş</string>
     <string name="total">Dosya sayısı</string>
     <string name="cleaned">Temizlendi</string>
-    <string name="animation">Animasyonlarda kare kaybı riski var.</string>
+    <string name="frames">Kareler</string>
+    <string name="animation">Bu animasyon desteklenmeyen özellikler kullanıyor. Özgün dosyayı koruyun.</string>
+    <string name="frames_checked">Kare verileri, süreleri ve boyutları doğrulandı</string>
+    <string name="retry_save">Kaydedilemeyen kopyaları tekrar kaydet</string>
     <string name="protected_pdf">Korumalı, şifreli veya imzalı PDF</string>
     <string name="complex_pdf">Desteklenmeyen PDF yapısı, formları veya sürümleri</string>
     <string name="conversion">Bu HEIF görüntüsünü PNG biçimine dönüştür. Boyut artabilir. Aslı değişmez.</string>

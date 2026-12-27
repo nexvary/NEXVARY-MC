@@ -47,7 +47,10 @@
     <string name="share_all">مشاركة النسخ المتحقق منها</string>
     <string name="total">إجمالي الملفات</string>
     <string name="cleaned">تم التنظيف</string>
-    <string name="animation">لا يمكن تنظيف الصور المتحركة دون فقدان إطارات.</string>
+    <string name="frames">الإطارات</string>
+    <string name="animation">تحتوي هذه الحركة على خصائص غير مدعومة. احتفظ بالأصل.</string>
+    <string name="frames_checked">تم التحقق من بيانات الإطارات وتوقيتها وأبعادها</string>
+    <string name="retry_save">إعادة حفظ النسخ التي فشل حفظها</string>
     <string name="protected_pdf">ملف PDF محمي أو مشفّر أو موقّع</string>
     <string name="complex_pdf">بنية أو نماذج أو مراجعات PDF غير مدعومة</string>
     <string name="conversion">تحويل صورة HEIF هذه إلى PNG. قد يزداد حجم الملف. يبقى الأصل دون تغيير.</string>

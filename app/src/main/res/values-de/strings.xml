@@ -47,7 +47,10 @@
     <string name="share_all">Geprüfte Kopien teilen</string>
     <string name="total">Dateien insgesamt</string>
     <string name="cleaned">Bereinigt</string>
-    <string name="animation">Bei Animationen könnten Bilder verloren gehen.</string>
+    <string name="frames">Einzelbilder</string>
+    <string name="animation">Diese Animation enthält nicht unterstützte Funktionen. Original behalten.</string>
+    <string name="frames_checked">Bilddaten, Zeitablauf und Abmessungen geprüft</string>
+    <string name="retry_save">Fehlgeschlagene Speichervorgänge wiederholen</string>
     <string name="protected_pdf">Geschützte, verschlüsselte oder signierte PDF</string>
     <string name="complex_pdf">Nicht unterstützte PDF-Struktur, Formulare oder Revisionen</string>
     <string name="conversion">Dieses HEIF in PNG umwandeln. Die Datei kann größer werden. Das Original bleibt erhalten.</string>

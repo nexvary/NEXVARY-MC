@@ -47,7 +47,10 @@
     <string name="share_all">Share verified copies</string>
     <string name="total">Total files</string>
     <string name="cleaned">Cleaned</string>
-    <string name="animation">Animated files cannot be cleaned without losing frames.</string>
+    <string name="frames">Frames</string>
+    <string name="animation">This animation uses unsupported features. Keep the original.</string>
+    <string name="frames_checked">Verified frame data, timing and dimensions</string>
+    <string name="retry_save">Save failed copies again</string>
     <string name="protected_pdf">Protected, encrypted or signed PDF</string>
     <string name="complex_pdf">Unsupported PDF structure, forms or revisions</string>
     <string name="conversion">Convert this HEIF image to PNG. File size may increase. The original stays unchanged.</string>

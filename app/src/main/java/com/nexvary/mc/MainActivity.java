@@ -18,7 +18,7 @@ import java.util.concurrent.*;
 public class MainActivity extends Page {
     static final String[] LANGS={"English","العربية","Türkçe","Español","Deutsch","Italiano","Français","اردو","فارسی","Русский"};
     static final String[] TAGS={"en","ar","tr","es","de","it","fr","ur","fa","ru"};
-    static final String[] TYPES={"image/jpeg","image/jpg","image/png","image/webp","image/heic","image/heif","application/pdf"};
+    static final String[] TYPES={"image/jpeg","image/jpg","image/png","image/apng","image/gif","image/webp","image/heic","image/heif","application/pdf"};
     static final int PAGE_SIZE=8;
 
     static class Item {
@@ -27,7 +27,7 @@ public class MainActivity extends Page {
         volatile String name="",declared="";
         volatile int error,stage;
         volatile boolean cancelled;
-        boolean excluded,duplicate,saved,saveFailed;
+        boolean excluded,duplicate,saved,saveFailed,customTarget;
         Boolean retryDeep;
         String reason="";
         Diagnostic issue=new Diagnostic();
@@ -161,7 +161,7 @@ public class MainActivity extends Page {
         page();
         logo(104);
         text(getString(R.string.app_name),30);
-        text("JPEG · PNG · WebP · HEIF/HEIC · PDF",16).setTextColor(accent());
+        text("JPEG · PNG · APNG · GIF · WebP · HEIF/HEIC · PDF",16).setTextColor(accent());
         text(getString(R.string.about_text),16);
         button(getString(R.string.select_photos),v->pickImages(),true);
         text(getString(R.string.limits),14);
@@ -308,7 +308,7 @@ public class MainActivity extends Page {
             item.reason="";
             jobs.add(item);
         }
-        if(!jobs.isEmpty()) submit(jobs,false);
+        if(!jobs.isEmpty()) submit(jobs,state.results);
     }
     void process(boolean clean){
         List<Item> jobs=new ArrayList<>();
@@ -573,6 +573,7 @@ public class MainActivity extends Page {
     static List<String> inspected(String format){
         return switch(format){
             case "JPEG" -> Arrays.asList("EXIF","XMP","IPTC/APP13","COM");
+            case "GIF" -> Arrays.asList("Comment","XMP");
             case "WEBP","HEIF" -> Arrays.asList("EXIF","XMP");
             case "PNG" -> Arrays.asList("EXIF","tEXt","iTXt","zTXt","tIME");
             case "PDF" -> Arrays.asList("PDF Info","XMP","PDF ID");
@@ -589,7 +590,7 @@ public class MainActivity extends Page {
         // Negative claims apply to inspected containers only, never to
         // information that might occur in another tag, stream or visible text.
         for(String key:inspected(r.format)) states.putIfAbsent(key,partial?R.string.pending:R.string.absent);
-        if("PDF".equals(r.format)) return states;
+        if("PDF".equals(r.format) || "GIF".equals(r.format)) return states;
         if(!"JPEG".equals(r.format)) states.putIfAbsent("IPTC/APP13",R.string.unsupported);
         for(String key:Arrays.asList("EXIF 0x0112","GPS","Make","Model","Serial","DateTimeOriginal","Software")){
             int status=R.string.pending;
@@ -615,13 +616,14 @@ public class MainActivity extends Page {
         Map<String,Integer> states=fieldStates(x);
         text(getString(R.string.before),20);
         fileSummary(r,r.format,r.size);
+        if(r.frames>0) text(pair(getString(R.string.frames),String.valueOf(r.frames)),16);
         text(pair(getString(R.string.fields),String.valueOf(fields(r).size())),16);
         if(x.verified()){
             text("✓ "+getString(unchangedPng(r)?R.string.already_clean:R.string.after),20).setTextColor(accent());
             fileSummary(r,outputFormat(r.copy),r.copy.length());
             if(r.reencoded) text(getString(R.string.encoded),15);
             text(pair(getString(R.string.removed),String.valueOf(Collections.frequency(states.values(),R.string.removed))),16);
-            text(getString(r.pages>0?R.string.page_check:R.string.pixel_check),15);
+            text(getString(r.pages>0?R.string.page_check:r.frames>0?R.string.frames_checked:R.string.pixel_check),15);
         }
         text(getString(R.string.metadata_status),20);
         for(Map.Entry<String,Integer> entry:states.entrySet()){
@@ -680,6 +682,12 @@ public class MainActivity extends Page {
         for(Item item:state.items){
             if(!item.excluded && item.error!=0 && item.error!=R.string.cancel){
                 button(getString(R.string.retry_failed),v->retryFailed(),false);
+                break;
+            }
+        }
+        for(Item item:state.items){
+            if(item.verified() && !item.saved && item.saveFailed && !item.customTarget){
+                button(getString(R.string.retry_save),v->saveCopies(null,true),false);
                 break;
             }
         }
@@ -883,6 +891,7 @@ public class MainActivity extends Page {
         return switch(suffix(f)){
             case "jpg","jpeg" -> "image/jpeg";
             case "png" -> "image/png";
+            case "gif" -> "image/gif";
             case "webp" -> "image/webp";
             case "heic" -> "image/heic";
             case "pdf" -> "application/pdf";
@@ -946,6 +955,7 @@ public class MainActivity extends Page {
         }catch(RuntimeException e){state.exporting=null;toast(R.string.no_handler);}
     }
     void exportCopy(Item item,Uri target){
+        item.customTarget=true;
         Session session=state;
         ContentResolver cr=getApplicationContext().getContentResolver();
         session.run(Collections.singletonList(item),()->{
@@ -1005,20 +1015,25 @@ public class MainActivity extends Page {
     }
     void save(Item item){saveCopies(item);}
     void saveAll(){saveCopies(null);}
-    void saveCopies(Item one){
+    void saveCopies(Item one){saveCopies(one,false);}
+    void saveCopies(Item one,boolean retryOnly){
         ContentResolver cr=getApplicationContext().getContentResolver();
         Session s=state;
         List<Item> jobs=new ArrayList<>();
         for(Item item:s.items)
-            if((one==null || item==one) && item.verified() && !item.saved) jobs.add(item);
+            if((one==null || item==one) && item.verified() && !item.saved &&
+                    (!retryOnly || (item.saveFailed && !item.customTarget))) jobs.add(item);
         if(jobs.isEmpty()) return;
         s.run(jobs,()->{
             for(Item item:jobs){
-                item.saveFailed=false;
                 s.progress(item,1);
                 try{
                     s.checkpoint();
-                    if(!s.cancel && !item.cancelled) saveCopy(cr,s,item);
+                    if(!s.cancel && !item.cancelled) {
+                        item.customTarget=false;
+                        saveCopy(cr,s,item);
+                        if(item.saved) item.saveFailed=false;
+                    }
                 }catch(Exception|OutOfMemoryError e){item.issue=new Diagnostic();item.issue.phase="SAVE";item.issue.fail(e,item.report);item.saveFailed=true;s.notice=R.string.failed;}
                 finally{
                     if(s.cancel && !item.saved && !item.saveFailed) item.cancelled=true;

@@ -47,7 +47,10 @@
     <string name="share_all">هم‌رسانی نسخه‌های تأییدشده</string>
     <string name="total">مجموع فایل‌ها</string>
     <string name="cleaned">پاک شد</string>
-    <string name="animation">ممکن است فریم‌های پویانمایی از بین بروند.</string>
+    <string name="frames">فریم‌ها</string>
+    <string name="animation">این پویانمایی ویژگی پشتیبانی‌نشده دارد. فایل اصلی را نگه دارید.</string>
+    <string name="frames_checked">داده، زمان‌بندی و ابعاد فریم‌ها تأیید شد</string>
+    <string name="retry_save">ذخیرهٔ دوبارهٔ نسخه‌های ناموفق</string>
     <string name="protected_pdf">PDF محافظت‌شده، رمزگذاری‌شده یا امضاشده</string>
     <string name="complex_pdf">ساختار، فرم‌ها یا ویرایش‌های PDF پشتیبانی نمی‌شوند</string>
     <string name="conversion">این تصویر HEIF به PNG تبدیل شود. حجم فایل ممکن است بیشتر شود. اصل تغییر نمی‌کند.</string>

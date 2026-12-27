@@ -52,6 +52,61 @@ public class MixedBatchTest {
         return digest.digest();
     }
 
+    @Test public void animatedCopiesAndFailureOnlyRetry() throws Exception {
+        Intent multiple=new Intent(ctx,MainActivity.class).setAction(Intent.ACTION_SEND_MULTIPLE)
+                .setType("*/*").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        ArrayList<Uri> inputs=new ArrayList<>();
+        List<byte[]> hashes=new ArrayList<>();
+        for(String name:new String[]{"motion.gif","motion.png","poster.png","motion.webp","lossy.webp","exif.webp","still.gif"}){
+            Uri uri=document("motion/"+name,"image/"+name.substring(name.lastIndexOf('.')+1),name);
+            inputs.add(uri);
+            hashes.add(hash(uri));
+        }
+        Uri damaged=document(null,"image/gif","broken.gif");
+        inputs.add(damaged);
+        multiple.putParcelableArrayListExtra(Intent.EXTRA_STREAM,inputs);
+        activity=(MainActivity)inst.startActivitySync(multiple);
+        fixture.waitForWork(activity);
+        List<MainActivity.Item> items=activity.state.items;
+        assertEquals(8,items.size());
+        assertTrue(items.get(7).error!=0);
+        CountDownLatch gate=DeviceTest.holdWorker(activity);
+        try {
+            inst.runOnMainSync(()->{activity.process(true);activity.state.pause(true);});
+        } finally { gate.countDown(); }
+        Thread.sleep(400);
+        assertTrue(activity.state.paused);
+        for(MainActivity.Item item:items) assertFalse(item.verified());
+        inst.runOnMainSync(()->activity.state.pause(false));
+        fixture.waitForWork(activity);
+        List<File> successes=new ArrayList<>();
+        for(int i=0;i<7;i++){
+            MainActivity.Item item=items.get(i);
+            assertTrue(i+" "+item.issue.report,item.verified());
+            File result=item.report.copy;
+            successes.add(result);
+            assertEquals(i==2?3:i==6?1:4,item.report.frames);
+            assertFalse(new String(java.nio.file.Files.readAllBytes(result.toPath()),
+                    java.nio.charset.StandardCharsets.ISO_8859_1).contains("SyntheticPrivate"));
+            assertArrayEquals(hashes.get(i),hash(inputs.get(i)));
+        }
+        replace(damaged,"motion/still.gif");
+        inst.runOnMainSync(activity::retryFailed);
+        fixture.waitForWork(activity);
+        assertTrue(items.get(7).verified());
+        for(int i=0;i<7;i++) assertSame(successes.get(i),items.get(i).report.copy);
+        items.get(0).saveFailed=true;
+        items.get(1).saveFailed=true;
+        items.get(1).customTarget=true;
+        inst.runOnMainSync(()->activity.saveCopies(null,true));
+        fixture.waitForWork(activity);
+        assertTrue(items.get(0).saved);
+        assertFalse(items.get(0).saveFailed);
+        for(int i=1;i<8;i++) assertFalse(items.get(i).saved);
+        inst.runOnMainSync(activity::clear);
+        fixture.waitForWork(activity);
+    }
+
     @Test public void manifestAndRouting() throws Exception {
         if("true".equals(androidx.test.platform.app.InstrumentationRegistry.getArguments().getString("lab")))
             new CrossUidShare().run();
@@ -69,7 +124,7 @@ public class MixedBatchTest {
         assertFalse(provider.exported);
         assertTrue(provider.grantUriPermissions);
         for(String action:new String[]{Intent.ACTION_SEND,Intent.ACTION_SEND_MULTIPLE})
-            for(String mime:new String[]{"image/jpeg","image/png","image/webp",
+            for(String mime:new String[]{"image/jpeg","image/png","image/webp","image/gif","image/apng",
                     "image/heic","image/heif","application/pdf"}){
                 Intent intent=new Intent(action).setType(mime).setPackage(ctx.getPackageName());
                 ResolveInfo match=pm.resolveActivity(intent,PackageManager.MATCH_DEFAULT_ONLY);

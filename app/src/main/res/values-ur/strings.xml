@@ -47,7 +47,10 @@
     <string name="share_all">تصدیق شدہ نقلیں شیئر کریں</string>
     <string name="total">کل فائلیں</string>
     <string name="cleaned">صاف شدہ</string>
-    <string name="animation">متحرک تصاویر کے فریم ضائع ہو سکتے ہیں۔</string>
+    <string name="frames">فریم</string>
+    <string name="animation">اس اینیمیشن میں غیر معاون خصوصیات ہیں۔ اصل فائل محفوظ رکھیں۔</string>
+    <string name="frames_checked">فریموں کا ڈیٹا، وقت اور ابعاد جانچ لیے گئے</string>
+    <string name="retry_save">ناکام نقول دوبارہ محفوظ کریں</string>
     <string name="protected_pdf">محفوظ، خفیہ یا دستخط شدہ PDF</string>
     <string name="complex_pdf">PDF کی ساخت، فارم یا ترامیم غیر معاون ہیں</string>
     <string name="conversion">یہ HEIF تصویر PNG میں بدلیں۔ فائل بڑی ہو سکتی ہے۔ اصل محفوظ رہے گی۔</string>

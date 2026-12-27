@@ -47,7 +47,10 @@
     <string name="share_all">Compartir copias verificadas</string>
     <string name="total">Total de archivos</string>
     <string name="cleaned">Limpiados</string>
-    <string name="animation">Las animaciones podrían perder fotogramas.</string>
+    <string name="frames">Fotogramas</string>
+    <string name="animation">La animación contiene funciones no admitidas. Conserva el original.</string>
+    <string name="frames_checked">Datos, tiempos y dimensiones de los fotogramas verificados</string>
+    <string name="retry_save">Reintentar guardados fallidos</string>
     <string name="protected_pdf">PDF protegido, cifrado o firmado</string>
     <string name="complex_pdf">Estructura, formularios o revisiones PDF no compatibles</string>
     <string name="conversion">Convertir esta imagen HEIF a PNG. Puede aumentar de tamaño. Se conserva el original.</string>

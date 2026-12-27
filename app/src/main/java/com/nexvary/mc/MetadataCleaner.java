@@ -41,7 +41,7 @@ final class MetadataCleaner {
         final List<Integer> labels=new ArrayList<>();
         final Set<String> retained=new LinkedHashSet<>();
         String format;
-        int width,height,pages,orientation;
+        int width,height,pages,orientation,frames;
         long size=-1;
         boolean convert,nativeHeif,reencoded;
         byte[] hash;
@@ -155,6 +155,7 @@ final class MetadataCleaner {
             }
             issue.phase="ANALYZE";
             switch(r.format){
+                case "GIF": Gif.inspect(f,r); return r;
                 case "PNG": case "WEBP": Raster.inspect(f,r); return r;
                 case "HEIF": Heif.inspect(f,r); return r;
                 case "PDF": PdfProcessor.inspect(f,r); return r;
@@ -309,6 +310,7 @@ final class MetadataCleaner {
                 case "JPEG" -> ".jpg";
                 case "HEIF" -> before.convert?".png":".heic";
                 case "PNG" -> ".png";
+                case "GIF" -> ".gif";
                 case "WEBP" -> ".webp";
                 case "PDF" -> ".pdf";
                 default -> throw new Unsupported();
@@ -323,6 +325,7 @@ final class MetadataCleaner {
                     try{jpeg(src,scratch,encoded,before);}
                     finally{Files.deleteIfExists(scratch.toPath());}
                     break;
+                case "GIF": Gif.clean(src,encoded,before); break;
                 case "PNG": case "WEBP": Raster.clean(src,encoded,before); break;
                 case "PDF": PdfProcessor.clean(src,encoded,before); break;
                 case "HEIF": Heif.clean(src,encoded,before); break;

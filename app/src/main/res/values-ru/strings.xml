@@ -47,7 +47,10 @@
     <string name="share_all">Отправить проверенные копии</string>
     <string name="total">Всего файлов</string>
     <string name="cleaned">Очищено</string>
-    <string name="animation">В анимации могут потеряться кадры.</string>
+    <string name="frames">Кадры</string>
+    <string name="animation">Функции этой анимации не поддерживаются. Сохраните оригинал.</string>
+    <string name="frames_checked">Данные, время показа и размеры кадров проверены</string>
+    <string name="retry_save">Повторить неудачные сохранения</string>
     <string name="protected_pdf">Защищённый, зашифрованный или подписанный PDF</string>
     <string name="complex_pdf">Неподдерживаемая структура, формы или редакции PDF</string>
     <string name="conversion">Преобразовать HEIF в PNG. Размер может увеличиться. Оригинал не изменится.</string>

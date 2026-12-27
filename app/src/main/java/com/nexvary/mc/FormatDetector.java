@@ -13,6 +13,7 @@ final class FormatDetector {
         String header=new String(h,StandardCharsets.ISO_8859_1);
         if(header.startsWith("\377\330\377")) return "JPEG";
         if(header.startsWith("\211PNG\r\n\032\n")) return "PNG";
+        if(header.startsWith("GIF87a") || header.startsWith("GIF89a")) return "GIF";
         if(header.startsWith("RIFF") && header.startsWith("WEBP",8)) return "WEBP";
         if(header.startsWith("ftyp",4)) return "HEIF";
         if(header.startsWith("%PDF-")) return "PDF";

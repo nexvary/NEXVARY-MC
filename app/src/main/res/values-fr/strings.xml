@@ -47,7 +47,10 @@
     <string name="share_all">Partager les copies vérifiées</string>
     <string name="total">Total de fichiers</string>
     <string name="cleaned">Nettoyés</string>
-    <string name="animation">Les animations risquent de perdre des images.</string>
+    <string name="frames">Images de l’animation</string>
+    <string name="animation">Cette animation utilise des fonctions non prises en charge. Conservez l’original.</string>
+    <string name="frames_checked">Données, durée et dimensions des images vérifiées</string>
+    <string name="retry_save">Réessayer les enregistrements échoués</string>
     <string name="protected_pdf">PDF protégé, chiffré ou signé</string>
     <string name="complex_pdf">Structure, formulaires ou révisions PDF non pris en charge</string>
     <string name="conversion">Convertir cette image HEIF en PNG. La taille peut augmenter. L’original est préservé.</string>
