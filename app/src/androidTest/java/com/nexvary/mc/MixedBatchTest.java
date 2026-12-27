@@ -245,8 +245,15 @@ public class MixedBatchTest {
             for(int i=0;i<activity.body.getChildCount();i++){
                 android.view.View view=activity.body.getChildAt(i);
                 if(view instanceof android.widget.RadioGroup group){
-                    assertTrue(((android.widget.RadioButton)group.getChildAt(0)).isChecked());
-                    group.getChildAt(1).performClick();
+                    android.widget.RadioButton standard=(android.widget.RadioButton)group.getChildAt(0);
+                    android.widget.RadioButton deep=(android.widget.RadioButton)group.getChildAt(1);
+                    assertTrue(deep.isChecked());
+                    assertFalse(standard.isChecked());
+                    standard.performClick();
+                    assertTrue(standard.isChecked());
+                    assertFalse(items.get(4).report.deep);
+                    deep.performClick();
+                    assertTrue(deep.isChecked());
                     break;
                 }
             }
