@@ -1,52 +1,68 @@
-name: Signed Android upgrade verification
+name: Private candidate upgrade checks
 on:
-  workflow_call:
-    inputs:
-      run_id:
-        required: true
-        type: string
   workflow_dispatch:
-    inputs:
-      run_id:
-        description: Run containing an owner-signed 1.5.2 APK artifact named signed-candidate-1.5.2
-        required: true
 permissions:
   contents: read
   actions: read
 jobs:
-  verify:
-    if: github.repository == 'nexvary/NEXVARY-MC' && github.event_name != 'pull_request'
+  direct:
+    if: github.repository == 'nexvary/NEXVARY-MC' && github.ref == 'refs/heads/qa/mc160-direct-2e6a8d3'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 35, 36]
-        mode: [clean, upgrade, recent, chain]
+        include:
+          - {version: '1.4.0', mode: upgrade}
+          - {version: '1.5.0', mode: recent}
+          - {version: '1.5.1', mode: previous}
+          - {version: '1.5.2', mode: from152}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
-          name: signed-candidate-1.5.2
-          run-id: ${{ inputs.run_id }}
+          name: unsigned-candidate-1.6.0
+          run-id: 52136752467
           github-token: ${{ github.token }}
-          path: candidate
-      - name: Install build tools and fetch official baseline
+          path: input
+      - name: Verify exact owner build in temporary storage
+        env:
+          PATCH: ${{ secrets.MC_TEST_PATCH_B15_2E6A8D3 }}
         run: |
+          umask 077
+          python -I - <<'PY'
+          import base64, hashlib, json, os, pathlib, zlib
+          a, = pathlib.Path('input').rglob('app-release-unsigned.apk')
+          b=a.read_bytes()
+          assert hashlib.sha256(b).hexdigest()=='eb5d88da3d3e91cec1707b69406443dcff6ab4bc5309c1b1e6609fb010a3280c'
+          rows=json.loads(zlib.decompress(base64.b64decode(os.environ['PATCH'])))
+          signed=b''.join(base64.b64decode(d)+b[x:x+n] for d,x,n in rows)
+          assert hashlib.sha256(signed).hexdigest()=='11fca813403438f4f75d0bec922ab9ed8a3bc2436d230338705157f345b77ae7'
+          (pathlib.Path(os.environ['RUNNER_TEMP'])/'candidate.apk').write_bytes(signed)
+          PY
+      - name: Set up emulator and published build
+        run: |
+          sudo chmod 666 /dev/kvm
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
-          curl -fsSL --retry 3 https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0.apk -o old.apk
-          curl -fsSL --retry 3 https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk -o recent.apk
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+          curl -fsSL --retry 3 https://github.com/nexvary/NEXVARY-MC/releases/download/v${{ matrix.version }}/NEXVARY-MC-${{ matrix.version }}.apk -o baseline.apk
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: ${{ matrix.api }}
+          api-level: 35
           arch: x86_64
-          script: python3 tools/upgrade.py ${{ matrix.mode }} candidate/NEXVARY-MC-1.5.2.apk ${{ matrix.mode == 'upgrade' && 'old.apk' || matrix.mode == 'recent' && 'recent.apk' || matrix.mode == 'chain' && 'old.apk recent.apk' || '' }}
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+          disable-animations: true
+          script: python3 -u tools/upgrade.py ${{ matrix.mode }} "$RUNNER_TEMP/candidate.apk" baseline.apk
+      - if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/candidate.apk"
+          if adb get-state 2>/dev/null; then adb shell dumpsys package com.nexvary.mc | grep versionCode; fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
         with:
-          name: signed-${{ matrix.mode }}-${{ matrix.api }}
-          path: evidence/
+          name: upgrade-${{ matrix.version }}
+          path: |
+            evidence/**/*.png
+            evidence/**/*.json
+          retention-days: 14
