@@ -114,4 +114,5 @@
     <string name="pause_queue">Nach aktuellen Dateien pausieren</string>
     <string name="resume_queue">Fortsetzen</string>
     <string name="retry_failed">Fehlgeschlagene erneut versuchen</string>
+    <string name="already_clean">Bereits bereinigt · keine Zielfelder</string>
 </resources>

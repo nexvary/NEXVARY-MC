@@ -114,4 +114,5 @@
     <string name="pause_queue">Пауза после текущих файлов</string>
     <string name="resume_queue">Продолжить</string>
     <string name="retry_failed">Повторить для файлов с ошибками</string>
+    <string name="already_clean">Уже очищено · целевых полей нет</string>
 </resources>

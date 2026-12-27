@@ -87,4 +87,18 @@ public class RasterDeviceTest {
             catch(IOException expected) {}
         }
     }
+
+    @Test public void preserveRgbDisplayProfile() throws Exception {
+        try(InputStream in=InstrumentationRegistry.getInstrumentation().getContext()
+                .getAssets().open("synthetic-icc.png")){
+            Files.copy(in,src.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        MetadataCleaner.Report r=new MetadataCleaner.Report();
+        r.format="PNG";
+        Raster.inspect(src,r);
+        assertTrue(r.fields.isEmpty());
+        assertTrue(r.retained.contains("iCCP"));
+        Raster.clean(src,dst,r);
+        assertArrayEquals(Files.readAllBytes(src.toPath()),Files.readAllBytes(dst.toPath()));
+    }
 }

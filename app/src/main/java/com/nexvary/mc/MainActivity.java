@@ -554,6 +554,9 @@ public class MainActivity extends Page {
         text(pair(getString(R.string.file_format),format)+"   "+pair(getString(R.string.file_size),size(bytes)),16);
         text(dimensions(r),16);
     }
+    static boolean unchangedPng(MetadataCleaner.Report r){
+        return "PNG".equals(r.format) && r.fields.isEmpty() && r.copy!=null;
+    }
     static int cleanResult(Item x){
         if(x.verified()) return R.string.cleaned;
         if(x.excluded) return R.string.skipped;
@@ -614,7 +617,7 @@ public class MainActivity extends Page {
         fileSummary(r,r.format,r.size);
         text(pair(getString(R.string.fields),String.valueOf(fields(r).size())),16);
         if(x.verified()){
-            text("✓ "+getString(R.string.after),20).setTextColor(accent());
+            text("✓ "+getString(unchangedPng(r)?R.string.already_clean:R.string.after),20).setTextColor(accent());
             fileSummary(r,outputFormat(r.copy),r.copy.length());
             if(r.reencoded) text(getString(R.string.encoded),15);
             text(pair(getString(R.string.removed),String.valueOf(Collections.frequency(states.values(),R.string.removed))),16);
@@ -830,6 +833,7 @@ public class MainActivity extends Page {
             },false);
             button(getString(R.string.retry),v->retry(item),false);
         }else if(item.verified()){
+            if(unchangedPng(r)) text(getString(R.string.already_clean),16);
             text("✓ "+getString(R.string.after)+" · "+outputFormat(r.copy)+" · "+size(r.copy.length()),16).setTextColor(accent());
             button(getString(R.string.compare),v->compare(item),false);
             if("OPEN_OUTPUT".equals(item.issue.phase)){text(getString(R.string.no_handler)+" "+item.issue.code,15);problem(item);}

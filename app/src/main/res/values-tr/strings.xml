@@ -114,4 +114,5 @@
     <string name="pause_queue">Geçerli dosyalardan sonra duraklat</string>
     <string name="resume_queue">Sürdür</string>
     <string name="retry_failed">Başarısız olanları yeniden dene</string>
+    <string name="already_clean">Zaten temiz · hedef alan yok</string>
 </resources>

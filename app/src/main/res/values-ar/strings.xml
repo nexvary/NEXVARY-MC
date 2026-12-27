@@ -114,4 +114,5 @@
     <string name="pause_queue">إيقاف مؤقت بعد الملفات الحالية</string>
     <string name="resume_queue">استئناف</string>
     <string name="retry_failed">إعادة محاولة الملفات الفاشلة</string>
+    <string name="already_clean">نظيف بالفعل · لا توجد حقول مستهدفة</string>
 </resources>

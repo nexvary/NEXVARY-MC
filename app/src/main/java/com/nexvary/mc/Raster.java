@@ -16,7 +16,7 @@ final class Raster {
 
     private static final long PNG = 0x89504e470d0a1a0aL;
     private static final Set<String> PNG_CORE = new HashSet<>(Arrays.asList(
-            "IHDR","PLTE","tRNS","cHRM","gAMA","sRGB","IDAT","IEND"));
+            "IHDR","PLTE","tRNS","cHRM","gAMA","sRGB","iCCP","IDAT","IEND"));
 
     private static void check(boolean ok) throws IOException {
         if (!ok) throw new IOException();
@@ -169,6 +169,55 @@ final class Raster {
         }
     }
 
+    // Preserve bounded RGB matrix/TRC display profiles byte-for-byte. Reject unknown
+    // tag families (including metadata dictionaries), truncated and trailing streams.
+    private static void profile(RandomAccessFile in,int n,int type) throws IOException {
+        if(n<4 || n>1048576 || (type!=2 && type!=3 && type!=6))
+            throw new MetadataCleaner.Unsupported("COLOR");
+        byte[] compressed=new byte[n];
+        in.readFully(compressed);
+        int i=0;
+        while(i<n && compressed[i]!=0) {
+            int ch=compressed[i++]&255;
+            check(ch>=32 && (ch<=126 || ch>=161) && i<=79);
+        }
+        check(i>0 && i+2<n && compressed[i+1]==0);
+        Inflater z=new Inflater();
+        try {
+            z.setInput(compressed,i+2,n-i-2);
+            byte[] raw=new byte[1048577];
+            int length=0;
+            while(!z.finished()){
+                int k=z.inflate(raw,length,raw.length-length);
+                check(k!=0 || z.finished());
+                length+=k;
+                check(length<raw.length);
+            }
+            check(z.getRemaining()==0 && length>=132);
+            java.nio.ByteBuffer b=java.nio.ByteBuffer.wrap(raw);
+            check(b.getInt(0)==length && b.getInt(36)==0x61637370);
+            if(b.getInt(12)!=0x6d6e7472 || b.getInt(16)!=0x52474220 || b.getInt(20)!=0x58595a20)
+                throw new MetadataCleaner.Unsupported("COLOR");
+            int count=b.getInt(128);
+            check(count>=7 && count<=32 && 132+12*count<=length);
+            Set<String> required=new HashSet<>(Arrays.asList("rXYZ","gXYZ","bXYZ","wtpt","rTRC","gTRC","bTRC"));
+            Set<String> seen=new HashSet<>();
+            for(int j=132;j<132+12*count;j+=12){
+                String name=new String(raw,j,4,StandardCharsets.US_ASCII);
+                check(seen.add(name));
+                if(!required.remove(name) && !Arrays.asList("desc","cprt","chad","bkpt","chrm").contains(name))
+                    throw new MetadataCleaner.Unsupported("COLOR");
+                int offset=b.getInt(j+4),size=b.getInt(j+8);
+                check(offset>=132+12*count && offset%4==0 && size>=8 && offset<=length-size);
+                String kind=new String(raw,offset,4,StandardCharsets.US_ASCII);
+                if(name.endsWith("XYZ") || name.endsWith("pt")) check(kind.equals("XYZ ") && size>=20);
+                if(name.endsWith("TRC")) check((kind.equals("curv") || kind.equals("para")) && size>=12);
+            }
+            check(required.isEmpty());
+        }catch(DataFormatException e){throw new IOException(e);}
+        finally{z.end();}
+    }
+
     private static Plan png(RandomAccessFile in, MetadataCleaner.Report r) throws IOException {
         check(in.readLong()==PNG);
         Plan p=new Plan();
@@ -227,7 +276,11 @@ final class Raster {
                         check(!data && ((type==0 && n==2) || (type==2 && n==6) ||
                                 (type==3 && n>0 && n<=palette)));
                         break;
-                    case "sRGB": check(!data && palette==0 && n==1 && in.readUnsignedByte()<=3); break;
+                    case "iCCP":
+                        check(!data && palette==0 && !seen.contains("sRGB"));
+                        profile(in,n,type);
+                        break;
+                    case "sRGB": check(!seen.contains("iCCP") && !data && palette==0 && n==1 && in.readUnsignedByte()<=3); break;
                     case "gAMA": check(!data && palette==0 && n==4 && in.readInt()>0); break;
                     case "cHRM": check(!data && palette==0 && n==32); break;
                     case "IDAT":
@@ -235,7 +288,7 @@ final class Raster {
                     case "IEND": check(data && n==0 && start+12==in.length()); rows.finish(); break;
                     case "acTL": case "fcTL": case "fdAT":
                         throw new MetadataCleaner.Unsupported("ANIMATION");
-                    case "cICP": case "mDCV": case "cLLI": case "iCCP":
+                    case "cICP": case "mDCV": case "cLLI":
                         throw new MetadataCleaner.Unsupported("COLOR");
                     default:
                         check(Character.isLowerCase(k.charAt(0)));

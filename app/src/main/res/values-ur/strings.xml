@@ -114,4 +114,5 @@
     <string name="pause_queue">موجودہ فائلوں کے بعد روکیں</string>
     <string name="resume_queue">جاری رکھیں</string>
     <string name="retry_failed">ناکام فائلوں کی دوبارہ کوشش</string>
+    <string name="already_clean">پہلے ہی صاف ہے · مطلوبہ فیلڈ نہیں</string>
 </resources>

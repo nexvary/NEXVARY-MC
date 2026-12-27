@@ -114,4 +114,5 @@
     <string name="pause_queue">مکث پس از فایل‌های جاری</string>
     <string name="resume_queue">ادامه</string>
     <string name="retry_failed">تلاش دوباره برای موارد ناموفق</string>
+    <string name="already_clean">از قبل پاک است · فیلد هدفی نیست</string>
 </resources>

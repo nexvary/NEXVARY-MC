@@ -114,4 +114,5 @@
     <string name="pause_queue">Pause after current files</string>
     <string name="resume_queue">Resume</string>
     <string name="retry_failed">Retry failed files</string>
+    <string name="already_clean">Already clean · no targeted fields</string>
 </resources>

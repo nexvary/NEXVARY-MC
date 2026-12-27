@@ -114,4 +114,5 @@
     <string name="pause_queue">Suspendre après les fichiers en cours</string>
     <string name="resume_queue">Reprendre</string>
     <string name="retry_failed">Réessayer les échecs</string>
+    <string name="already_clean">Déjà nettoyé · aucun champ ciblé</string>
 </resources>

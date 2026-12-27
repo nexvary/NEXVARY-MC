@@ -114,4 +114,5 @@
     <string name="pause_queue">Pausar tras los archivos actuales</string>
     <string name="resume_queue">Reanudar</string>
     <string name="retry_failed">Reintentar los fallidos</string>
+    <string name="already_clean">Ya está limpio · sin campos objetivo</string>
 </resources>
