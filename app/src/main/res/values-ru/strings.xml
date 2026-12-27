@@ -26,7 +26,7 @@
     <string name="author">Автор</string>
     <string name="time">Дата</string>
     <string name="thumbnail">Миниатюра</string>
-    <string name="limits">До 100 файлов · По 24 МиБ</string>
+    <string name="limits">До 1000 файлов с учётом памяти и места</string>
     <string name="settings">Настройки</string>
     <string name="compare">До и после</string>
     <string name="verified">Проверено</string>
@@ -70,7 +70,7 @@
     <string name="producer">Изготовитель</string>
     <string name="custom_pdf">Особые поля</string>
     <string name="clear_warning">Дождитесь завершения отправки. Сохранённые файлы останутся на устройстве.</string>
-    <string name="pdf_limit">Ограничение PDF · 8 МиБ и 32 страницы</string>
+    <string name="pdf_limit">PDF превышает возможности устройства. Выберите меньший документ.</string>
     <string name="check_result">Независимая проверка</string>
     <string name="clean_result">Результат очистки</string>
     <string name="orientation">Ориентация EXIF</string>
@@ -111,4 +111,7 @@
     <string name="theme_system">Как в системе</string>
     <string name="theme_light">Светлое</string>
     <string name="theme_dark">Тёмное</string>
+    <string name="pause_queue">Пауза после текущих файлов</string>
+    <string name="resume_queue">Продолжить</string>
+    <string name="retry_failed">Повторить для файлов с ошибками</string>
 </resources>

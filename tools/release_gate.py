@@ -37,7 +37,7 @@ gradle=paths[0].read_text()
 code=int(re.search(r'versionCode (\d+)',gradle)[1])
 name=re.search("versionName '([^']+)'",gradle)[1]
 assert "applicationId 'com.nexvary.mc'" in gradle
-assert (name,code)==("1.5.2",14)
+assert (name,code)==("1.6.0",15)
 assert all(x in gradle for x in ("minSdk 29","compileSdk 36","targetSdk 36"))
 for arg in sys.argv[1:]:
     receipt=Path(arg)

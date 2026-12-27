@@ -96,13 +96,13 @@ public class PdfStructureTest {
         Map<String, String> refused = new HashMap<>();
         for (String name : Arrays.asList("signed", "double", "encrypted", "password"))
             refused.put(name, "PROTECTED");
-        for (String name : Arrays.asList("form", "attachment", "annotation", "revised", "damaged"))
+        for (String name : Arrays.asList("form", "attachment", "annotation", "damaged"))
             refused.put(name, "PDF_COMPLEX");
-        refused.put("pages33", "PDF_LIMIT");
         Map<String, Integer> accepted = new HashMap<>();
         accepted.put("arabic", 1);
         accepted.put("pages31", 31);
         accepted.put("pages32", 32);
+        accepted.put("pages33", 33); accepted.put("revised", 2);
         try (ZipInputStream zip = new ZipInputStream(
                 Base64.getMimeDecoder().wrap(new FileInputStream(LAB)))) {
             for (ZipEntry entry; (entry = zip.getNextEntry()) != null;) {
@@ -164,8 +164,8 @@ public class PdfStructureTest {
             Arrays.fill(bytes, xref, newOffset, (byte)' ');
             bytes[newOffset - 1] = 10;
             System.arraycopy(newTail.getBytes(StandardCharsets.ISO_8859_1), 0, bytes, newOffset, newTail.length());
-            if (delta > 0) refuse(bytes, "PDF_LIMIT");
-            else rewrite("bytes" + total, bytes, 2);
+
+            rewrite("bytes" + total, bytes, 2);
         }
     }
 
@@ -180,5 +180,14 @@ public class PdfStructureTest {
         assertEquals("RESOURCE",assertThrows(MetadataCleaner.Unsupported.class,
             ()->doc.resources(true)).getMessage());
         assertArrayEquals(data,Files.readAllBytes(f.toPath()));
+    }
+
+    @Test public void modernAndBrokenIndex() throws IOException {
+        byte[] bytes=Files.readAllBytes(new File("src/androidTest/assets/modern.pdf").toPath());
+        assertEquals(17467,bytes.length);
+        rewrite("modern",bytes,1);
+        String source=new String(bytes,StandardCharsets.ISO_8859_1);
+        refuse(source.replace("/Predictor 12","/Predictor 88").getBytes(StandardCharsets.ISO_8859_1),"PDF_COMPLEX");
+        refuse(source.replace("/First 32","/First 99").getBytes(StandardCharsets.ISO_8859_1),"PDF_COMPLEX");
     }
 }

@@ -26,7 +26,7 @@
     <string name="author">Autor</string>
     <string name="time">Fecha</string>
     <string name="thumbnail">Miniatura</string>
-    <string name="limits">Hasta 100 archivos · 24 MiB cada uno</string>
+    <string name="limits">Hasta 1000 archivos según el espacio y la memoria</string>
     <string name="settings">Ajustes</string>
     <string name="compare">Antes y después</string>
     <string name="verified">Verificados</string>
@@ -70,7 +70,7 @@
     <string name="producer">Productor</string>
     <string name="custom_pdf">Campos personalizados</string>
     <string name="clear_warning">Espera a que termine el envío. Se conservarán los archivos guardados.</string>
-    <string name="pdf_limit">Límite de PDF · 8 MiB y 32 páginas</string>
+    <string name="pdf_limit">El PDF supera la capacidad del dispositivo. Prueba uno menor.</string>
     <string name="check_result">Verificación independiente</string>
     <string name="clean_result">Resultado de limpieza</string>
     <string name="orientation">Orientación EXIF</string>
@@ -111,4 +111,7 @@
     <string name="theme_system">Según el sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
+    <string name="pause_queue">Pausar tras los archivos actuales</string>
+    <string name="resume_queue">Reanudar</string>
+    <string name="retry_failed">Reintentar los fallidos</string>
 </resources>

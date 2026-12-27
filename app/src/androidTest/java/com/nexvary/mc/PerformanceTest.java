@@ -234,9 +234,9 @@ public final class PerformanceTest {
             Uri big=png(256,256,true);
             cancel(big);
             runBatch("png-23MiB",1,big);
-            for(int[] wh:new int[][]{{6000,4000},{8000,6000},{12000,9000}}) {
+            for(int[] wh:new int[][]{{4096,4096},{6000,4000},{8000,6000},{8000,8000},{12000,9000},{16320,12240}}) {
                 Uri oversize=png(wh[0],wh[1],false);
-                reject("png-"+wh[0]*wh[1]/1000000+"MP",oversize);
+                runBatch("png-"+wh[0]*wh[1]/1000000+"MP",1,oversize);
             }
             Uri alpha=png(4000,3000,false);
             if(vm.maxMemory()/10>=12000000L) {
@@ -258,7 +258,7 @@ public final class PerformanceTest {
                     } finally { image.recycle(); }
                 });
                 runBatch("jpeg-12MP",1,photo);
-            } else reject("png-12MP-low-heap",alpha);
+            } else runBatch("png-12MP-low-heap",1,alpha);
             runBatch("jpeg-after-stress",100,jpeg);
             output.println("complete,"+Build.VERSION.SDK_INT);
             assertFalse(output.checkError());

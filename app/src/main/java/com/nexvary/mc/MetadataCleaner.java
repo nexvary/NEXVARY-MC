@@ -12,12 +12,12 @@ import java.security.*;
 import java.util.*;
 
 final class MetadataCleaner {
-    static final long BATCH_LIMIT=128L*1024*1024;
     // Keep headroom without counting cache that Android might reclaim mid-review.
     static boolean hasStageSpace(File file,long additionalBytes){
         return new android.os.StatFs(file.getParent()).getAvailableBytes()>=additionalBytes+32L*1024*1024;
     }
-    static final int LIMIT=24*1024*1024;
+    // Container offsets and chunk sizes are signed ints. The disk budget is checked first.
+    static final int LIMIT=Integer.MAX_VALUE-64;
     static final class Unsupported extends IOException {
         boolean signatureHint;
         Unsupported(){this("FORMAT");}
@@ -88,14 +88,19 @@ final class MetadataCleaner {
             f=File.createTempFile("input-", ".tmp",c.getCacheDir());
             try(OutputStream out=new FileOutputStream(f)){
                 byte[] block=new byte[32768];
-                int total=0;
+                long total=0, nextCheck=0;
                 while(true){
                     if(report.cancelled.getAsBoolean()) throw new InterruptedIOException();
                     issue.phase="READ";
                     int n=in.read(block);
                     if(n==-1) break;
                     if(n==0) throw new IOException();
-                    if((total+=n)>LIMIT) throw new Unsupported("LIMIT");
+                    total+=n;
+                    if(total>LIMIT) throw new Unsupported("FILE_SIZE_LIMIT");
+                    if(total>=nextCheck){
+                        if(!hasStageSpace(f,n)) throw new Unsupported("SPACE");
+                        nextCheck=total+1048576;
+                    }
                     if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
                     issue.phase="WRITE";
                     out.write(block,0,n);
@@ -201,7 +206,7 @@ final class MetadataCleaner {
     }
 
     private static long maxPixels(){
-        return Math.min(16000000L,Runtime.getRuntime().maxMemory()/10);
+        return Runtime.getRuntime().maxMemory()/10;
     }
 
     private static Bitmap decode(File source) throws IOException {
@@ -309,6 +314,7 @@ final class MetadataCleaner {
                 default -> throw new Unsupported();
             };
             // Stage outside the FileProvider root. Only a successful verifier can publish a copy.
+            if(!hasStageSpace(src,src.length())) throw new Unsupported("SPACE");
             encoded=File.createTempFile("encoded-", ".tmp",cache);
             before.issue.phase="CLEAN";
             switch(before.format){

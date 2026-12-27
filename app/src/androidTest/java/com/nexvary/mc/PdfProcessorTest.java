@@ -124,6 +124,7 @@ public class PdfProcessorTest {
                     case "arabic" -> 1;
                     case "pages31" -> 31;
                     case "pages32" -> 32;
+                    case "pages33" -> 33; case "revised" -> 2;
                     default -> 0;
                 };
                 if (pages > 0) {
@@ -138,8 +139,8 @@ public class PdfProcessorTest {
                 } else {
                     String reason = switch (name) {
                         case "signed", "double", "password", "encrypted" -> "PROTECTED";
-                        case "pages33" -> "PDF_LIMIT";
-                        case "annotation", "form", "attachment", "revised", "damaged" -> "PDF_COMPLEX";
+
+                        case "annotation", "form", "attachment", "damaged" -> "PDF_COMPLEX";
                         default -> throw new AssertionError(name);
                     };
                     try {
@@ -187,5 +188,20 @@ public class PdfProcessorTest {
                 catch(InterruptedIOException expected){assertEquals(before,read(src));}
             }
         }
+    }
+
+    @Test public void compressedObjectsAndPredictor() throws IOException {
+        try(InputStream in=InstrumentationRegistry.getInstrumentation().getContext().getAssets().open("modern.pdf")){
+            Files.copy(in,src.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        assertEquals(17467,src.length());
+        MetadataCleaner.Report report=new MetadataCleaner.Report();
+        report.deep=true;
+        PdfProcessor.inspect(src,report);
+        assertEquals(1,report.pages);
+        assertTrue(report.fields.contains("Author"));
+        PdfProcessor.clean(src,dst,report);
+        assertFalse(read(dst).contains("SYNTHETIC-"));
+        assertFalse(read(dst).contains("/ObjStm"));
     }
 }

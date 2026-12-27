@@ -26,7 +26,7 @@
     <string name="author">Auteur</string>
     <string name="time">Date</string>
     <string name="thumbnail">Miniature</string>
-    <string name="limits">100 fichiers maximum · 24 Mio chacun</string>
+    <string name="limits">Jusqu’à 1000 fichiers selon la mémoire et le stockage</string>
     <string name="settings">Paramètres</string>
     <string name="compare">Avant et après</string>
     <string name="verified">Vérifiés</string>
@@ -70,7 +70,7 @@
     <string name="producer">Producteur</string>
     <string name="custom_pdf">Champs personnalisés</string>
     <string name="clear_warning">Attendez la fin du partage. Les fichiers enregistrés seront conservés.</string>
-    <string name="pdf_limit">Limite PDF · 8 Mio et 32 pages</string>
+    <string name="pdf_limit">Capacité dépassée. Essayez un PDF plus petit.</string>
     <string name="check_result">Vérification indépendante</string>
     <string name="clean_result">Résultat du nettoyage</string>
     <string name="orientation">Orientation EXIF</string>
@@ -111,4 +111,7 @@
     <string name="theme_system">Selon le système</string>
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>
+    <string name="pause_queue">Suspendre après les fichiers en cours</string>
+    <string name="resume_queue">Reprendre</string>
+    <string name="retry_failed">Réessayer les échecs</string>
 </resources>

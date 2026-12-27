@@ -26,7 +26,7 @@
     <string name="author">Yazar</string>
     <string name="time">Tarih</string>
     <string name="thumbnail">Küçük resim</string>
-    <string name="limits">En çok 100 dosya · Dosya başına 24 MiB</string>
+    <string name="limits">Bellek ve depolamaya göre en fazla 1000 dosya</string>
     <string name="settings">Ayarlar</string>
     <string name="compare">Önce ve sonra</string>
     <string name="verified">Doğrulandı</string>
@@ -70,7 +70,7 @@
     <string name="producer">Üreten</string>
     <string name="custom_pdf">Özel alanlar</string>
     <string name="clear_warning">Silmeden önce paylaşımın bitmesini bekleyin. Kaydedilen dosyalar korunur.</string>
-    <string name="pdf_limit">PDF sınırı · 8 MiB ve 32 sayfa</string>
+    <string name="pdf_limit">PDF cihaz kapasitesini aşıyor. Daha küçük bir belge deneyin.</string>
     <string name="check_result">Bağımsız doğrulama</string>
     <string name="clean_result">Temizleme sonucu</string>
     <string name="orientation">EXIF yönü</string>
@@ -111,4 +111,7 @@
     <string name="theme_system">Sistem ayarını kullan</string>
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>
+    <string name="pause_queue">Geçerli dosyalardan sonra duraklat</string>
+    <string name="resume_queue">Sürdür</string>
+    <string name="retry_failed">Başarısız olanları yeniden dene</string>
 </resources>

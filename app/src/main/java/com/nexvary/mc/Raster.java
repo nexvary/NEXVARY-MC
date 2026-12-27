@@ -9,6 +9,11 @@ import java.util.zip.*;
 
 /** Static PNG and WebP. Never re-encode the image bitstream. */
 final class Raster {
+    private static void poll(MetadataCleaner.Report r) throws InterruptedIOException {
+        if(r.cancelled.getAsBoolean() || Thread.currentThread().isInterrupted())
+            throw new InterruptedIOException();
+    }
+
     private static final long PNG = 0x89504e470d0a1a0aL;
     private static final Set<String> PNG_CORE = new HashSet<>(Arrays.asList(
             "IHDR","PLTE","tRNS","cHRM","gAMA","sRGB","IDAT","IEND"));
@@ -20,7 +25,7 @@ final class Raster {
 
     private static void size(int w, int h) throws IOException {
         check(w > 0 && h > 0);
-        if(w>65535 || h>65535 || (long)w*h>Math.min(16000000L,Runtime.getRuntime().maxMemory()/10))
+        if(w>65535 || h>65535 || (long)w*h>Runtime.getRuntime().maxMemory()/10)
             throw new MetadataCleaner.Unsupported("LIMIT");
     }
 
@@ -175,10 +180,11 @@ final class Raster {
         byte[] buf=new byte[32768];
         try {
             while(true) {
+                poll(r);
                 long start=in.getFilePointer();
                 int n=in.readInt();
                 String k=tag(in);
-                check(++count<=4096 && n>=0 && start+12+n<=in.length() &&
+                check(++count<=Math.min(250000,Runtime.getRuntime().maxMemory()/1024) && n>=0 && start+12+n<=in.length() &&
                         k.matches("[a-zA-Z]{2}[A-Z][a-zA-Z]"));
                 check(count!=1 || k.equals("IHDR"));
                 if(data && !k.equals("IDAT")) past=true;
@@ -191,7 +197,8 @@ final class Raster {
                 switch(k) {
                     case "IHDR":
                         check(n==13);
-                        p.w=in.readInt(); p.h=in.readInt(); size(p.w,p.h);
+                        p.w=in.readInt(); p.h=in.readInt(); r.width=p.w; r.height=p.h;
+                        check(p.w>0 && p.h>0);
                         depth=in.readUnsignedByte(); type=in.readUnsignedByte();
                         int channels=switch(type) {
                             case 0,3 -> 1;
@@ -205,6 +212,10 @@ final class Raster {
                         check(in.readUnsignedShort()==0);
                         int interlace=in.readUnsignedByte();
                         check(interlace<=1);
+                        // Bound CPU work by expanded scanline bytes. No full bitmap allocation.
+                        long row=1+((long)p.w*channels*depth+7)/8;
+                        if(p.w>1000000 || p.h>1000000 || row*p.h>(1L<<30))
+                            throw new MetadataCleaner.Unsupported("PIXEL_LIMIT");
                         rows.init(p.w,p.h,channels*depth,interlace==1);
                         break;
                     case "PLTE":
@@ -235,7 +246,7 @@ final class Raster {
                 in.readFully(buf,0,4);
                 crc.update(buf,0,4);
                 for(int left=n;left>0;) {
-                    check(true);
+                    poll(r);
                     int len=Math.min(left,buf.length);
                     in.readFully(buf,0,len);
                     crc.update(buf,0,len);
@@ -259,7 +270,7 @@ final class Raster {
             String k=tag(in);
             int n=Integer.reverseBytes(in.readInt());
             long end=start+8+n+(n&1);
-            check(++count<=4096 && n>=0 && end<=in.length());
+            check(++count<=Math.min(250000,Runtime.getRuntime().maxMemory()/1024) && n>=0 && end<=in.length());
             if(p.alphaChunk && !pixels) check(k.equals("VP8 "));
             switch(k) {
                 case "VP8X":
@@ -329,7 +340,7 @@ final class Raster {
 
     static void clean(File src, File dst, MetadataCleaner.Report r) throws IOException {
         rewrite(src,dst,r);
-        check(MessageDigest.isEqual(pixels(src,r),pixels(dst,r)));
+        if(!"PNG".equals(r.format)) check(MessageDigest.isEqual(pixels(src,r),pixels(dst,r)));
     }
 
     static void rewrite(File src, File dst, MetadataCleaner.Report r) throws IOException {
@@ -337,9 +348,15 @@ final class Raster {
         try(RandomAccessFile in=new RandomAccessFile(src,"r")) {
             MetadataCleaner.Report audit=new MetadataCleaner.Report();
             audit.format=r.format;
+            audit.cancelled=r.cancelled;
             Plan p=plan(in,audit);
             check(p.w==r.width && p.h==r.height && audit.fields.equals(r.fields));
-            try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(new FileOutputStream(dst)))) {
+            // Bind the verified file to every retained source byte (including IDAT and color).
+            MessageDigest expected;
+            try { expected=MessageDigest.getInstance("SHA-256"); }
+            catch(NoSuchAlgorithmException e) { throw new AssertionError(e); }
+            try(DataOutputStream out=new DataOutputStream(new BufferedOutputStream(
+                    new DigestOutputStream(new FileOutputStream(dst),expected)))) {
                 if(!png) {
                     int length=p.alphaChunk?22:4;
                     for(Range range:p.keep) length+=range.length;
@@ -360,12 +377,14 @@ final class Raster {
                 for(Range range:p.keep) {
                     in.seek(range.offset);
                     for(int left=range.length;left>0;) {
-                        check(true);
+                        poll(r);
                         int n=Math.min(left,b.length);
                         in.readFully(b,0,n); out.write(b,0,n); left-=n;
                     }
                 }
             }
+            if(r.issue!=null) r.issue.phase="VERIFY";
+            check(MessageDigest.isEqual(expected.digest(),MetadataCleaner.digest(dst)));
         }
         verify(dst,r);
     }
@@ -389,6 +408,7 @@ final class Raster {
                     CRC32 crc=new CRC32();
                     crc.update(k.getBytes(StandardCharsets.ISO_8859_1));
                     for(int left=n;left>0;) {
+                        poll(r);
                         int len=Math.min(left,b.length);
                         in.readFully(b,0,len);
                         crc.update(b,0,len); left-=len;

@@ -11,15 +11,14 @@ import java.util.regex.Pattern;
 import java.util.zip.InflaterInputStream;
 
 /**
- * NEXVARY PDF Metadata Cleaner. Deliberately limited to single-revision,
- * generation-zero PDFs with classic xref and validated stream lengths. Never
+ * NEXVARY PDF Metadata Cleaner. Normalizes classic and indexed generation-zero
+ * objects to one revision, checking lengths before accessing stream data. Never
  * searches for delimiters inside binary streams, never rasterizes the output.
  */
 final class PdfProcessor {
-    private static final int MAX_BYTES = 8 * 1024 * 1024, MAX_PAGES = 32;
     private static final Set<String> PROTECTED = names("Encrypt Sig ByteRange DocMDP Perms DocTimeStamp");
     private static final Set<String> COMPLEX = names(
-        "Prev XRefStm XRef ObjStm Linearized AcroForm XFA JavaScript JS OpenAction AA " +
+        "AcroForm XFA JavaScript JS OpenAction AA " +
         "EmbeddedFiles EmbeddedFile Filespec AF EF Collection RichMedia Launch GoToR URI " +
         "PieceInfo OutputIntents EncryptMetadata Crypt SpiderInfo Requirements OCG OCProperties");
     private static final Set<String> PROPERTIES = names(
@@ -176,20 +175,21 @@ final class PdfProcessor {
     }
 
     static final class Document {
-        final byte[] data;
+        byte[] data;
         final Map<Integer, Node> objects = new TreeMap<>();
         final Set<Integer> live = new TreeSet<>();
         final Set<String> fields = new LinkedHashSet<>();
         final Set<Integer> metadata = new HashSet<>();
         final String header;
         int pos, root, size, pages, tokens;
-        int inflatedBudget = 24 * 1024 * 1024;
+        final long heap=Runtime.getRuntime().maxMemory();
+        final int objectLimit=(int)Math.min(65536,heap/16384);
+        final int pageLimit=(int)Math.min(4096,heap/131072);
+        int inflatedBudget=(int)Math.min(512L<<20,heap/2);
 
         Document(File src) throws IOException {
-            if (src.length() > MAX_BYTES)
+            if (src.length()>Math.min(heap/12,Integer.MAX_VALUE-8L))
                 throw new MetadataCleaner.Unsupported("PDF_LIMIT");
-            if (src.length() > Runtime.getRuntime().maxMemory()/16)
-                throw new MetadataCleaner.Unsupported("LIMIT");
             data = Files.readAllBytes(src.toPath());
             require(data.length >= 32);
             header = text(0, 8);
@@ -203,7 +203,7 @@ final class PdfProcessor {
                 if (("PDF_COMPLEX".equals(e.getMessage()) || "PROTECTED".equals(e.getMessage()))
                         && protectionHint()) {
                     MetadataCleaner.Unsupported blocked=new MetadataCleaner.Unsupported("PROTECTED");
-                    blocked.signatureHint=signatureHint;
+                    blocked.signatureHint=signatureHint || e.signatureHint;
                     throw blocked;
                 }
                 throw e;
@@ -244,7 +244,7 @@ final class PdfProcessor {
                     require(pos < data.length && at("xref"));
                     expect("xref"); expect("0");
                     int count = number(token());
-                    require(count > 1 && count <= 4096);
+                    require(count > 1 && count <= objectLimit);
                     index = new HashMap<>();
                     for (int i = 0; i < count; i++) {
                         int offset = number(token()), generation = number(token());
@@ -261,8 +261,263 @@ final class PdfProcessor {
             } finally { pos = resume; }
         }
 
+        // Read the last revision first. A free entry shadows every older version.
+        // Only generation-zero live references are emitted by the writer.
+        private static final class Entry {
+            final int kind, location, slot;
+            Entry(int k,int x,int y){kind=k;location=x;slot=y;}
+        }
+        private final Map<Integer,Entry> current=new TreeMap<>();
+        private final Set<Integer> visited=new HashSet<>();
+        private boolean indexed;
+
+        private int scalar(Node n) throws IOException {
+            require(n.ref==0);
+            return number(n.token);
+        }
+
+        private Node indirect(int id,int at) throws IOException {
+            require(at>0 && at<data.length);
+            pos=at;
+            int actual=number(token());
+            require(actual>0 && actual<objectLimit && (id==0 || id==actual));
+            expect("0"); expect("obj");
+            Node n=value(0);
+            skip();
+            if(at("stream")){
+                expect("stream");
+                require(lineBreak(pos));
+                if(data[pos++]==13 && pos<data.length && data[pos]==10) pos++;
+                n.offset=pos;
+                Node length=n.get("Length");
+                if(length.ref!=0){
+                    Entry e=current.get(length.ref);
+                    require(e!=null && e.kind==1 && e.slot==0 && e.location>0 && e.location<data.length);
+                    pos=e.location;
+                    expect(Integer.toString(length.ref)); expect("0"); expect("obj");
+                    n.length=number(token()); expect("endobj");
+                    pos=n.offset;
+                } else n.length=scalar(length);
+                require(n.length<=data.length-pos && !n.dict.containsKey("F") && !n.dict.containsKey("FFilter"));
+                pos+=n.length;
+                expect("endstream");
+            }
+            expect("endobj");
+            return n;
+        }
+
+        private byte[] unpack(Node n,int limit) throws IOException {
+            require(n.length>0);
+            InputStream source=new ByteArrayInputStream(data,n.offset,n.length);
+            if(n.dict.containsKey("Filter")){
+                require(n.is("Filter","/FlateDecode"));
+                source=new InflaterInputStream(source);
+            }
+            try(InputStream in=source){
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
+                byte[] block=new byte[8192];
+                for(int k;(k=in.read(block))!=-1;){
+                    checkCancelled();
+                    inflatedBudget-=k;
+                    require(inflatedBudget>=0 && k<=limit-out.size());
+                    out.write(block,0,k);
+                }
+                return out.toByteArray();
+            }
+        }
+
+        private Node xrefStream(int at,Map<Integer,Entry> entries) throws IOException {
+            Node n=indirect(0,at);
+            require(n.is("Type","/XRef"));
+            int count=scalar(n.get("Size"));
+            require(count>1 && count<=objectLimit);
+            List<Node> widths=n.get("W").array;
+            require(widths!=null && widths.size()==3);
+            int[] w=new int[3];
+            int stride=0;
+            for(int i=0;i<3;i++){
+                w[i]=scalar(widths.get(i));
+                require(w[i]<=8);
+                stride+=w[i];
+            }
+            require(stride>0);
+            boolean predict=false;
+            if(n.dict.containsKey("DecodeParms")){
+                Node params=n.get("DecodeParms");
+                int predictor=scalar(params.get("Predictor"));
+                require(predictor==1 || (predictor>=10 && predictor<=15 &&
+                        scalar(params.get("Columns"))==stride));
+                predict=predictor!=1;
+            }
+            byte[] raw=unpack(n,count*(stride+1));
+            List<Node> ranges=n.dict.containsKey("Index")?n.get("Index").array:
+                    Arrays.asList(new Node("0"),n.get("Size"));
+            require(ranges!=null && ranges.size()%2==0);
+            int p=0;
+            byte[] row=new byte[stride];
+            int[] fields=new int[3];
+            for(int r=0;r<ranges.size();r+=2){
+                int first=scalar(ranges.get(r)), total=scalar(ranges.get(r+1));
+                require(total<=count-first);
+                for(int id=first;id<first+total;id++){
+                    require(raw.length-p>=stride+(predict?1:0));
+                    int filter=predict?raw[p++]:0;
+                    require(filter>=0 && filter<=4);
+                    int diagonal=0;
+                    for(int i=0;i<stride;i++){
+                        int top=row[i]&255, left=i==0?0:row[i-1]&255;
+                        int a=Math.abs(top-diagonal),b=Math.abs(left-diagonal),c=Math.abs(left+top-2*diagonal);
+                        int delta=switch(filter){
+                            case 1 -> left;
+                            case 2 -> top;
+                            case 3 -> (left+top)/2;
+                            case 4 -> a<=b && a<=c?left:b<=c?top:diagonal;
+                            default -> 0;
+                        };
+                        row[i]=(byte)(raw[p++]+delta);
+                        diagonal=top;
+                    }
+                    int offset=0;
+                    for(int j=0;j<3;j++){
+                        long x=j==0 && w[j]==0?1:0;
+                        for(int i=0;i<w[j];i++){
+                            x=x*256+(row[offset++]&255);
+                            require(x<=Integer.MAX_VALUE);
+                        }
+                        fields[j]=(int)x;
+                    }
+                    require(fields[0]<=2 && entries.put(id,new Entry(fields[0],fields[1],fields[2]))==null);
+                }
+            }
+            require(p==raw.length);
+            return n;
+        }
+
+        private Node revision(int offset) throws IOException {
+            require(offset>0 && offset<data.length && visited.add(offset) && visited.size()<=128);
+            pos=offset;
+            Map<Integer,Entry> entries=new HashMap<>();
+            Node trailer;
+            if(at("xref")){
+                expect("xref");
+                while(true){
+                    String next=token();
+                    if("trailer".equals(next)) break;
+                    int first=number(next), count=number(token());
+                    require(count>0 && count<=objectLimit-first);
+                    for(int id=first;id<first+count;id++){
+                        int x=number(token()),gen=number(token());
+                        String flag=token();
+                        require("n".equals(flag) || "f".equals(flag));
+                        require(entries.put(id,new Entry("n".equals(flag)?1:0,x,gen))==null);
+                    }
+                }
+                trailer=value(0);
+                require(trailer.dict!=null);
+                if(trailer.dict.containsKey("XRefStm")){
+                    int saved=pos;
+                    Map<Integer,Entry> supplement=new HashMap<>();
+                    xrefStream(scalar(trailer.get("XRefStm")),supplement);
+                    entries.putAll(supplement);
+                    pos=saved;
+                }
+            } else trailer=xrefStream(offset,entries);
+            int count=scalar(trailer.get("Size"));
+            require(count>1 && count<=objectLimit);
+            for(Map.Entry<Integer,Entry> pair:entries.entrySet()){
+                require(pair.getKey()<count);
+                current.putIfAbsent(pair.getKey(),pair.getValue());
+            }
+            return trailer;
+        }
+
+        private void compressed(int container,Node stream) throws IOException {
+            require(stream.is("Type","/ObjStm") && !stream.dict.containsKey("DecodeParms"));
+            int count=scalar(stream.get("N")), first=scalar(stream.get("First"));
+            require(count>0 && count<=objectLimit);
+            byte[] expanded=unpack(stream,Math.min(8388608,inflatedBudget));
+            require(first<expanded.length);
+            byte[] original=data;
+            int saved=pos;
+            try{
+                data=expanded;
+                pos=0;
+                int[] ids=new int[count], starts=new int[count+1];
+                for(int i=0;i<count;i++){
+                    ids[i]=number(token());
+                    int relative=number(token());
+                    require(relative<data.length-first && (i==0?relative==0:relative+first>starts[i-1]));
+                    starts[i]=first+relative;
+                }
+                require(pos<=first);
+                starts[count]=data.length;
+                for(int i=0;i<count;i++){
+                    checkCancelled();
+                    Entry e=current.get(ids[i]);
+                    if(e==null || e.kind!=2 || e.location!=container || e.slot!=i) continue;
+                    pos=starts[i];
+                    Node child=value(0);
+                    skip();
+                    require(pos==starts[i+1] && objects.put(ids[i],child)==null);
+                }
+            }finally{data=original;pos=saved;}
+        }
+
+        private void readIndex(int start) throws IOException {
+            indexed=true;
+            Node latest=revision(start);
+            expect("startxref"); require(number(token())==start);
+            endOfFile();
+            size=scalar(latest.get("Size"));
+            Node cursor=latest;
+            while(cursor.dict.containsKey("Prev")){
+                fields.add("PDF revisions");
+                int prev=scalar(cursor.get("Prev"));
+                cursor=revision(prev);
+                if(!latest.dict.containsKey("Root")) latest.dict.put("Root",cursor.get("Root"));
+                if(!latest.dict.containsKey("Info") && cursor.dict.containsKey("Info"))
+                    latest.dict.put("Info",cursor.get("Info"));
+            }
+            Set<Integer> containers=new HashSet<>();
+            for(Map.Entry<Integer,Entry> pair:current.entrySet()){
+                checkCancelled();
+                Entry e=pair.getValue();
+                int id=pair.getKey();
+                if(e.kind==0) continue;
+                require(id>0 && id<size);
+                if(e.kind==2) containers.add(e.location);
+                else{
+                    require(e.slot==0);
+                    objects.put(id,indirect(id,e.location));
+                }
+            }
+            for(int id:containers){
+                require(objects.containsKey(id));
+                compressed(id,objects.get(id));
+            }
+            for(Map.Entry<Integer,Entry> pair:current.entrySet())
+                if(pair.getValue().kind==2) require(objects.containsKey(pair.getKey()));
+            for(String key:names("Type W Index Length Filter DecodeParms Prev XRefStm"))
+                latest.dict.remove(key);
+            properties(latest);
+        }
+
         private void parse() throws IOException {
             require(header.matches("%PDF-1[.][0-7]") && lineBreak(8));
+            String tail=text(Math.max(0,data.length-4096),data.length);
+            int marker=tail.lastIndexOf("startxref");
+            require(marker>=0);
+            pos=data.length-tail.length()+marker+9;
+            int startxref=number(token());
+            require(startxref>0 && startxref<data.length);
+            pos=startxref;
+            if(!at("xref") || tail.substring(0,marker).contains("/Prev") ||
+                    tail.substring(0,marker).contains("/XRefStm")) readIndex(startxref);
+            else classic();
+            validate();
+        }
+
+        private void classic() throws IOException {
             pos = 8;
             Map<Integer, Integer> offsets = new HashMap<>();
             while (true) {
@@ -275,7 +530,7 @@ final class PdfProcessor {
                     break;
                 }
                 int id = number(next);
-                require(id > 0 && id < 4096 && offsets.put(id, start) == null);
+                require(id > 0 && id < objectLimit && offsets.put(id, start) == null);
                 expect("0"); expect("obj");
                 Node obj = value(0);
                 objects.put(id, obj);
@@ -294,6 +549,9 @@ final class PdfProcessor {
                 }
                 expect("endobj");
             }
+        }
+
+        private void validate() throws IOException {
             for (int id : metadata) checkMetadata(objects.get(id));
             Queue<Integer> queue = new ArrayDeque<>();
             queue.add(root);
@@ -301,7 +559,7 @@ final class PdfProcessor {
                 int id = queue.remove();
                 if (!live.add(id)) continue;
                 Node obj = objects.get(id);
-                require(obj != null && !metadata.contains(id) && !obj.is("Type", "/Metadata")
+                require(obj != null && !metadata.contains(id) && !obj.is("Type", "/XRef") && !obj.is("Type", "/ObjStm") && !obj.is("Type", "/Metadata")
                     && !obj.is("Subtype", "/XML"));
                 checkRetained(obj);
                 if (obj.length >= 0) checkStream(obj);
@@ -310,7 +568,7 @@ final class PdfProcessor {
             Node catalog = objects.get(root);
             require(catalog.is("Type", "/Catalog"));
             pages = countPages(catalog.get("Pages").ref, 0, new HashSet<>(), 0);
-            require(pages > 0 && pages <= MAX_PAGES);
+            require(pages > 0 && pages <= pageLimit);
             guardResources();
         }
 
@@ -339,7 +597,7 @@ final class PdfProcessor {
             int n = 0;
             for (Node child : children) {
                 n += countPages(child.ref, id, seen, depth + 1);
-                if (n > MAX_PAGES) throw new MetadataCleaner.Unsupported("PDF_LIMIT");
+                if (n > pageLimit) throw new MetadataCleaner.Unsupported("PAGE_LIMIT");
             }
             require(n == number(node.get("Count").token));
             return n;
@@ -504,7 +762,7 @@ final class PdfProcessor {
         private void checkStream(Node obj) throws IOException {
             if (obj.is("Subtype", "/Image")) {
                 int w = number(obj.get("Width").token), h = number(obj.get("Height").token);
-                require(w > 0 && h > 0 && (long)w * h <= 16000000L);
+                require(w > 0 && h > 0 && (long)w * h <= heap/6);
             }
             if (!obj.dict.containsKey("Filter")) return;
             Node filter = obj.get("Filter");
@@ -588,7 +846,7 @@ final class PdfProcessor {
         void trailer(int start, Map<Integer, Integer> offsets) throws IOException {
             expect("0");
             size = number(token());
-            require(size > 1 && size <= 4096);
+            require(size > 1 && size <= objectLimit);
             for (int id = 0; id < size; ++id) {
                 int x = number(token()), gen = number(token());
                 String flag = token();
@@ -599,7 +857,14 @@ final class PdfProcessor {
             require(offsets.isEmpty());
             expect("trailer");
             Node trailer = value(0);
-            require(number(trailer.get("Size").token) == size);
+            properties(trailer);
+            expect("startxref");
+            require(number(token()) == start);
+            endOfFile();
+        }
+
+        private void properties(Node trailer) throws IOException {
+            require(scalar(trailer.get("Size")) == size);
             root = trailer.get("Root").ref;
             require(root > 0);
             for (String key : trailer.dict.keySet()) {
@@ -627,8 +892,9 @@ final class PdfProcessor {
                     fields.add("Custom PDF");
                 } else require("Root".equals(key) || "Size".equals(key));
             }
-            expect("startxref");
-            require(number(token()) == start);
+        }
+
+        private void endOfFile() throws IOException {
             while (pos < data.length && white(data[pos])) ++pos;
             require(at("%%EOF"));
             pos += 5;
@@ -699,7 +965,7 @@ final class PdfProcessor {
 
         String token() throws IOException {
             skip();
-            require(pos < data.length && ++tokens <= 80000);
+            require(pos < data.length && ++tokens <= Math.min(heap/768,1500000));
             int start = pos;
             byte first = data[pos++];
             if (first == '(') {
@@ -730,7 +996,13 @@ final class PdfProcessor {
                 require(t.length() > 1 && t.replace("#20"," ").indexOf('#') < 0);
                 String name = t.substring(1);
                 if ("OutputIntents".equals(name)) throw new MetadataCleaner.Unsupported("ARCHIVE");
-                if (PROTECTED.contains(name)) throw new MetadataCleaner.Unsupported("PROTECTED");
+                if (PROTECTED.contains(name)) {
+                    MetadataCleaner.Unsupported refusal=new MetadataCleaner.Unsupported("PROTECTED");
+                    refusal.signatureHint=!"Encrypt".equals(name);
+                    throw refusal;
+                }
+                if(!indexed) require(!"Prev".equals(name) && !"XRefStm".equals(name) &&
+                        !"XRef".equals(name) && !"ObjStm".equals(name));
                 require(!COMPLEX.contains(name));
             }
             return t;

@@ -26,7 +26,7 @@
     <string name="author">مصنف</string>
     <string name="time">تاریخ</string>
     <string name="thumbnail">چھوٹی تصویر</string>
-    <string name="limits">زیادہ سے زیادہ 100 فائلیں · 24 MiB فی فائل</string>
+    <string name="limits">جگہ اور میموری کے مطابق 1000 فائلوں تک</string>
     <string name="settings">ترتیبات</string>
     <string name="compare">پہلے اور بعد میں</string>
     <string name="verified">تصدیق شدہ</string>
@@ -70,7 +70,7 @@
     <string name="producer">تیار کنندہ</string>
     <string name="custom_pdf">حسب ضرورت خانے</string>
     <string name="clear_warning">اشتراک مکمل ہونے کا انتظار کریں۔ محفوظ فائلیں برقرار رہیں گی۔</string>
-    <string name="pdf_limit">PDF کی حد · 8 MiB اور 32 صفحات</string>
+    <string name="pdf_limit">دستاویز آلے کی گنجائش سے بڑی ہے۔ چھوٹی دستاویز آزمائیں۔</string>
     <string name="check_result">آزاد تصدیق</string>
     <string name="clean_result">صفائی کا نتیجہ</string>
     <string name="orientation">EXIF رخ</string>
@@ -111,4 +111,7 @@
     <string name="theme_system">سسٹم کے مطابق</string>
     <string name="theme_light">روشن</string>
     <string name="theme_dark">تاریک</string>
+    <string name="pause_queue">موجودہ فائلوں کے بعد روکیں</string>
+    <string name="resume_queue">جاری رکھیں</string>
+    <string name="retry_failed">ناکام فائلوں کی دوبارہ کوشش</string>
 </resources>

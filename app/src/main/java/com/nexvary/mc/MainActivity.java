@@ -37,13 +37,7 @@ public class MainActivity extends Page {
         String pdfStatus(){
             if(error==R.string.cancel) return "CANCELLED";
             if(saveFailed) return "SAVE_FAILED";
-            if(error!=0) return switch(reason){
-                case "PROTECTED" -> "PROTECTED_DOCUMENT";
-                case "SIGNED" -> "SIGNED_DOCUMENT";
-                case "RESOURCE" -> "UNSUPPORTED_RESOURCE";
-                case "PDF_LIMIT","LIMIT","SPACE" -> "LIMIT_EXCEEDED";
-                default -> "VERIFY".equals(issue.phase)?"VERIFICATION_FAILED":"INVALID_DOCUMENT";
-            };
+            if(error!=0) return issue.category;
             if(!verified()) return "";
             return report.deep?"DEEP_VERIFIED":"STANDARD_VERIFIED";
         }
@@ -59,20 +53,32 @@ public class MainActivity extends Page {
         List<Item> jobs=Collections.emptyList();
         final Handler main=new Handler(Looper.getMainLooper());
         MainActivity owner;
-        volatile boolean cancel;
+        volatile boolean cancel,paused;
+        synchronized void pause(boolean value){
+            paused=value;
+            notifyAll();
+        }
+        synchronized void checkpoint(){
+            while(paused && !cancel){
+                try{wait(200);}
+                catch(InterruptedException e){Thread.currentThread().interrupt();cancel=true;}
+            }
+        }
         volatile int notice;
         boolean busy,results,settings;
         Item detail,replacing,exporting;
-        int offset;
+        int offset,offsetWorking;
         void progress(Item item,int stage){
             item.stage=stage;
             main.post(()->{if(owner!=null && busy) owner.progress(item);});
         }
         void run(List<Item> tasks,Runnable task){
             if(busy) return;
+            offsetWorking=0;
             jobs=tasks;
             for(Item x:jobs){x.cancelled=false;x.stage=0;}
             busy=true;
+            paused=false;
             cancel=false;
             owner.render();
             worker.execute(()->{
@@ -221,7 +227,7 @@ public class MainActivity extends Page {
             List<Uri> list=new ArrayList<>();
             ClipData clip=i.getClipData();
             if(clip!=null){
-                if(clip.getItemCount()>100) throw new IllegalArgumentException();
+                if(clip.getItemCount()>1000) throw new IllegalArgumentException();
                 for(int n=0;n<clip.getItemCount();n++){
                     Uri u=clip.getItemAt(n).getUri();
                     if(u!=null) list.add(u);
@@ -232,7 +238,7 @@ public class MainActivity extends Page {
                 Object streams=extras==null?null:extras.get(Intent.EXTRA_STREAM);
                 if(streams instanceof Uri) list.add((Uri)streams);
                 else if(streams instanceof List<?> batch){
-                    if(batch.size()>100) throw new IllegalArgumentException();
+                    if(batch.size()>1000) throw new IllegalArgumentException();
                     for(Object u:batch) if(u instanceof Uri) list.add((Uri)u);
                 }
             }
@@ -290,6 +296,20 @@ public class MainActivity extends Page {
         // Reconfirm the mode before exporting a retried PDF.
         submit(Collections.singletonList(item),state.results && !pdf);
     }
+    void retryFailed(){
+        if(state.busy) return;
+        List<Item> jobs=new ArrayList<>();
+        for(Item item:state.items){
+            if(item.verified() || item.excluded || item.error==0 || item.error==R.string.cancel) continue;
+            if(item.report!=null && item.report.pages>0) item.retryDeep=item.report.deep;
+            discard(item);
+            item.report=null;
+            item.error=0;
+            item.reason="";
+            jobs.add(item);
+        }
+        if(!jobs.isEmpty()) submit(jobs,false);
+    }
     void process(boolean clean){
         List<Item> jobs=new ArrayList<>();
         for(Item item:state.items){
@@ -324,9 +344,6 @@ public class MainActivity extends Page {
                 }
                 s.progress(item,1);
                 item.report=r=MetadataCleaner.preview(app,item.uri,item.probe,item.issue);
-                long bytes=0;
-                for(Item x:s.items) if(x.report!=null && x.report.staged!=null) bytes+=x.report.size;
-                if(bytes>MetadataCleaner.BATCH_LIMIT) throw new MetadataCleaner.Unsupported("SPACE");
                 // A provider may return a PDF on retry even if the first probe failed
                 // before detection. Never export a newly discovered PDF without review.
                 if(r.pages>0){
@@ -370,6 +387,7 @@ public class MainActivity extends Page {
             ExecutorService helper=paired?Executors.newSingleThreadExecutor():null;
             try{
                 for(int n=0;n<jobs.size();n++){
+                    s.checkpoint();
                     Item first=jobs.get(n);
                     if(helper==null || n+1==jobs.size() || s.cancel) perform(app,s,first,clean);
                     else{
@@ -392,13 +410,16 @@ public class MainActivity extends Page {
     ProgressBar bar;
     TextView counter;
     final Map<Item,Button> rows=new HashMap<>();
+    final Map<Item,ProgressBar> stages=new HashMap<>();
     void progress(Item item){
         Button row=rows.get(item);
-        if(row==null) return;
+
         int finished=0;
         for(Item x:state.jobs) if(x.stage==3) finished++;
         bar.setProgress(finished);
         counter.setText(String.format(Locale.ROOT,"%d / %d",finished,state.jobs.size()));
+        if(row==null) return;
+        stages.get(item).setProgress(item.stage);
         boolean complete=item.stage==3;
         String status=item.cancelled || item.error==R.string.cancel?getString(R.string.cancelled):
                 complete?(item.saveFailed?getString(R.string.failed):item.error==0?"✓":getString(item.error)):
@@ -423,12 +444,25 @@ public class MainActivity extends Page {
         bar.setMax(state.jobs.size());
         bar.setContentDescription(getString(R.string.working));
         body.addView(bar);
+        if(state.jobs.size()>1) button(getString(state.paused?R.string.resume_queue:R.string.pause_queue),v->{
+            state.pause(!state.paused);
+            ((Button)v).setText(state.paused?R.string.resume_queue:R.string.pause_queue);
+        },false);
         button(getString(R.string.cancel_all),v->{state.cancel=true;v.setEnabled(false);},false);
-        for(Item item:state.jobs){
+        int end=Math.min(state.jobs.size(),state.offsetWorking+PAGE_SIZE);
+        if(state.offsetWorking>0) button(getString(R.string.prev_items),v->{state.offsetWorking-=PAGE_SIZE;render();},false);
+        for(int i=state.offsetWorking;i<end;i++){
+            Item item=state.jobs.get(i);
             button("",v->cancelItem(item),false);
             rows.put(item,(Button)body.getChildAt(body.getChildCount()-1));
+            ProgressBar stage=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);
+            stage.setMax(3);
+            stage.setContentDescription(title(item));
+            stages.put(item,stage);
+            body.addView(stage);
             progress(item);
         }
+        if(end<state.jobs.size()) button(getString(R.string.next_items),v->{state.offsetWorking=end;render();},false);
     }
     String title(Item x){
         if(x.name.isEmpty()) return getString(R.string.unnamed)+" "+(x.report==null?"":x.report.format+" ")+(1+state.items.indexOf(x));
@@ -494,12 +528,12 @@ public class MainActivity extends Page {
             case "ARCHIVE" -> getString(R.string.archive_pdf);
             case "ANIMATION" -> getString(R.string.animation);
             case "PROTECTED","SIGNED" -> getString(R.string.protected_pdf);
-            case "PDF_LIMIT" -> getString(R.string.pdf_limit);
+            case "PAGE_LIMIT","PDF_LIMIT" -> getString(R.string.pdf_limit);
             case "PDF_COMPLEX" -> getString(R.string.complex_pdf);
             case "HEIF" -> getString(R.string.heif_subset);
             case "COLOR" -> "ICC / HDR";
             case "ORIENTATION" -> "EXIF 0x0112";
-            case "LIMIT" -> getString(R.string.limits);
+            case "LIMIT","PIXEL_LIMIT","FILE_SIZE_LIMIT" -> getString(R.string.limits);
             default -> getString(R.string.invalid_input);
         };
     }
@@ -622,6 +656,7 @@ public class MainActivity extends Page {
     }
     void render(){
         rows.clear();
+        stages.clear();
         if(state.busy){working();return;}
         if(state.notice!=0){toast(state.notice);state.notice=0;}
         if(state.settings){settings();return;}
@@ -639,6 +674,12 @@ public class MainActivity extends Page {
         int end=Math.min(state.offset+PAGE_SIZE,state.items.size());
         for(int n=state.offset;n<end;n++) display(state.items.get(n));
         if(end<state.items.size()) button(getString(R.string.next_items),v->{state.offset=end;render();},false);
+        for(Item item:state.items){
+            if(!item.excluded && item.error!=0 && item.error!=R.string.cancel){
+                button(getString(R.string.retry_failed),v->retryFailed(),false);
+                break;
+            }
+        }
         int ready=0;
         for(Item item:state.items) if(item.error==0 && !item.excluded && !item.verified() && item.consent()) ready++;
         if(ready>0) button(getString(R.string.clean)+" · "+ready,v->process(true),true);
@@ -723,10 +764,7 @@ public class MainActivity extends Page {
             r.cancelled=()->s.cancel || source.cancelled;
             try(VerifiedFiles.Lease ignored=VerifiedFiles.acquire(f)){
                 if(r.cancelled.getAsBoolean()) return;
-                long total=f.length();
-                for(Item other:s.items)
-                    if(other.report!=null && other.report.staged!=null) total+=other.report.size;
-                if(total>MetadataCleaner.BATCH_LIMIT || !MetadataCleaner.hasStageSpace(f,f.length())){
+                if(!MetadataCleaner.hasStageSpace(f,f.length())){
                     s.notice=R.string.space_limit;
                     return;
                 }
@@ -779,7 +817,9 @@ public class MainActivity extends Page {
                 text(Objects.toString(item.probe.format,"?")+" · "+size(item.probe.size),15);
             text(error(item)+" · "+item.issue.phase+" "+item.issue.code,16)
                     .setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
-            if(item.probe!=null && "PDF".equals(item.probe.format)) text(item.pdfStatus(),14);
+            if(item.probe!=null && item.probe.width>0 && r==null)
+                text(item.probe.width+" × "+item.probe.height,14);
+            if(item.error!=R.string.cancel) text(item.issue.category,14);
             problem(item);
             if(r!=null) button(getString(R.string.compare),v->compare(item),false);
             button(getString(R.string.reselect),v->{
@@ -973,6 +1013,7 @@ public class MainActivity extends Page {
                 item.saveFailed=false;
                 s.progress(item,1);
                 try{
+                    s.checkpoint();
                     if(!s.cancel && !item.cancelled) saveCopy(cr,s,item);
                 }catch(Exception|OutOfMemoryError e){item.issue=new Diagnostic();item.issue.phase="SAVE";item.issue.fail(e,item.report);item.saveFailed=true;s.notice=R.string.failed;}
                 finally{

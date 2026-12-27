@@ -26,7 +26,7 @@
     <string name="author">المؤلف</string>
     <string name="time">التاريخ</string>
     <string name="thumbnail">صورة مصغرة</string>
-    <string name="limits">حتى 100 ملف · 24 ميبيبايت لكل ملف</string>
+    <string name="limits">حتى 1000 ملف حسب المساحة والذاكرة</string>
     <string name="settings">الإعدادات</string>
     <string name="compare">قبل التنظيف وبعده</string>
     <string name="verified">تم التحقق</string>
@@ -70,7 +70,7 @@
     <string name="producer">المنتج</string>
     <string name="custom_pdf">حقول مخصصة</string>
     <string name="clear_warning">انتظر اكتمال المشاركة قبل حذف النسخ. ستبقى الملفات المحفوظة على جهازك.</string>
-    <string name="pdf_limit">حدود PDF · 8 ميبيبايت و32 صفحة</string>
+    <string name="pdf_limit">يتجاوز المستند قدرة الجهاز. جرّب مستندًا أصغر.</string>
     <string name="check_result">التحقق المستقل</string>
     <string name="clean_result">نتيجة التنظيف</string>
     <string name="orientation">اتجاه الصورة في EXIF</string>
@@ -111,4 +111,7 @@
     <string name="theme_system">حسب النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">داكن</string>
+    <string name="pause_queue">إيقاف مؤقت بعد الملفات الحالية</string>
+    <string name="resume_queue">استئناف</string>
+    <string name="retry_failed">إعادة محاولة الملفات الفاشلة</string>
 </resources>

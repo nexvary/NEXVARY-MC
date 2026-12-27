@@ -26,7 +26,7 @@
     <string name="author">نویسنده</string>
     <string name="time">تاریخ</string>
     <string name="thumbnail">تصویر بندانگشتی</string>
-    <string name="limits">حداکثر ۱۰۰ فایل · هر فایل ۲۴ MiB</string>
+    <string name="limits">تا ۱۰۰۰ فایل بسته به فضا و حافظه</string>
     <string name="settings">تنظیمات</string>
     <string name="compare">پیش و پس از پاک‌سازی</string>
     <string name="verified">تأییدشده</string>
@@ -70,7 +70,7 @@
     <string name="producer">تولیدکننده</string>
     <string name="custom_pdf">فیلدهای سفارشی</string>
     <string name="clear_warning">تا پایان اشتراک صبر کنید. فایل‌های ذخیره‌شده باقی می‌مانند.</string>
-    <string name="pdf_limit">حد PDF · ۸ MiB و ۳۲ صفحه</string>
+    <string name="pdf_limit">سند از ظرفیت دستگاه بیشتر است. سند کوچک‌تری را امتحان کنید.</string>
     <string name="check_result">بررسی مستقل</string>
     <string name="clean_result">نتیجه پاک‌سازی</string>
     <string name="orientation">جهت EXIF</string>
@@ -111,4 +111,7 @@
     <string name="theme_system">مطابق سیستم</string>
     <string name="theme_light">روشن</string>
     <string name="theme_dark">تیره</string>
+    <string name="pause_queue">مکث پس از فایل‌های جاری</string>
+    <string name="resume_queue">ادامه</string>
+    <string name="retry_failed">تلاش دوباره برای موارد ناموفق</string>
 </resources>

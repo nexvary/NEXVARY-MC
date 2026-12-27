@@ -103,7 +103,7 @@ def main():
             else:
                 assert b'/Annots' in data
             print(f'PASS {name} fixture')
-        counts = {'arabic': 1, 'pages31': 31, 'pages32': 32, 'bytes8388607': 2, 'bytes8388608': 2}
+        counts = {'arabic': 1, 'pages31': 31, 'pages32': 32, 'bytes8388607': 2, 'bytes8388608': 2, 'bytes8388609': 2, 'pages33': 33, 'revised': 2, 'modern': 1}
         result['copies'] = {key: compare(key, n, work) for key, n in counts.items()}
     (REPORTS/'independent.json').write_text(json.dumps(result, indent=2) + '\n')
     print('PASS independent PDF validation')

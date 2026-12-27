@@ -371,7 +371,7 @@ final class Heif {
     }
 
     private static long pixelLimit() {
-        return Math.min(16000000L,Runtime.getRuntime().maxMemory()/14);
+        return Runtime.getRuntime().maxMemory()/14;
     }
 
     private Bitmap decode(File src) throws IOException {

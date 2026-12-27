@@ -26,7 +26,7 @@
     <string name="author">Autor</string>
     <string name="time">Datum</string>
     <string name="thumbnail">Vorschaubild</string>
-    <string name="limits">Bis zu 100 Dateien · Je 24 MiB</string>
+    <string name="limits">Bis zu 1000 Dateien je nach Speicher</string>
     <string name="settings">Einstellungen</string>
     <string name="compare">Vorher und nachher</string>
     <string name="verified">Geprüft</string>
@@ -70,7 +70,7 @@
     <string name="producer">Erzeuger</string>
     <string name="custom_pdf">Eigene Felder</string>
     <string name="clear_warning">Warte, bis die Übertragung abgeschlossen ist. Gespeicherte Dateien bleiben erhalten.</string>
-    <string name="pdf_limit">PDF-Grenze · 8 MiB und 32 Seiten</string>
+    <string name="pdf_limit">PDF zu groß für dieses Gerät. Kleinere Datei versuchen.</string>
     <string name="check_result">Unabhängige Prüfung</string>
     <string name="clean_result">Bereinigungsergebnis</string>
     <string name="orientation">EXIF-Ausrichtung</string>
@@ -111,4 +111,7 @@
     <string name="theme_system">Systemeinstellung</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
+    <string name="pause_queue">Nach aktuellen Dateien pausieren</string>
+    <string name="resume_queue">Fortsetzen</string>
+    <string name="retry_failed">Fehlgeschlagene erneut versuchen</string>
 </resources>

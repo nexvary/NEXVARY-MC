@@ -90,17 +90,12 @@ public class MixedBatchTest {
         block[0]=(byte)255;block[1]=(byte)216;block[2]=(byte)255;
         for(int extra=0;extra<=1;extra++){
             try(OutputStream out=cr.openOutputStream(source,"wt")){
-                for(int left=MetadataCleaner.LIMIT+extra;left>0;left-=block.length)
+                for(int left=24*1024*1024+extra;left>0;left-=block.length)
                     out.write(block,0,Math.min(left,block.length));
             }
-            if(extra==0){
-                File staged=MetadataCleaner.snapshot(ctx,source);
-                try{assertEquals(MetadataCleaner.LIMIT,staged.length());}
-                finally{assertTrue(staged.delete());}
-            }else{
-                try{MetadataCleaner.snapshot(ctx,source);fail("oversized input accepted");}
-                catch(MetadataCleaner.Unsupported expected){}
-            }
+            File staged=MetadataCleaner.snapshot(ctx,source);
+            try{assertEquals(24*1024*1024+extra,staged.length());}
+            finally{assertTrue(staged.delete());}
         }
         for(String file:Objects.requireNonNull(ctx.getCacheDir().list()))
             assertFalse(file.startsWith("input-") && file.endsWith(".tmp"));

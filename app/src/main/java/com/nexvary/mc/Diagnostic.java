@@ -7,6 +7,7 @@ import java.io.*;
 /** No provider messages, URIs, filenames, arbitrary MIME strings or device identifiers. */
 final class Diagnostic {
     final long started=SystemClock.elapsedRealtime();
+    String category="PARSER_FAILURE";
     String phase="OPEN", code="", report="";
     int hint=R.string.failed;
     void fail(Throwable e,MetadataCleaner.Report r){
@@ -41,12 +42,27 @@ final class Diagnostic {
         else if(e instanceof FileNotFoundException) code="IO-001";
         else if("PROTECTED".equals(reason)) code="PDF-001";
         else if("PDF_LIMIT".equals(reason)) code="PDF-005";
-        else if("PDF_COMPLEX".equals(reason)) code="PDF-003";
+        else if("PDF_COMPLEX".equals(reason)) code="PDF-008";
         else if(phase.equals("OPEN")) code="IO-001";
         else if(phase.equals("DETECT")) code="FMT-004";
         else if(phase.equals("CLEAN")) code="PROCESS-001";
         else if(format.equals("UNKNOWN")) code="FMT-001";
         else code=format+"-010";
+        if(e instanceof InterruptedIOException) category="CANCELLED";
+        else if(code.startsWith("STORAGE")) category="INSUFFICIENT_STORAGE";
+        else if(e instanceof OutOfMemoryError) category="INSUFFICIENT_MEMORY";
+        else if(e instanceof SecurityException)
+            category=phase.equals("SAVE") || phase.equals("WRITE")?"WRITE_PERMISSION_ERROR":"READ_PERMISSION_ERROR";
+        else if(phase.equals("VERIFY")) category="VERIFICATION_FAILED";
+        else if(e instanceof EOFException) category="CORRUPTED_FILE";
+        else if(e instanceof MetadataCleaner.Unsupported u) category=switch(reason){
+            case "PROTECTED" -> u.signatureHint?"SIGNED_DOCUMENT":"ENCRYPTED_DOCUMENT";
+            case "FORMAT" -> "UNSUPPORTED_FORMAT";
+            case "LIMIT","PIXEL_LIMIT" -> "PIXEL_LIMIT";
+            case "FILE_SIZE_LIMIT","PAGE_LIMIT" -> reason;
+            case "PDF_LIMIT" -> "INSUFFICIENT_MEMORY";
+            default -> "UNSUPPORTED_FEATURE";
+        };
         code="MC-"+code;
         if(code.startsWith("MC-IO-00") && !phase.equals("SAVE")) hint=R.string.access_again;
         else if(hint==R.string.failed && (phase.equals("ANALYZE") || phase.equals("DETECT"))) hint=R.string.invalid_input;
@@ -54,7 +70,7 @@ final class Diagnostic {
         String type=e instanceof SecurityException?"Security":e instanceof EOFException?"EOF":
             e instanceof FileNotFoundException?"FileNotFound":e instanceof MetadataCleaner.Unsupported?"Unsupported":
             e instanceof IOException?"IO":e instanceof OutOfMemoryError?"Memory":"Runtime";
-        report="MC 1.5.1 (13) · Android API "+Build.VERSION.SDK_INT+"\n"+format+" · "+bucket+
-            "\n"+phase+" · "+code+" · "+type+" · "+(SystemClock.elapsedRealtime()-started)+" ms";
+        report="MC 1.6.0 (15) · Android API "+Build.VERSION.SDK_INT+"\n"+format+" · "+bucket+
+            "\n"+phase+" · "+code+" · "+category+" · "+type+" · "+(SystemClock.elapsedRealtime()-started)+" ms";
     }
 }

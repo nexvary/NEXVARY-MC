@@ -26,7 +26,7 @@
     <string name="author">Autore</string>
     <string name="time">Data</string>
     <string name="thumbnail">Miniatura</string>
-    <string name="limits">Fino a 100 file · 24 MiB ciascuno</string>
+    <string name="limits">Fino a 1000 file secondo spazio e memoria</string>
     <string name="settings">Impostazioni</string>
     <string name="compare">Prima e dopo</string>
     <string name="verified">Verificati</string>
@@ -70,7 +70,7 @@
     <string name="producer">Produttore</string>
     <string name="custom_pdf">Campi personalizzati</string>
     <string name="clear_warning">Attendi la fine della condivisione. I file salvati restano sul dispositivo.</string>
-    <string name="pdf_limit">Limite PDF · 8 MiB e 32 pagine</string>
+    <string name="pdf_limit">PDF troppo grande per il dispositivo. Prova un documento più piccolo.</string>
     <string name="check_result">Verifica indipendente</string>
     <string name="clean_result">Esito della pulizia</string>
     <string name="orientation">Orientamento EXIF</string>
@@ -111,4 +111,7 @@
     <string name="theme_system">Segui il sistema</string>
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>
+    <string name="pause_queue">Pausa dopo i file correnti</string>
+    <string name="resume_queue">Riprendi</string>
+    <string name="retry_failed">Riprova i file non riusciti</string>
 </resources>
