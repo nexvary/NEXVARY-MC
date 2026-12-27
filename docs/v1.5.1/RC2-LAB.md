@@ -1,0 +1,6 @@
+# 1.5.1 (10) · private field build
+The RC1 parser rejected 203 of 503 PDFs. With the RC2 parser 502 rewrites passed independent MuPDF rendering, dimensions, extracted text, bookmark and document property checks. The archival file with OutputIntents is refused. The set comprises 100 Writer text exports, 100 synthetic DOCX files exported through Writer (no Microsoft Word claim), 100 Chromium prints, 100 raster documents of 2–4 pages, 100 vector documents and three RC1 samples. The Writer heading fixture exercises one visible bookmark with an explicit page destination. No page images, embedded EXIF, visible text or bookmarks are redacted. Document metadata removal is not anonymisation of content.
+
+At the structural layer 1000 JPEG, 500 PNG, 500 WebP and 200 native HEIC outputs passed independent decoded RGBA equality. 200 truncated inputs were rejected. This is separate from Android decoding, fidelity after re-encoding, signed UI and OPPO testing. No private samples were used.
+
+The cross-UID fixture supplies a non-seekable anonymous PNG with a JPEG MIME type and a WebP with a long Arabic JPG name and zero advertised size. The release app trusts bounded bytes. Saving elsewhere requires an empty, seekable, read/write destination that supports re-reading. The default save uses pending MediaStore entries. No new permissions, libraries or automatic reporting.

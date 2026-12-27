@@ -38,6 +38,22 @@ public class PdfProcessorTest {
         return new String(Files.readAllBytes(f.toPath()), StandardCharsets.ISO_8859_1);
     }
 
+    @Test public void writerHeadingAndScannedPages() throws IOException {
+        for (String asset : new String[]{"writer-heading.b64","scan-three.b64"}) {
+            try (InputStream in = Base64.getMimeDecoder().wrap(InstrumentationRegistry.getInstrumentation()
+                    .getContext().getAssets().open(asset)); OutputStream out = new FileOutputStream(src)) {
+                byte[] block = new byte[4096];
+                for (int n; (n=in.read(block)) != -1;) out.write(block,0,n);
+            }
+            MetadataCleaner.Report report = new MetadataCleaner.Report();
+            PdfProcessor.inspect(src,report);
+            assertEquals(asset.startsWith("writer") ? 1 : 3, report.pages);
+            PdfProcessor.clean(src,dst,report);
+            assertFalse(read(dst).contains("/DocChecksum"));
+            assertFalse(read(dst).contains("/Info "));
+        }
+    }
+
     @Test public void rewriteAndCompareTwoPages() throws IOException {
         MetadataCleaner.Report report = new MetadataCleaner.Report();
         PdfProcessor.inspect(src, report);
@@ -139,5 +155,37 @@ public class PdfProcessorTest {
             }
         }
         assertEquals(13, cases);
+    }
+
+    @Test public void sharedAndNestedPrivateResources() throws IOException {
+        android.content.Context target=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        try(PrintWriter log=new PrintWriter(target.openFileOutput("deep.csv",0))){
+            log.println("fixture,round,deep,images,elapsed_ns,pss_kib,gc_count");
+            for(String asset:new String[]{"nested.b64","shared.b64"}){
+                try(InputStream in=Base64.getMimeDecoder().wrap(InstrumentationRegistry.getInstrumentation()
+                        .getContext().getAssets().open(asset))){
+                    Files.copy(in,src.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+                String before=read(src);
+                assertTrue(before.contains("MC-PRIVATE"));
+                MetadataCleaner.Report r=new MetadataCleaner.Report();
+                PdfProcessor.inspect(src,r);
+                assertEquals(asset.startsWith("nested")?2:1,r.images);
+                assertEquals(r.images,r.tagged);
+                assertEquals(0,r.skipped);
+                for(int round=0;round<6;round++) for(boolean deep:new boolean[]{false,true}){
+                    r.deep=deep;
+                    long t=System.nanoTime();
+                    PdfProcessor.clean(src,dst,r);
+                    log.println(asset+","+round+","+deep+","+r.images+","+(System.nanoTime()-t)+","+
+                        android.os.Debug.getPss()+","+android.os.Debug.getRuntimeStat("art.gc.gc-count"));
+                    assertEquals(!deep,read(dst).contains("MC-PRIVATE"));
+                    assertEquals(before,read(src));
+                }
+                r.cancelled=()->true;
+                try{PdfProcessor.clean(src,dst,r);fail("cancel ignored");}
+                catch(InterruptedIOException expected){assertEquals(before,read(src));}
+            }
+        }
     }
 }

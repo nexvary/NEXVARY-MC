@@ -31,7 +31,7 @@ jobs:
           java-version: '17'
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 platforms;android-35 build-tools;35.0.0'
       - name: Install independent PDF checks
         run: |
           if ! command -v pdfsig >/dev/null; then
@@ -41,7 +41,7 @@ jobs:
       - name: Install Gradle
         uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5
         with:
-          gradle-version: '8.7'
+          gradle-version: '8.14.9'
       - name: Build and lint
         run: |
           python tools/batch.py
@@ -59,11 +59,23 @@ jobs:
           sha256sum app-release-unsigned.apk > SHA256SUMS
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: unsigned-candidate-1.5.0
+          name: unsigned-candidate-1.5.2
           path: |
             app/build/outputs/apk/release/app-release-unsigned.apk
             app/build/outputs/apk/release/output-metadata.json
             app/build/outputs/apk/release/SHA256SUMS
+      - name: Check out the reviewed RC3 baseline for PR 2
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 2
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: be3ba29cc51f04867b6fdef8ec81b128ed0186fa
+          persist-credentials: false
+          path: rc3-reference
+      - name: Build comparison APK with the same debug certificate
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 2
+        run: |
+          (cd rc3-reference && ./gradlew --no-daemon assembleDebug)
+          cp rc3-reference/app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/rc3-baseline.apk
       - name: Upload APK and lint report
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

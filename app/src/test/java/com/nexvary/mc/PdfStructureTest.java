@@ -25,6 +25,21 @@ public class PdfStructureTest {
         assertThrows(IOException.class, () -> new PdfProcessor.Document(f));
     }
 
+    @Test public void writerChecksumMustBeExactAndDiscarded() throws IOException {
+        String sample = new String(Files.readAllBytes(fixture.toPath()), StandardCharsets.ISO_8859_1);
+        String hex = "/0123456789ABCDEF0123456789abcdef";
+        File src = files.newFile(), dst = files.newFile();
+        for (String value : Arrays.asList(hex, hex + "0", "/no", "true", "[]")) {
+            String changed = sample.replace("/Info ", "/DocChecksum " + value + " /Info ");
+            assertNotEquals(sample, changed);
+            Files.write(src.toPath(), changed.getBytes(StandardCharsets.ISO_8859_1));
+            if (value.equals(hex)) {
+                new PdfProcessor.Document(src).write(dst);
+                assertFalse(new String(Files.readAllBytes(dst.toPath()), StandardCharsets.ISO_8859_1).contains("DocChecksum"));
+            } else assertThrows(IOException.class, () -> new PdfProcessor.Document(src));
+        }
+    }
+
     @Test public void sharedMetadataCannotBeRetained() throws IOException {
         reject("(SYNTHETIC-author)", "5 0 R             ");
         reject("/Font<</helv 5 0 R", "/Font<</hlo 12 0 R");
@@ -43,6 +58,24 @@ public class PdfStructureTest {
         reject("/Metadata", "/AcroForm");
         reject("/Metadata", "/Encrypt ");
         reject("/Metadata", "/Sig     ");
+    }
+
+    // One vector page, empty annotations and forward indirect stream length.
+    @Test public void indirectLengthRequiresExactClassicIndex() throws IOException {
+        String pdf = new String(Base64.getDecoder().decode("JVBERi0xLjQKMSAwIG9iago8PC9UeXBlL0NhdGFsb2cvUGFnZXMgMiAwIFI+PgplbmRvYmoKMiAwIG9iago8PC9UeXBlL1BhZ2VzL0tpZHNbMyAwIFJdL0NvdW50IDE+PgplbmRvYmoKMyAwIG9iago8PC9UeXBlL1BhZ2UvUGFyZW50IDIgMCBSL01lZGlhQm94WzAgMCAzMDAgMzAwXS9Db250ZW50cyA0IDAgUi9Bbm5vdHMgW10vUmVzb3VyY2VzPDw+Pj4+CmVuZG9iago0IDAgb2JqCjw8L0xlbmd0aCA1IDAgUj4+CnN0cmVhbQowLjAwMCAwIDAgcmcgMTAgMjAgMTAgODAgcmUgZgplbmRzdHJlYW0KZW5kb2JqCjUgMCBvYmoKMzAKZW5kb2JqCjYgMCBvYmoKPDwvQXV0aG9yKE1DLVBSSVZBVEUpPj4KZW5kb2JqCnhyZWYKMCA3CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAwOSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMDUgMDAwMDAgbiAKMDAwMDAwMDIwOSAwMDAwMCBuIAowMDAwMDAwMjg5IDAwMDAwIG4gCjAwMDAwMDAzMDcgMDAwMDAgbiAKdHJhaWxlcgo8PC9TaXplIDcvUm9vdCAxIDAgUi9JbmZvIDYgMCBSPj4Kc3RhcnR4cmVmCjM0NgolJUVPRgo="), StandardCharsets.US_ASCII);
+        File src = files.newFile(), dst = files.newFile();
+        Files.write(src.toPath(), pdf.getBytes(StandardCharsets.US_ASCII));
+        new PdfProcessor.Document(src).write(dst);
+        PdfProcessor.Document output = new PdfProcessor.Document(dst);
+        assertEquals(1, output.pages);
+        assertTrue(output.fields.isEmpty());
+        for (String bad : Arrays.asList(pdf.replace("0000000289", "0000000288"),
+                pdf.replace("30\nendobj", "31\nendobj"), pdf.replace("5 0 R", "9 0 R"),
+                pdf.replace("Annots []", "Annots[0]"))) {
+            assertNotEquals(pdf, bad);
+            Files.write(src.toPath(), bad.getBytes(StandardCharsets.US_ASCII));
+            assertThrows(IOException.class, () -> new PdfProcessor.Document(src));
+        }
     }
 
     @Test public void canonicalRewritingIsIdempotent() throws IOException {
@@ -134,5 +167,18 @@ public class PdfStructureTest {
             if (delta > 0) refuse(bytes, "PDF_LIMIT");
             else rewrite("bytes" + total, bytes, 2);
         }
+    }
+
+    @Test public void unsupportedImageCannotBecomeDeepSuccess() throws IOException {
+        File f=files.newFile();
+        byte[] data=Base64.getMimeDecoder().decode(Files.readAllBytes(
+            new File("src/androidTest/assets/unsupported-resource.b64").toPath()));
+        Files.write(f.toPath(),data);
+        PdfProcessor.Document doc=new PdfProcessor.Document(f);
+        doc.resources(false);
+        assertTrue(doc.skipped>0);
+        assertEquals("RESOURCE",assertThrows(MetadataCleaner.Unsupported.class,
+            ()->doc.resources(true)).getMessage());
+        assertArrayEquals(data,Files.readAllBytes(f.toPath()));
     }
 }
