@@ -572,6 +572,8 @@ final class PdfProcessor {
         private void validate() throws IOException {
             for (int id : metadata) checkMetadata(objects.get(id));
             Queue<Integer> queue = new ArrayDeque<>();
+            require(objects.get(root) != null);
+            readBookmarks(objects.get(root));
             queue.add(root);
             while (!queue.isEmpty()) {
                 int id = queue.remove();
@@ -587,6 +589,7 @@ final class PdfProcessor {
             require(catalog.is("Type", "/Catalog"));
             pages = countPages(catalog.get("Pages").ref, 0, new HashSet<>(), 0);
             require(pages > 0 && pages <= pageLimit);
+            require(pageIds.containsAll(destinations));
             guardResources();
         }
 
@@ -595,6 +598,7 @@ final class PdfProcessor {
             Node node = objects.get(id);
             if (parent != 0) require(node.get("Parent").ref == parent);
             if (node.is("Type", "/Page")) {
+                pageIds.add(id);
                 if (node.dict.containsKey("Contents")) {
                     Node contents = node.get("Contents");
                     int contentId=contents.ref;
@@ -632,8 +636,9 @@ final class PdfProcessor {
             if (n.dict != null) {
                 for (Map.Entry<String, Node> entry : n.dict.entrySet()) {
                     String key = entry.getKey();
+                    if ("Annots".equals(key)) checkLinks(n,entry.getValue());
                     // A visible bookmark is document content, not the Info title.
-                    if ("Title".equals(key) && singleBookmark(n)) continue;
+                    if ("Title".equals(key) && bookmarks.contains(n)) continue;
                     require(!PROPERTIES.contains(key) && !"Info".equals(key));
                     if ("Type".equals(key) || "Subtype".equals(key))
                         require(entry.getValue().token.startsWith("/"));
@@ -643,18 +648,98 @@ final class PdfProcessor {
             if (n.array != null) for (Node child : n.array) checkRetained(child);
         }
 
-        private boolean singleBookmark(Node n) throws IOException {
-            Node catalog = objects.get(root);
-            if (catalog.dict == null || !catalog.dict.containsKey("Outlines")) return false;
+        private final Set<Integer> destinations = new HashSet<>();
+        private final Set<Integer> pageIds = new HashSet<>();
+        private final Set<Integer> linkIds = new HashSet<>();
+        private static final Set<String> LINK_KEYS = names("Type Subtype Rect Border P Dest A H");
+        private static final Set<String> GOTO_KEYS = names("Type S D");
+
+        private static boolean directNumber(Node n) {
+            return n.ref == 0 && NUMBER.matcher(n.token).matches();
+        }
+
+        private static void numbers(Node n, int count) throws IOException {
+            require(n.array != null && n.array.size() == count);
+            for (Node item : n.array) require(directNumber(item));
+        }
+
+        private void checkDestination(Node destination) throws IOException {
+            List<Node> a = destination.array;
+            require(a != null && a.size() >= 2 && a.get(0).ref > 0);
+            destinations.add(a.get(0).ref);
+            String kind = a.get(1).token;
+            if ("/Fit".equals(kind) || "/FitB".equals(kind)) {
+                require(a.size() == 2);
+                return;
+            }
+            if ("/XYZ".equals(kind)) require(a.size() == 5);
+            else if ("/FitR".equals(kind)) require(a.size() == 6);
+            else {
+                require("/FitH".equals(kind) || "/FitV".equals(kind) ||
+                        "/FitBH".equals(kind) || "/FitBV".equals(kind));
+                require(a.size() == 3);
+            }
+            for (int i=2; i<a.size(); i++)
+                require(directNumber(a.get(i)) || (!"/FitR".equals(kind) && "null".equals(a.get(i).token)));
+        }
+
+        // Accept only local navigation with a closed set of dictionary keys.
+        // Comments, author names, appearance streams and scripts are not copied.
+        private void checkLinks(Node page, Node annots) throws IOException {
+            require(annots.array != null);
+            if (annots.array.isEmpty()) return;
+            require(page.is("Type", "/Page"));
+            for (Node ref : annots.array) {
+                require(ref.ref > 0 && linkIds.add(ref.ref));
+                Node link = objects.get(ref.ref);
+                require(link != null && link.length < 0 && link.is("Subtype", "/Link")
+                        && LINK_KEYS.containsAll(link.dict.keySet()));
+                Map<String,Node> d = link.dict;
+                if (d.containsKey("Type")) require(link.is("Type", "/Annot"));
+                if (d.containsKey("P")) require(objects.get(link.get("P").ref) == page);
+                if (d.containsKey("H")) require(link.is("H","/N") || link.is("H","/I")
+                        || link.is("H","/O") || link.is("H","/P"));
+                numbers(link.get("Rect"),4);
+                if (d.containsKey("Border")) numbers(link.get("Border"),3);
+                require(d.containsKey("Dest") != d.containsKey("A"));
+                if (d.containsKey("Dest")) checkDestination(link.get("Dest"));
+                else {
+                    Node action = link.get("A");
+                    require(action.is("S","/GoTo") && GOTO_KEYS.containsAll(action.dict.keySet()));
+                    if (action.dict.containsKey("Type")) require(action.is("Type","/Action"));
+                    checkDestination(action.get("D"));
+                }
+            }
+        }
+
+        private final Set<Node> bookmarks = new HashSet<>();
+        private static final Set<String> BOOKMARK_KEYS = names("Title Parent Next Prev Dest C F");
+
+        // Validate the linked list once, including backlinks and the declared last item.
+        private void readBookmarks(Node catalog) throws IOException {
+            if (catalog.dict == null || !catalog.dict.containsKey("Outlines")) return;
             int id = catalog.get("Outlines").ref;
             Node outline = objects.get(id);
-            if (outline == null || outline.dict == null || n.get("Parent").ref != id ||
-                objects.get(outline.get("First").ref) != n || objects.get(outline.get("Last").ref) != n ||
-                !string(n.get("Title")) || n.length >= 0 || !outline.is("Count", "1")) return false;
-            List<Node> dest = n.get("Dest").array;
-            if (dest == null || dest.size() != 5 || !"/XYZ".equals(dest.get(1).token)) return false;
-            Node page = objects.get(dest.get(0).ref);
-            return page != null && page.is("Type", "/Page");
+            if (outline == null || outline.dict == null || !outline.dict.containsKey("First")) return;
+            int current = outline.get("First").ref, prev = 0;
+            do {
+                Node item = objects.get(current);
+                require(item != null && item.dict != null && item.length < 0 && bookmarks.add(item));
+                require(BOOKMARK_KEYS.containsAll(item.dict.keySet()) && item.get("Parent").ref == id);
+                require(string(item.get("Title")));
+                if (prev == 0) require(!item.dict.containsKey("Prev"));
+                else require(item.get("Prev").ref == prev);
+                if (item.dict.containsKey("C")) numbers(item.get("C"),3);
+                if (item.dict.containsKey("F")) require(directNumber(item.get("F")));
+                checkDestination(item.get("Dest"));
+                prev = current;
+                if (!item.dict.containsKey("Next")) break;
+                current = item.get("Next").ref;
+                require(current > 0);
+            } while (true);
+            require(outline.get("Last").ref == prev);
+            if (outline.dict.containsKey("Count"))
+                require(outline.is("Count",Integer.toString(bookmarks.size())));
         }
 
         // All referenced XObjects (including nested Forms) are already in live.
@@ -962,7 +1047,7 @@ final class PdfProcessor {
                     require(key.startsWith("/"));
                     key = key.substring(1);
                     Node child = value(depth + 1);
-                    if ("Annots".equals(key)) require(child.array != null && child.array.isEmpty());
+                    if ("Annots".equals(key)) require(child.array != null);
                     require(n.dict.put(key, child) == null);
                 }
                 Node xmp = n.dict.remove("Metadata");
