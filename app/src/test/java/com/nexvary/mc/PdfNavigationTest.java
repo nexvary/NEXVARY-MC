@@ -16,7 +16,7 @@ public class PdfNavigationTest {
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Resources << >> >>",
             "<< /Type /Annot /Subtype /Link /P 3 0 R /Rect [1 2 25 42] /Border [0 0 0] "+link+" >>",
             "<< /Type /Outlines /First 7 0 R /Last 8 0 R /Count 2 >>",
-            "<< /Title (First) /Parent 6 0 R /Next 8 0 R /Dest [3 0 R /Fit] >>",
+            "<< /Count 0 /Title (First) /Parent 6 0 R /Next 8 0 R /Dest [3 0 R /Fit] >>",
             "<< /Title (Second) /Parent 6 0 R /Prev 7 0 R /Dest [4 0 R /XYZ null 50 1] "+second+" >>",
             "<< /Author (secret) /Title (remove) >>",
             "<< /Type /Page /MediaBox [0 0 300 300] >>"
@@ -33,6 +33,15 @@ public class PdfNavigationTest {
         File input=new File(dir,"nav.pdf");
         Files.write(input.toPath(),pdf.toString().getBytes(StandardCharsets.ISO_8859_1));
         return input;
+    }
+
+    @Test public void writerLeafWithExplicitZeroCount() throws Exception {
+        File input=File.createTempFile("writer-heading",".pdf");
+        byte[] encoded=Files.readAllBytes(new File("src/androidTest/assets/writer-heading.b64").toPath());
+        Files.write(input.toPath(),java.util.Base64.getMimeDecoder().decode(encoded));
+        PdfProcessor.Document document=new PdfProcessor.Document(input);
+        assertTrue(document.pages > 0);
+        Files.delete(input.toPath());
     }
 
     @Test public void navigation() throws Exception {
@@ -58,6 +67,8 @@ public class PdfNavigationTest {
             File input=make(dir,bad,"");
             assertThrows(IOException.class,()->new PdfProcessor.Document(input));
         }
+        File invalidCount=make(dir,local,"/Count 2");
+        assertThrows(IOException.class,()->new PdfProcessor.Document(invalidCount));
         File cyclic=make(dir,local,"/Next 7 0 R");
         assertThrows(IOException.class,()->new PdfProcessor.Document(cyclic));
         Files.delete(cyclic.toPath());

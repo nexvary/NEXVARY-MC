@@ -713,7 +713,7 @@ final class PdfProcessor {
         }
 
         private final Set<Node> bookmarks = new HashSet<>();
-        private static final Set<String> BOOKMARK_KEYS = names("Title Parent Next Prev Dest C F");
+        private static final Set<String> BOOKMARK_KEYS = names("Title Parent Next Prev Dest C F Count");
 
         // Validate the linked list once, including backlinks and the declared last item.
         private void readBookmarks(Node catalog) throws IOException {
@@ -727,6 +727,8 @@ final class PdfProcessor {
                 require(item != null && item.dict != null && item.length < 0 && bookmarks.add(item));
                 require(BOOKMARK_KEYS.containsAll(item.dict.keySet()) && item.get("Parent").ref == id);
                 require(string(item.get("Title")));
+                if (item.dict.containsKey("Count"))
+                    require(item.is("Count","0") && item.get("Count").ref == 0);
                 if (prev == 0) require(!item.dict.containsKey("Prev"));
                 else require(item.get("Prev").ref == prev);
                 if (item.dict.containsKey("C")) numbers(item.get("C"),3);
