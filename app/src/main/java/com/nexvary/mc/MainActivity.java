@@ -301,7 +301,7 @@ public class MainActivity extends Page {
                 // A provider may return a PDF on retry even if the first probe failed
                 // before detection. Never export a newly discovered PDF without review.
                 if(r.pages>0){
-                    r.deep=item.retryDeep!=null?item.retryDeep:app.getSharedPreferences("ui",0).getBoolean("deep",false);
+                    r.deep=item.retryDeep!=null?item.retryDeep:app.getSharedPreferences("ui",0).getBoolean("deep",true);
                     return;
                 }
             }

@@ -12,7 +12,7 @@ android {
         minSdk 29
         targetSdk 35
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
-        versionCode 12
+        versionCode 13
         versionName '1.5.1'
     }
 
@@ -31,6 +31,8 @@ android {
     }
 }
 dependencies { testImplementation 'junit:junit:4.13.2' }
-dependencies { implementation 'androidx.core:core:1.13.1' }
+// Keep the audited FileProvider runtime fixed even if a transitive dependency changes.
+// Core 1.20 requires compileSdk 37 and AGP 9.1, beyond this SDK 35 release.
+dependencies { implementation 'androidx.core:core:1.13.1!!' }
 dependencies { implementation 'com.drewnoakes:metadata-extractor:2.19.0' }
-dependencies { androidTestImplementation 'androidx.test:runner:1.6.2' }
+dependencies { androidTestImplementation 'androidx.test:runner:1.7.0' }

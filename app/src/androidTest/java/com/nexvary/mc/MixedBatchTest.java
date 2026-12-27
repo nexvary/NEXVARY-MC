@@ -419,4 +419,31 @@ public class MixedBatchTest {
         assertFalse(activity.state.results);
         assertTrue(source.report.copy.delete());
     }
+
+    @Test public void deepDefaultRespectsSavedStandardChoice() throws Exception {
+        SharedPreferences prefs=ctx.getSharedPreferences("ui",0);
+        boolean had=prefs.contains("deep"), prev=prefs.getBoolean("deep",true);
+        Uri input=document("metadata.pdf","application/pdf","default.pdf");
+        try{
+            activity=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            for(Boolean choice:new Boolean[]{null,false,true}){
+                SharedPreferences.Editor edit=prefs.edit();
+                if(choice==null) edit.remove("deep"); else edit.putBoolean("deep",choice);
+                assertTrue(edit.commit());
+                inst.runOnMainSync(()->activity.showReview(Collections.singletonList(input)));
+                fixture.waitForWork(activity);
+                MainActivity.Item item=activity.state.items.get(0);
+                assertEquals(choice==null || choice,item.report.deep);
+                assertFalse(item.verified());
+                inst.runOnMainSync(()->activity.process(true));
+                fixture.waitForWork(activity);
+                assertEquals(Boolean.FALSE.equals(choice)?"STANDARD_VERIFIED":"DEEP_VERIFIED",item.pdfStatus());
+                assertTrue(item.report.copy.delete());
+            }
+        }finally{
+            if(had) prefs.edit().putBoolean("deep",prev).commit();
+            else prefs.edit().remove("deep").commit();
+        }
+    }
 }
