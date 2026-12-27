@@ -106,6 +106,41 @@ public class MixedBatchTest {
             assertFalse(file.startsWith("input-") && file.endsWith(".tmp"));
     }
 
+    @Test public void exportNeverOverwritesExistingDocuments() throws Exception {
+        Uri input=fixture.input("1.jpg"), occupied=fixture.input("6.jpg");
+        byte[] before=hash(input), sentinel=hash(occupied);
+        activity=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        inst.runOnMainSync(()->activity.receive(new Intent(Intent.ACTION_SEND)
+                .setType("image/jpeg").putExtra(Intent.EXTRA_STREAM,input)));
+        fixture.waitForWork(activity);
+        inst.runOnMainSync(()->activity.process(true));
+        fixture.waitForWork(activity);
+        MainActivity.Item item=activity.state.items.get(0);
+        assertTrue(item.verified());
+        for(Uri target:Arrays.asList(input,occupied)){
+            inst.runOnMainSync(()->activity.exportCopy(item,target));
+            fixture.waitForWork(activity);
+            assertTrue(item.saveFailed);
+            assertTrue(item.verified());
+        }
+        assertArrayEquals(before,hash(input));
+        assertArrayEquals(sentinel,hash(occupied));
+    }
+
+    @Test public void safeDiagnosticStages() {
+        Set<String> codes=new HashSet<>();
+        for(String phase:new String[]{"RECEIVE","OPEN","READ","WRITE","DETECT","VALIDATE",
+                "ANALYZE","CLEAN","ENCODE","VERIFY","SAVE","OPEN_OUTPUT"}){
+            Diagnostic d=new Diagnostic();
+            d.phase=phase;
+            d.fail(new IOException("content://private/name.jpg"),null);
+            assertTrue(codes.add(d.code));
+            assertFalse(d.report.contains("private"));
+            assertTrue(d.report.contains(phase));
+        }
+    }
+
     @Test public void fullQueueProducesDistinctCopies() throws Exception {
         Uri source=fixture.input("1.jpg");
         byte[] original=hash(source);
@@ -139,6 +174,32 @@ public class MixedBatchTest {
         inst.runOnMainSync(activity::clear);
         fixture.waitForWork(activity);
         for(File f:copies) assertFalse(f.exists());
+    }
+
+    @Test public void textClipFallbackAndReselection() throws Exception {
+        Uri damaged=document(null,"image/jpeg","MC-private-test.jpg");
+        Uri valid=document("other.png","image/png","replacement.png");
+        Intent intent=new Intent(ctx,MainActivity.class).setAction(Intent.ACTION_SEND)
+                .setType("image/jpeg").putExtra(Intent.EXTRA_STREAM,damaged)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.setClipData(ClipData.newPlainText("note","caption"));
+        activity=(MainActivity)inst.startActivitySync(intent);
+        fixture.waitForWork(activity);
+        MainActivity.Item rejected=activity.state.items.get(0);
+        assertEquals(damaged,rejected.uri);
+        assertTrue(rejected.name.contains("MC-private"));
+        assertNull(rejected.report);
+        assertEquals(5,rejected.probe.size);
+        assertEquals("MC-FMT-004",rejected.issue.code);
+        assertFalse(rejected.issue.report.contains("MC-private"));
+        assertFalse(rejected.issue.report.contains("content:"));
+        inst.runOnMainSync(()->{
+            activity.state.replacing=rejected;
+            activity.onActivityResult(101,Activity.RESULT_OK,new Intent().setData(valid));
+        });
+        fixture.waitForWork(activity);
+        assertEquals("PNG",activity.state.items.get(0).report.format);
+        assertFalse(activity.state.items.get(0).verified());
     }
 
     @Test public void clipDataBatchRecoveryAndShare() throws Exception {
@@ -181,6 +242,15 @@ public class MixedBatchTest {
         assertEquals("HEIF",choice.format);
         assertFalse(choice.convert);
         inst.runOnMainSync(()->{
+            for(int i=0;i<activity.body.getChildCount();i++){
+                android.view.View view=activity.body.getChildAt(i);
+                if(view instanceof android.widget.RadioGroup group){
+                    assertTrue(((android.widget.RadioButton)group.getChildAt(0)).isChecked());
+                    group.getChildAt(1).performClick();
+                    break;
+                }
+            }
+            assertTrue(items.get(4).report.deep);
             for(int i=0;i<activity.body.getChildCount();i++){
                 android.view.View view=activity.body.getChildAt(i);
                 if(view instanceof android.widget.CheckBox){view.performClick();break;}
@@ -258,5 +328,69 @@ public class MixedBatchTest {
             assertEquals(u,send.getClipData().getItemAt(i).getUri());
             assertArrayEquals(MetadataCleaner.digest(item.report.copy),hash(u));
         }
+    }
+
+    @Test public void retryRechecksActualFormatAndPreservesExplicitPdfChoice() throws Exception {
+        Uri source=document(null,"application/pdf","fixture.pdf");
+        activity=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        inst.runOnMainSync(()->activity.showReview(Collections.singletonList(source)));
+        fixture.waitForWork(activity);
+        MainActivity.Item item=activity.state.items.get(0);
+        assertNotEquals(0,item.error);
+        replace(source,"metadata.pdf");
+        byte[] original=hash(source);
+        inst.runOnMainSync(()->{
+            activity.state.results=true;
+            activity.retry(item);
+        });
+        fixture.waitForWork(activity);
+        assertFalse(activity.state.results);
+        assertFalse(item.verified());
+        assertNotNull(item.report.staged);
+        inst.runOnMainSync(()->{
+            assertNotNull(activity.body.getAccessibilityPaneTitle());
+            for(int i=0;i<activity.body.getChildCount();i++){
+                if(activity.body.getChildAt(i) instanceof android.widget.RadioGroup group){
+                    android.view.View deep=group.getChildAt(1);
+                    deep.performClick();
+                    assertSame(activity.body,group.getParent());
+                    assertTrue(item.report.deep);
+                    return;
+                }
+            }
+            fail("Missing PDF selector");
+        });
+        try(FileOutputStream corrupt=new FileOutputStream(item.report.staged,true)){corrupt.write(1);}
+        inst.runOnMainSync(()->activity.process(true));
+        fixture.waitForWork(activity);
+        assertNotEquals(0,item.error);
+        assertFalse(item.verified());
+        inst.runOnMainSync(()->activity.retry(item));
+        fixture.waitForWork(activity);
+        assertTrue(item.report.deep);
+        assertFalse(item.verified());
+        inst.runOnMainSync(()->activity.process(true));
+        fixture.waitForWork(activity);
+        assertEquals("DEEP_VERIFIED",item.pdfStatus());
+        assertArrayEquals(original,hash(source));
+        assertTrue(item.report.copy.delete());
+    }
+
+    @Test public void actionableDiagnosticsDoNotLeakProviderMessages(){
+        Diagnostic d=new Diagnostic();
+        d.phase="ANALYZE";
+        d.fail(new MetadataCleaner.Unsupported("SPACE"),null);
+        assertEquals("MC-STORAGE-002",d.code);
+        assertEquals(R.string.space_limit,d.hint);
+        d=new Diagnostic();
+        d.phase="READ";
+        d.fail(new IOException("content://redacted/private"),null);
+        assertEquals(R.string.access_again,d.hint);
+        assertFalse(d.report.contains("redacted"));
+        d=new Diagnostic();
+        d.phase="ANALYZE";
+        d.fail(new IOException(new android.system.ErrnoException("write",android.system.OsConstants.ENOSPC)),null);
+        assertEquals(R.string.storage_full,d.hint);
     }
 }

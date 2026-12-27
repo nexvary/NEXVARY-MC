@@ -12,14 +12,14 @@ import java.util.zip.InflaterInputStream;
 
 /**
  * NEXVARY PDF Metadata Cleaner. Deliberately limited to single-revision,
- * generation-zero PDFs with classic xref and direct stream lengths. Never
+ * generation-zero PDFs with classic xref and validated stream lengths. Never
  * searches for delimiters inside binary streams, never rasterizes the output.
  */
 final class PdfProcessor {
     private static final int MAX_BYTES = 8 * 1024 * 1024, MAX_PAGES = 32;
     private static final Set<String> PROTECTED = names("Encrypt Sig ByteRange DocMDP Perms DocTimeStamp");
     private static final Set<String> COMPLEX = names(
-        "Prev XRefStm XRef ObjStm Linearized AcroForm XFA Annots JavaScript JS OpenAction AA " +
+        "Prev XRefStm XRef ObjStm Linearized AcroForm XFA JavaScript JS OpenAction AA " +
         "EmbeddedFiles EmbeddedFile Filespec AF EF Collection RichMedia Launch GoToR URI " +
         "PieceInfo OutputIntents EncryptMetadata Crypt SpiderInfo Requirements OCG OCProperties");
     private static final Set<String> PROPERTIES = names(
@@ -31,18 +31,41 @@ final class PdfProcessor {
         return new HashSet<>(Arrays.asList(values.split(" ")));
     }
 
+    private static final ThreadLocal<java.util.function.BooleanSupplier> STOP = new ThreadLocal<>();
+
     static void inspect(File src, MetadataCleaner.Report report) throws IOException {
+        STOP.set(report.cancelled);
+        try { inspectDocument(src,report); } finally { STOP.remove(); }
+    }
+
+    private static void inspectDocument(File src, MetadataCleaner.Report report) throws IOException {
         Document doc = new Document(src);
+        doc.resources(false);
+        report.images=doc.images;
+        report.supported=doc.supported;
+        report.tagged=doc.tagged;
+        report.skipped=doc.skipped;
         report.pages = doc.pages;
         report.fields.addAll(doc.fields);
         report.retained.add("PDF content");
     }
 
     static void clean(File src, File dst, MetadataCleaner.Report report) throws IOException {
+        STOP.set(report.cancelled);
+        try { cleanDocument(src,dst,report); } finally { STOP.remove(); }
+    }
+
+    private static void cleanDocument(File src, File dst, MetadataCleaner.Report report) throws IOException {
         Document input = new Document(src);
         require(input.pages == report.pages);
+        if (report.deep) input.resources(true);
         input.write(dst);
+        if (report.issue != null) report.issue.phase = "VERIFY";
         Document output = new Document(dst);
+        if (report.deep) {
+            output.resources(false);
+            require(output.tagged==0 && output.skipped==0 && output.images==input.images);
+        }
         // The normalized graph (including fonts, text maps and ordered
         // page references) and every retained stream must be identical.
         require(output.fields.isEmpty() && output.pages == input.pages);
@@ -94,7 +117,7 @@ final class PdfProcessor {
     }
 
     private static void checkCancelled() throws InterruptedIOException {
-        if (Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+        if (Thread.currentThread().isInterrupted() || (STOP.get()!=null && STOP.get().getAsBoolean())) throw new InterruptedIOException();
     }
 
     private static void require(boolean valid) throws IOException {
@@ -177,12 +200,17 @@ final class PdfProcessor {
                 // before the parser reaches their signature. These indicators
                 // refine the refusal only. They never authorize a rewrite or
                 // establish signature validity.
-                if ("PDF_COMPLEX".equals(e.getMessage()) && protectionHint())
-                    throw new MetadataCleaner.Unsupported("PROTECTED");
+                if (("PDF_COMPLEX".equals(e.getMessage()) || "PROTECTED".equals(e.getMessage()))
+                        && protectionHint()) {
+                    MetadataCleaner.Unsupported blocked=new MetadataCleaner.Unsupported("PROTECTED");
+                    blocked.signatureHint=signatureHint;
+                    throw blocked;
+                }
                 throw e;
             }
         }
 
+        private boolean signatureHint;
         private boolean protectionHint() throws InterruptedIOException {
             boolean range = false, signature = false;
             for (pos = 0; pos < data.length; pos++) {
@@ -191,7 +219,7 @@ final class PdfProcessor {
                 if (at("/Encrypt") && endsName(8)) return true;
                 if (at("/ByteRange") && endsName(10)) range = true;
                 if (at("/Sig") && endsName(4)) signature = true;
-                if (signature && range) return true;
+                if (signature && range) { signatureHint=true; return true; }
             }
             return false;
         }
@@ -199,6 +227,38 @@ final class PdfProcessor {
         private boolean endsName(int length) {
             int i = pos + length;
             return i == data.length || white(data[i]) || "()<>[]{}/%".indexOf(data[i]) >= 0;
+        }
+
+        // Seek only through the terminal classic table. The full sequential pass
+        // must independently match every xref offset, generation and object.
+        private Map<Integer,Integer> index;
+        private int indirectLength(int ref) throws IOException {
+            int resume = pos;
+            try {
+                if (index == null) {
+                    int start = Math.max(0, data.length - 1024);
+                    int anchor = text(start, data.length).lastIndexOf("startxref");
+                    require(anchor >= 0);
+                    pos = start + anchor + 9;
+                    pos = number(token());
+                    require(pos < data.length && at("xref"));
+                    expect("xref"); expect("0");
+                    int count = number(token());
+                    require(count > 1 && count <= 4096);
+                    index = new HashMap<>();
+                    for (int i = 0; i < count; i++) {
+                        int offset = number(token()), generation = number(token());
+                        if ("n".equals(token()) && generation == 0) index.put(i, offset);
+                    }
+                }
+                require(index.containsKey(ref));
+                pos = index.get(ref);
+                require(pos < data.length);
+                expect(Integer.toString(ref)); expect("0"); expect("obj");
+                int length = number(token());
+                expect("endobj");
+                return length;
+            } finally { pos = resume; }
         }
 
         private void parse() throws IOException {
@@ -225,8 +285,9 @@ final class PdfProcessor {
                     require(lineBreak(pos));
                     if (data[pos++] == 13 && pos < data.length && data[pos] == 10) ++pos;
                     obj.offset = pos;
-                    obj.length = number(obj.get("Length").token);
-                    require(obj.dict.get("Length").ref == 0 && obj.length <= data.length - pos);
+                    Node length = obj.get("Length");
+                    obj.length = length.ref == 0 ? number(length.token) : indirectLength(length.ref);
+                    require(obj.length <= data.length - pos);
                     require(!obj.dict.containsKey("F") && !obj.dict.containsKey("FFilter"));
                     pos += obj.length;
                     expect("endstream");
@@ -250,6 +311,7 @@ final class PdfProcessor {
             require(catalog.is("Type", "/Catalog"));
             pages = countPages(catalog.get("Pages").ref, 0, new HashSet<>(), 0);
             require(pages > 0 && pages <= MAX_PAGES);
+            guardResources();
         }
 
         int countPages(int id, int parent, Set<Integer> seen, int depth) throws IOException {
@@ -259,11 +321,15 @@ final class PdfProcessor {
             if (node.is("Type", "/Page")) {
                 if (node.dict.containsKey("Contents")) {
                     Node contents = node.get("Contents");
+                    int contentId=contents.ref;
                     if (contents.ref > 0) contents = objects.get(contents.ref);
+                    require(contents!=null);
                     if (contents.array != null) {
-                        for (Node ref : contents.array)
+                        for (Node ref : contents.array) {
                             require(ref.ref > 0 && objects.get(ref.ref).length >= 0);
-                    } else require(contents.length >= 0);
+                            contentStreams.add(ref.ref);
+                        }
+                    } else {require(contents.length >= 0); contentStreams.add(contentId);}
                 }
                 return 1;
             }
@@ -286,10 +352,12 @@ final class PdfProcessor {
 
         // An indirect property could also be referenced by a page or resource.
         // This profile never guesses whether a shared object is disposable.
-        private static void checkRetained(Node n) throws IOException {
+        private void checkRetained(Node n) throws IOException {
             if (n.dict != null) {
                 for (Map.Entry<String, Node> entry : n.dict.entrySet()) {
                     String key = entry.getKey();
+                    // A visible bookmark is document content, not the Info title.
+                    if ("Title".equals(key) && singleBookmark(n)) continue;
                     require(!PROPERTIES.contains(key) && !"Info".equals(key));
                     if ("Type".equals(key) || "Subtype".equals(key))
                         require(entry.getValue().token.startsWith("/"));
@@ -297,6 +365,140 @@ final class PdfProcessor {
                 }
             }
             if (n.array != null) for (Node child : n.array) checkRetained(child);
+        }
+
+        private boolean singleBookmark(Node n) throws IOException {
+            Node catalog = objects.get(root);
+            if (catalog.dict == null || !catalog.dict.containsKey("Outlines")) return false;
+            int id = catalog.get("Outlines").ref;
+            Node outline = objects.get(id);
+            if (outline == null || outline.dict == null || n.get("Parent").ref != id ||
+                objects.get(outline.get("First").ref) != n || objects.get(outline.get("Last").ref) != n ||
+                !string(n.get("Title")) || n.length >= 0 || !outline.is("Count", "1")) return false;
+            List<Node> dest = n.get("Dest").array;
+            if (dest == null || dest.size() != 5 || !"/XYZ".equals(dest.get(1).token)) return false;
+            Node page = objects.get(dest.get(0).ref);
+            return page != null && page.is("Type", "/Page");
+        }
+
+        // All referenced XObjects (including nested Forms) are already in live.
+        // Work on distinct object IDs. Only rewrite direct, bounded DCT streams.
+        int images, supported, tagged, skipped;
+        private boolean inlineOrUnknown;
+        private final Set<Integer> contentStreams = new HashSet<>();
+
+        void resources(boolean rewrite) throws IOException {
+            images = supported = tagged = skipped = 0;
+            for (int id : live) {
+                checkCancelled();
+                Node n = objects.get(id);
+                if (n.is("Subtype", "/Image")) {
+                    images++;
+                    if (images > 256 || !n.is("Filter", "/DCTDecode") ||
+                        n.length < 4 || n.length > 4194304 || n.get("Length").ref != 0 ||
+                        !n.is("BitsPerComponent","8") || n.dict.containsKey("SMask") ||
+                        n.dict.containsKey("Mask") || n.dict.containsKey("ImageMask") ||
+                        n.dict.containsKey("DecodeParms") || n.dict.containsKey("Alternates")) {
+                        skipped++;
+                        continue;
+                    }
+                    Set<String> tags;
+                    try {
+                        tags = Jpeg.scan(new ByteArrayInputStream(data,n.offset,n.length), null);
+                    } catch (InterruptedIOException e) { throw e; }
+                    catch (IOException e) { skipped++; continue; }
+                    if (tags.contains("ICC") || tags.contains("APP14") || tags.contains("APP2")) {
+                        skipped++;
+                        continue;
+                    }
+                    supported++;
+                    if (tags.isEmpty()) continue;
+                    tagged++;
+                    if (rewrite) {
+                        // Compact the in-memory staging bytes only. The source file is read-only.
+                        ByteArrayOutputStream clean = new ByteArrayOutputStream(n.length);
+                        Jpeg.scan(new ByteArrayInputStream(data,n.offset,n.length), clean);
+                        byte[] bytes = clean.toByteArray();
+                        require(bytes.length <= n.length);
+                        require(Jpeg.scan(new ByteArrayInputStream(bytes),null).isEmpty());
+                        System.arraycopy(bytes,0,data,n.offset,bytes.length);
+                        n.length = bytes.length;
+                        n.dict.put("Length",new Node(Integer.toString(n.length)));
+                    }
+                }
+            }
+            if (inlineOrUnknown) skipped++;
+            if (rewrite && skipped != 0) throw new MetadataCleaner.Unsupported("RESOURCE");
+        }
+
+        // Conservative content check. An ambiguous inline image blocks deep export.
+        // Page content is never modified. Form streams and patterns use the same guard.
+        private void guardResources() throws IOException {
+            for (int id : live) {
+                Node n = objects.get(id);
+                if (n.is("Subtype","/Type3")) inlineOrUnknown = true;
+                if (n.is("Subtype","/Form") || n.dict != null && n.dict.containsKey("PatternType"))
+                    contentStreams.add(id);
+                guardProfile(n);
+            }
+            for (int id : contentStreams) {
+                Node n = objects.get(id);
+                if (n.length < 0) { inlineOrUnknown = true; continue; }
+                if (n.dict.containsKey("DecodeParms")) { inlineOrUnknown = true; continue; }
+                try (InputStream in = decodedStream(n)) {
+                    byte[] buffer = new byte[8192];
+                    boolean b = false;
+                    for (int count; (count=in.read(buffer))!=-1;) {
+                        checkCancelled();
+                        for (int i=0;i<count;i++) {
+                            if (b && buffer[i]=='I') { inlineOrUnknown=true; break; }
+                            b=buffer[i]=='B';
+                        }
+                        if (inlineOrUnknown) break;
+                    }
+                }
+            }
+        }
+        private void guardProfile(Node n) throws IOException {
+            if (n.array != null) {
+                if (!n.array.isEmpty() && "/ICCBased".equals(n.array.get(0).token)) checkProfile(n);
+                for (Node child:n.array) guardProfile(child);
+            }
+            if (n.dict != null) for (Node child:n.dict.values()) guardProfile(child);
+        }
+        private final Set<Integer> profiles = new HashSet<>();
+        private void checkProfile(Node n) throws IOException {
+            if (n.array.size()!=2) {inlineOrUnknown=true;return;}
+            int id=n.array.get(1).ref;
+            if (!profiles.add(id)) return;
+            Node profile = objects.get(id);
+            if (profile==null || profile.length<0 || profile.dict.containsKey("DecodeParms")) {
+                inlineOrUnknown=true;
+                return;
+            }
+            // Preserve the known MuPDF sRGB profile verbatim. Unknown profiles require review.
+            try (InputStream in=decodedStream(profile)) {
+                java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");
+                byte[] buf=new byte[4096];
+                for (int k;(k=in.read(buf))!=-1;) {checkCancelled();hash.update(buf,0,k);}
+                String fingerprint=new java.math.BigInteger(1,hash.digest()).toString(16);
+                if (!"eddaf344b5edea13269e0d20055f335610e5e0b6e33e6e536f2701bc18c5f7d5".equals(fingerprint))
+                    inlineOrUnknown=true;
+            } catch (java.security.NoSuchAlgorithmException e) {throw new IOException(e);}
+        }
+        private InputStream decodedStream(Node n) throws IOException {
+            InputStream raw = new ByteArrayInputStream(data,n.offset,n.length);
+            if (!n.dict.containsKey("Filter")) return raw;
+            Node f=n.get("Filter");
+            if (f.array!=null) {
+                if (f.array.size()==2) raw=ascii85(raw);
+                f=f.array.get(f.array.size()-1);
+            }
+            if (!"/FlateDecode".equals(f.token)) {
+                inlineOrUnknown=true;
+                return new ByteArrayInputStream(new byte[0]);
+            }
+            return new InflaterInputStream(raw);
         }
 
         private void checkStream(Node obj) throws IOException {
@@ -419,6 +621,10 @@ final class PdfProcessor {
                     }
                     // An Info object must never double as part of the content.
                     objects.remove(info);
+                } else if ("DocChecksum".equals(key)) {
+                    // Discard only the exact trailer checksum shape emitted by Writer.
+                    require(trailer.get(key).token.matches("/[A-Fa-f0-9]{32}"));
+                    fields.add("Custom PDF");
                 } else require("Root".equals(key) || "Size".equals(key));
             }
             expect("startxref");
@@ -441,7 +647,9 @@ final class PdfProcessor {
                     if (">>".equals(key)) break;
                     require(key.startsWith("/"));
                     key = key.substring(1);
-                    require(n.dict.put(key, value(depth + 1)) == null);
+                    Node child = value(depth + 1);
+                    if ("Annots".equals(key)) require(child.array != null && child.array.isEmpty());
+                    require(n.dict.put(key, child) == null);
                 }
                 Node xmp = n.dict.remove("Metadata");
                 if (xmp != null) {
@@ -519,8 +727,9 @@ final class PdfProcessor {
             require(pos - start <= 65536);
             String t = text(start, pos);
             if (first == '/') {
-                require(t.length() > 1 && t.indexOf('#') < 0);
+                require(t.length() > 1 && t.replace("#20"," ").indexOf('#') < 0);
                 String name = t.substring(1);
+                if ("OutputIntents".equals(name)) throw new MetadataCleaner.Unsupported("ARCHIVE");
                 if (PROTECTED.contains(name)) throw new MetadataCleaner.Unsupported("PROTECTED");
                 require(!COMPLEX.contains(name));
             }

@@ -21,17 +21,9 @@ restore_setting(){
 }
 size="$(read_device wm size | awk '/Override size/{print $NF}')"
 set_night(){
-    # Android 10 AOSP locks night mode for the shell UID. Only change the
-    # display on the disposable emulator. Run instrumentation as normal.
-    if [[ "$api" == 29 && "$(read_device id -u)" != 0 ]]; then
-        adb root
-        adb wait-for-device
-        adb shell cmd uimode night "$1"
-        adb unroot
-        adb wait-for-device
-    else
-        adb shell cmd uimode night "$1"
-    fi
+    # API 29 AOSP locks night mode. Keep the compact day test without elevating adb.
+    if [[ "$api" == 29 ]]; then return 0; fi
+    adb shell cmd uimode night "$1"
     read_device cmd uimode night | grep -Fx "Night mode: $1"
 }
 restore(){
@@ -46,9 +38,14 @@ trap restore EXIT
 side="$(read_device wm size | tail -1 | awk -F'[: x]+' '{print $(NF-1)<$NF?$(NF-1):$NF}')"
 [[ "$side" =~ ^[0-9]+$ ]]
 adb shell settings put system accelerometer_rotation 0
-for profile in compact wide; do
-    if [[ "$profile" == compact ]]; then
-        mode=yes; scale=1.35; dpi=$((side*160/340)); pattern='night'; count=10
+profiles=(compact wide)
+if [[ "$api" != 29 ]]; then profiles=(compact enlarged maximum wide); fi
+for profile in "${profiles[@]}"; do
+    if [[ "$profile" != wide ]]; then
+        mode=yes; scale=1.30; dpi=$((side*160/340)); pattern='night'; count=10
+        if [[ "$api" == 29 ]]; then pattern=day; fi
+        if [[ "$profile" == enlarged ]]; then scale=1.5; fi
+        if [[ "$profile" == maximum ]]; then scale=2.0; fi
     else
         mode=no; scale=1.0; dpi=240; pattern='day-wide'; count=2
     fi
@@ -85,6 +82,6 @@ for profile in compact wide; do
     adb exec-out run-as "$app" cat files/ui-audit.txt >"evidence/ui-$profile-audit.txt"
     [[ "$(grep -c ' PASS$' "evidence/ui-$profile-audit.txt")" -eq "$count" ]]
     for f in $(read_device run-as "$app" ls files | grep -E "^ui-[a-z]{2}-$pattern-(compare|fields)\\.png$"); do
-        adb exec-out run-as "$app" cat "files/$f" >"evidence/$f"
+        adb exec-out run-as "$app" cat "files/$f" >"evidence/$profile-$f"
     done
 done

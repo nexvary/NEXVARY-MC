@@ -59,11 +59,23 @@ jobs:
           sha256sum app-release-unsigned.apk > SHA256SUMS
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: unsigned-candidate-1.5.0
+          name: unsigned-candidate-1.5.1
           path: |
             app/build/outputs/apk/release/app-release-unsigned.apk
             app/build/outputs/apk/release/output-metadata.json
             app/build/outputs/apk/release/SHA256SUMS
+      - name: Check out the reviewed RC3 baseline for PR 2
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 2
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: be3ba29cc51f04867b6fdef8ec81b128ed0186fa
+          persist-credentials: false
+          path: rc3-reference
+      - name: Build comparison APK with the same debug certificate
+        if: github.event_name == 'pull_request' && github.event.pull_request.number == 2
+        run: |
+          (cd rc3-reference && ./gradlew --no-daemon assembleDebug)
+          cp rc3-reference/app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/rc3-baseline.apk
       - name: Upload APK and lint report
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:

@@ -87,4 +87,24 @@
     <string name="alpha">Transparence</string>
     <string name="ancillary">Blocs supplémentaires</string>
     <string name="heif_subset">HEIF nécessite un décodeur sur l’appareil et une seule image SDR 8 bits. HDR et mosaïques ne sont pas pris en charge.</string>
+    <string name="problem">Détails du problème</string>
+    <string name="copy_report">Copier le diagnostic</string>
+    <string name="reselect">Choisir à nouveau</string>
+    <string name="access_again">Fichier illisible. Sélectionnez-le à nouveau.</string>
+    <string name="invalid_input">Fichier inconnu, incomplet ou non pris en charge. Essayez une autre copie.</string>
+    <string name="open_copy">Ouvrir la copie</string>
+    <string name="save_elsewhere">Enregistrer ailleurs</string>
+    <string name="unnamed">Fichier</string>
+    <string name="storage_full">Libérez de l’espace et réessayez.</string>
+    <string name="archive_pdf">PDF d’archive ou profil de sortie. Exportez un PDF standard.</string>
+    <string name="verify_failed">Échec de vérification. Essayez un nouvel export.</string>
+    <string name="standard_pdf">PDF classique</string>
+    <string name="deep_pdf">PDF approfondi</string>
+    <string name="standard_note">Le mode classique retire les propriétés. Des métadonnées intégrées peuvent rester.</string>
+    <string name="deep_note">Le mode approfondi vérifie aussi les JPEG intégrés pris en charge et peut prendre plus de temps. Il conserve le contenu visible et ne recherche pas les données cachées dans les pixels.</string>
+    <string name="embedded">Images · prises en charge · marquées · non vérifiées</string>
+    <string name="resource_warning">Certaines ressources restent non vérifiées. Pas de copie approfondie. Sélectionnez le mode classique séparément.</string>
+    <string name="image_check">Ressources JPEG vérifiées</string>
+    <string name="remember_mode">Appliquer à tous les PDF et mémoriser</string>
+    <string name="space_limit">Espace temporaire limité. Essayez moins de fichiers.</string>
 </resources>

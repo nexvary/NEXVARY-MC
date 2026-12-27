@@ -35,7 +35,7 @@ abstract class Page extends Activity {
         body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         int inset=Math.max(dp(16),(getResources().getDisplayMetrics().widthPixels-dp(640))/2);
-        body.setPadding(inset,dp(16),inset,dp(28));
+        body.setPadding(inset,dp(16),inset,dp(64));
         scroll.addView(body);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(dark()?0xff0c1319:0xfff5faff);

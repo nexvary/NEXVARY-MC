@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Run containing an owner-signed 1.5.0 APK artifact named signed-candidate-1.5.0
+        description: Run containing an owner-signed 1.5.1 APK artifact named signed-candidate-1.5.1
         required: true
 permissions:
   contents: read
@@ -21,14 +21,14 @@ jobs:
       fail-fast: false
       matrix:
         api: [29, 35, 36]
-        mode: [clean, upgrade]
+        mode: [clean, upgrade, recent, chain]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: signed-candidate-1.5.0
+          name: signed-candidate-1.5.1
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
           path: candidate
@@ -37,6 +37,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;35.0.0'
           echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
           curl -fsSL --retry 3 https://github.com/nexvary/NEXVARY-MC/releases/download/v1.4.0/NEXVARY-MC-1.4.0.apk -o old.apk
+          curl -fsSL --retry 3 https://github.com/nexvary/NEXVARY-MC/releases/download/v1.5.0/NEXVARY-MC-1.5.0.apk -o recent.apk
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -44,7 +45,7 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          script: python3 tools/upgrade.py ${{ matrix.mode }} candidate/NEXVARY-MC-1.5.0.apk ${{ matrix.mode == 'upgrade' && 'old.apk' || '' }}
+          script: python3 tools/upgrade.py ${{ matrix.mode }} candidate/NEXVARY-MC-1.5.1.apk ${{ matrix.mode == 'upgrade' && 'old.apk' || matrix.mode == 'recent' && 'recent.apk' || matrix.mode == 'chain' && 'old.apk recent.apk' || '' }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: signed-${{ matrix.mode }}-${{ matrix.api }}

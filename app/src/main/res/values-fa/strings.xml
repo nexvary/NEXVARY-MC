@@ -87,4 +87,24 @@
     <string name="alpha">شفافیت</string>
     <string name="ancillary">بخش‌های اضافی</string>
     <string name="heif_subset">HEIF به رمزگشای دستگاه و یک تصویر SDR هشت‌بیتی نیاز دارد. HDR و تصاویر کاشی‌کاری‌شده پشتیبانی نمی‌شوند.</string>
+    <string name="problem">جزئیات مشکل</string>
+    <string name="copy_report">کپی گزارش تشخیصی</string>
+    <string name="reselect">انتخاب دوباره</string>
+    <string name="access_again">خواندن فایل ممکن نیست. دوباره انتخاب کنید.</string>
+    <string name="invalid_input">فایل ناشناخته، ناقص یا پشتیبانی‌نشده است. نسخه دیگری را امتحان کنید.</string>
+    <string name="open_copy">باز کردن نسخه</string>
+    <string name="save_elsewhere">ذخیره در محل دیگر</string>
+    <string name="unnamed">پرونده</string>
+    <string name="storage_full">فضا آزاد کنید و دوباره تلاش کنید.</string>
+    <string name="archive_pdf">پی‌دی‌اف بایگانی یا نمایه خروجی. پی‌دی‌اف استاندارد بسازید.</string>
+    <string name="verify_failed">تأیید نشد. خروجی دیگری بگیرید.</string>
+    <string name="standard_pdf">پاک‌سازی معمولی PDF</string>
+    <string name="deep_pdf">پاک‌سازی عمیق PDF</string>
+    <string name="standard_note">حالت معمولی ویژگی‌های سند را حذف می‌کند. ممکن است فرادادهٔ داخلی باقی بماند.</string>
+    <string name="deep_note">حالت عمیق تصاویر JPEG تعبیه‌شده و پشتیبانی‌شده را نیز بررسی می‌کند و ممکن است بیشتر طول بکشد. محتوای قابل مشاهده را تغییر نمی‌دهد و داده‌های پنهان در پیکسل‌ها را جست‌وجو نمی‌کند.</string>
+    <string name="embedded">تصاویر · پشتیبانی‌شده · دارای نشان · بررسی‌نشده</string>
+    <string name="resource_warning">برخی منابع تأیید نشدند. نسخهٔ عمیق ساخته نشد. حالت معمولی را جداگانه انتخاب کنید.</string>
+    <string name="image_check">منابع JPEG تأییدشده</string>
+    <string name="remember_mode">برای همهٔ PDFها اعمال و ذخیره شود</string>
+    <string name="space_limit">فضای موقت کم است. پرونده‌های کمتری انتخاب کنید.</string>
 </resources>

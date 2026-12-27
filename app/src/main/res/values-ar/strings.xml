@@ -87,4 +87,24 @@
     <string name="alpha">الشفافية</string>
     <string name="ancillary">كتل إضافية</string>
     <string name="heif_subset">يتطلب HEIF دعم فك الترميز على الجهاز وصورة واحدة بنطاق SDR وعمق 8 بت. لا ندعم HDR أو شبكات البلاطات.</string>
+    <string name="problem">تفاصيل المشكلة</string>
+    <string name="copy_report">نسخ تقرير التشخيص</string>
+    <string name="reselect">إعادة الاختيار</string>
+    <string name="access_again">تعذرت قراءة الملف. أعد اختياره.</string>
+    <string name="invalid_input">الملف غير معروف أو ناقص أو غير مدعوم. جرّب نسخة أخرى.</string>
+    <string name="open_copy">فتح النسخة</string>
+    <string name="save_elsewhere">حفظ في مكان آخر</string>
+    <string name="unnamed">ملف</string>
+    <string name="storage_full">حرّر بعض المساحة ثم أعد المحاولة.</string>
+    <string name="archive_pdf">ملف PDF أرشيفي أو مزود بملف تعريف إخراج. صدّر نسخة PDF عادية.</string>
+    <string name="verify_failed">تعذر التحقق من النسخة. جرّب تصديرًا آخر.</string>
+    <string name="standard_pdf">التنظيف القياسي لملف PDF</string>
+    <string name="deep_pdf">التنظيف العميق لملف PDF</string>
+    <string name="standard_note">القياسي يزيل خصائص المستند. قد تبقى بيانات داخل الصور والموارد المضمّنة.</string>
+    <string name="deep_note">يفحص الوضع العميق أيضًا صور JPEG المضمّنة المدعومة وقد يستغرق وقتًا أطول. لا يزيل المحتوى المرئي ولا يفحص البيانات المخفية داخل البكسلات.</string>
+    <string name="embedded">الصور المضمّنة · المدعومة · ذات العلامات · غير المفحوصة</string>
+    <string name="resource_warning">تعذّر التحقق من بعض الموارد. لم تُصدّر نسخة عميقة. يمكن اختيار القياسي بشكل مستقل.</string>
+    <string name="image_check">صور JPEG المتحقق منها</string>
+    <string name="remember_mode">تطبيق الوضع على كل مستندات PDF وتذكّر اختياري</string>
+    <string name="space_limit">المساحة المؤقتة محدودة. جرّب ملفات أقل.</string>
 </resources>
