@@ -18,10 +18,11 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
+          ref: cb163ccb8b19d711bf9f67710105ba4c920e48ed
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
         with:
           name: NEXVARY-MC-debug-gate
-          run-id: 52136752467
+          run-id: 52172753923
           github-token: ${{ github.token }}
           path: app/build
       - name: Select available x86_64 image
