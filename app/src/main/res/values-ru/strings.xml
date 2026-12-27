@@ -122,4 +122,6 @@
     <string name="expanded_bytes">байт после распаковки</string>
     <string name="write_help">Выберите другую папку с правом записи и повторите попытку.</string>
     <string name="memory_help">Не хватает памяти. Закройте другие приложения или выберите меньший файл.</string>
+    <string name="tiff_subset">Выберите одно несжатое изображение TIFF с 8 битами на канал в RGB или оттенках серого.</string>
+    <string name="tiff_check">Пиксели, размеры и ориентация TIFF проверены</string>
 </resources>

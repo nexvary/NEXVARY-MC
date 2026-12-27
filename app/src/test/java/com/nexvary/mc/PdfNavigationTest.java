@@ -44,6 +44,26 @@ public class PdfNavigationTest {
         Files.delete(input.toPath());
     }
 
+    @Test public void markupAndOutlineValidation() throws IOException {
+        File f=File.createTempFile("nav-test-",".pdf");
+        try{
+            File sample=new File("src/androidTest/assets/markup.pdf");
+            PdfProcessor.Document document=new PdfProcessor.Document(sample);
+            document.resources(true);
+            document.write(f);
+            PdfOutputAudit.verify(Files.readAllBytes(f.toPath()),()->false);
+            String src=new String(Files.readAllBytes(sample.toPath()),StandardCharsets.ISO_8859_1);
+            for(String bad:new String[]{src.replace("/Count -1","/Count -2"),src.replace("/Last 8","/Last 7"),
+                    src.replace("/First 8","/First 6"),src.replace("/F 4","/T 4"),
+                    src.replace("/QuadPoints","/MyComments"),src.replace("/GoTo ","/URI  ")}){
+                assertNotEquals(src,bad);
+                assertEquals(src.length(),bad.length());
+                Files.write(f.toPath(),bad.getBytes(StandardCharsets.ISO_8859_1));
+                assertThrows(IOException.class,()->new PdfProcessor.Document(f));
+            }
+        }finally{Files.deleteIfExists(f.toPath());}
+    }
+
     @Test public void navigation() throws Exception {
         File dir=Files.createTempDirectory("nav-test").toFile();
         File output=new File(dir,"result.pdf");

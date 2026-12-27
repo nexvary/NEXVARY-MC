@@ -122,4 +122,6 @@
     <string name="expanded_bytes">بايت بعد فك الضغط</string>
     <string name="write_help">اختر مجلدًا آخر قابلًا للكتابة وأعد المحاولة.</string>
     <string name="memory_help">الذاكرة غير كافية. أغلق التطبيقات الأخرى أو جرّب ملفًا أصغر.</string>
+    <string name="tiff_subset">استخدم صورة TIFF واحدة غير مضغوطة بعمق 8 بت لكل قناة بتدرج رمادي أو RGB.</string>
+    <string name="tiff_check">تم التحقق من بيانات بكسلات TIFF والأبعاد والاتجاه</string>
 </resources>

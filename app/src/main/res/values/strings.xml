@@ -122,4 +122,6 @@
     <string name="expanded_bytes">expanded bytes</string>
     <string name="write_help">Choose another writable folder and retry.</string>
     <string name="memory_help">Low memory. Close other apps or try a smaller file.</string>
+    <string name="tiff_subset">Use a single uncompressed 8-bit RGB or grayscale TIFF.</string>
+    <string name="tiff_check">TIFF samples, dimensions and orientation verified</string>
 </resources>

@@ -122,4 +122,6 @@
     <string name="expanded_bytes">بائٹس کھولنے کے بعد</string>
     <string name="write_help">لکھنے کی اجازت والا دوسرا فولڈر چنیں اور دوبارہ کوشش کریں۔</string>
     <string name="memory_help">میموری کم ہے۔ دوسری ایپس بند کریں یا چھوٹی فائل آزمائیں۔</string>
+    <string name="tiff_subset">ایک غیر کمپریس شدہ 8 بٹ فی چینل RGB یا سرمئی TIFF تصویر منتخب کریں۔</string>
+    <string name="tiff_check">TIFF کے پکسلز، ابعاد اور سمت کی تصدیق ہو گئی</string>
 </resources>

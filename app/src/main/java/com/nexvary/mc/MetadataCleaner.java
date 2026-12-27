@@ -149,7 +149,7 @@ final class MetadataCleaner {
         }finally{if(r.staged==null) Files.deleteIfExists(f.toPath());}
     }
     private static Bitmap thumbnail(File f,Report r){
-        if(r.width<=0 || r.height<=0 || (long)r.width*r.height>24000000L || f.length()>(32L<<20))
+        if("TIFF".equals(r.format) || r.width<=0 || r.height<=0 || (long)r.width*r.height>24000000L || f.length()>(32L<<20))
             return null;
         try{
             return ImageDecoder.decodeBitmap(ImageDecoder.createSource(f),(decoder,info,source)->{
@@ -170,6 +170,7 @@ final class MetadataCleaner {
             issue.phase="VALIDATE";
             issue.phase="ANALYZE";
             switch(r.format){
+                case "TIFF": Tiff.inspect(f,r); return r;
                 case "GIF": Gif.inspect(f,r); return r;
                 case "PNG": case "WEBP": Raster.inspect(f,r); return r;
                 case "HEIF": Heif.inspect(f,r); return r;
@@ -326,6 +327,7 @@ final class MetadataCleaner {
                 case "HEIF" -> before.convert?".png":".heic";
                 case "PNG" -> ".png";
                 case "GIF" -> ".gif";
+                case "TIFF" -> ".tiff";
                 case "WEBP" -> ".webp";
                 case "PDF" -> ".pdf";
                 default -> throw new Unsupported();
@@ -340,6 +342,7 @@ final class MetadataCleaner {
                     try{jpeg(src,scratch,encoded,before);}
                     finally{Files.deleteIfExists(scratch.toPath());}
                     break;
+                case "TIFF": Tiff.clean(src,encoded,before); break;
                 case "GIF": Gif.clean(src,encoded,before); break;
                 case "PNG": case "WEBP": Raster.clean(src,encoded,before); break;
                 case "PDF": PdfProcessor.clean(src,encoded,before); break;

@@ -122,4 +122,6 @@
     <string name="expanded_bytes">entpackte Bytes</string>
     <string name="write_help">Anderen beschreibbaren Ordner wählen und erneut versuchen.</string>
     <string name="memory_help">Zu wenig Arbeitsspeicher. Andere Apps schließen oder kleinere Datei wählen.</string>
+    <string name="tiff_subset">Ein unkomprimiertes TIFF mit 8 Bit pro Kanal in RGB oder Graustufen verwenden.</string>
+    <string name="tiff_check">TIFF-Bilddaten, Maße und Ausrichtung geprüft</string>
 </resources>

@@ -122,4 +122,6 @@
     <string name="expanded_bytes">بایت پس از استخراج</string>
     <string name="write_help">پوشه دیگری با دسترسی نوشتن انتخاب کنید و دوباره تلاش کنید.</string>
     <string name="memory_help">حافظه کافی نیست. برنامه‌های دیگر را ببندید یا فایل کوچک‌تری انتخاب کنید.</string>
+    <string name="tiff_subset">یک تصویر TIFF بدون فشرده‌سازی با ۸ بیت برای هر کانال به صورت RGB یا خاکستری انتخاب کنید.</string>
+    <string name="tiff_check">پیکسل‌ها، ابعاد و جهت TIFF تأیید شد</string>
 </resources>

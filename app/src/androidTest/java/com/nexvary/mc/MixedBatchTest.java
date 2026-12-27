@@ -52,6 +52,27 @@ public class MixedBatchTest {
         return digest.digest();
     }
 
+    @Test public void tiffViaProvider() throws Exception {
+        for(String name:new String[]{"L.tiff","RGB.tiff","strips.tiff"}){
+            Uri uri=document("tiff/"+name,"image/tiff",name);
+            byte[] before=hash(uri);
+            MetadataCleaner.Report r=MetadataCleaner.preview(ctx,uri);
+            assertEquals("TIFF",r.format);
+            assertTrue(r.fields.contains("Author"));
+            File output=MetadataCleaner.clean(ctx,uri,r);
+            try{
+                assertEquals("image/tiff",MainActivity.mime(output));
+                MetadataCleaner.Report after=new MetadataCleaner.Report();
+                Tiff.inspect(output,after);
+                assertEquals(r.orientation,after.orientation);
+                assertTrue(after.fields.isEmpty());
+                assertArrayEquals(before,hash(uri));
+                Uri copy=androidx.core.content.FileProvider.getUriForFile(ctx,"com.nexvary.mc.copies",output);
+                assertArrayEquals(MetadataCleaner.digest(output),hash(copy));
+            }finally{java.nio.file.Files.delete(output.toPath());}
+        }
+    }
+
     @Test public void animatedCopiesAndFailureOnlyRetry() throws Exception {
         Intent multiple=new Intent(ctx,MainActivity.class).setAction(Intent.ACTION_SEND_MULTIPLE)
                 .setType("*/*").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_GRANT_READ_URI_PERMISSION);

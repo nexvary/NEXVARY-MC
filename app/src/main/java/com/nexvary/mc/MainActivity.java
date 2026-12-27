@@ -18,7 +18,7 @@ import java.util.concurrent.*;
 public class MainActivity extends Page {
     static final String[] LANGS={"English","العربية","Türkçe","Español","Deutsch","Italiano","Français","اردو","فارسی","Русский"};
     static final String[] TAGS={"en","ar","tr","es","de","it","fr","ur","fa","ru"};
-    static final String[] TYPES={"image/jpeg","image/jpg","image/png","image/apng","image/gif","image/webp","image/heic","image/heif","application/pdf"};
+    static final String[] TYPES={"image/jpeg","image/jpg","image/png","image/apng","image/gif","image/tiff","image/webp","image/heic","image/heif","application/pdf"};
     static final int PAGE_SIZE=8;
 
     static class Item {
@@ -161,7 +161,7 @@ public class MainActivity extends Page {
         page();
         logo(104);
         text(getString(R.string.app_name),30);
-        text("JPEG · PNG · APNG · GIF · WebP · HEIF/HEIC · PDF",16).setTextColor(accent());
+        text("JPEG · PNG · APNG · GIF · TIFF · WebP · HEIF/HEIC · PDF",16).setTextColor(accent());
         text(getString(R.string.about_text),16);
         button(getString(R.string.select_photos),v->pickImages(),true);
         text(getString(R.string.limits),14);
@@ -475,7 +475,7 @@ public class MainActivity extends Page {
     }
     String fieldLabel(String key){
         int id=switch(key){
-            case "EXIF 0x0112" -> R.string.orientation;
+            case "TIFF Orientation","EXIF 0x0112" -> R.string.orientation;
             case "DateTimeOriginal" -> R.string.captured;
             case "Alpha" -> R.string.alpha;
             case "Ancillary" -> R.string.ancillary;
@@ -545,6 +545,7 @@ public class MainActivity extends Page {
             case "PAGE_LIMIT","PDF_LIMIT" -> getString(R.string.pdf_limit);
             case "PDF_COMPLEX" -> getString(R.string.complex_pdf);
             case "HEIF" -> getString(R.string.heif_subset);
+            case "TIFF" -> getString(R.string.tiff_subset);
             case "COLOR" -> "ICC / HDR";
             case "ORIENTATION" -> "EXIF 0x0112";
             case "LIMIT","PIXEL_LIMIT","FILE_SIZE_LIMIT" -> getString(R.string.limits);
@@ -587,6 +588,7 @@ public class MainActivity extends Page {
     static List<String> inspected(String format){
         return switch(format){
             case "JPEG" -> Arrays.asList("EXIF","XMP","IPTC/APP13","COM");
+            case "TIFF" -> Arrays.asList("Author","Software","Make","Model","DateTime","Copyright","XMP");
             case "GIF" -> Arrays.asList("Comment","XMP");
             case "WEBP","HEIF" -> Arrays.asList("EXIF","XMP");
             case "PNG" -> Arrays.asList("EXIF","tEXt","iTXt","zTXt","tIME");
@@ -604,7 +606,7 @@ public class MainActivity extends Page {
         // Negative claims apply to inspected containers only, never to
         // information that might occur in another tag, stream or visible text.
         for(String key:inspected(r.format)) states.putIfAbsent(key,partial?R.string.pending:R.string.absent);
-        if("PDF".equals(r.format) || "GIF".equals(r.format)) return states;
+        if("PDF".equals(r.format) || "GIF".equals(r.format) || "TIFF".equals(r.format)) return states;
         if(!"JPEG".equals(r.format)) states.putIfAbsent("IPTC/APP13",R.string.unsupported);
         for(String key:Arrays.asList("EXIF 0x0112","GPS","Make","Model","Serial","DateTimeOriginal","Software")){
             int status=R.string.pending;
@@ -648,7 +650,7 @@ public class MainActivity extends Page {
             fileSummary(r,outputFormat(r.copy),r.copy.length());
             if(r.reencoded) text(getString(R.string.encoded),15);
             text(pair(getString(R.string.removed),String.valueOf(Collections.frequency(states.values(),R.string.removed))),16);
-            text(getString(r.pages>0?R.string.page_check:r.frames>0?R.string.frames_checked:R.string.pixel_check),15);
+            text(getString(r.pages>0?R.string.page_check:r.frames>0?R.string.frames_checked:"TIFF".equals(r.format)?R.string.tiff_check:R.string.pixel_check),15);
         }
         text(getString(R.string.metadata_status),20);
         for(Map.Entry<String,Integer> entry:states.entrySet()){
@@ -917,6 +919,7 @@ public class MainActivity extends Page {
             case "jpg","jpeg" -> "image/jpeg";
             case "png" -> "image/png";
             case "gif" -> "image/gif";
+            case "tiff" -> "image/tiff";
             case "webp" -> "image/webp";
             case "heic" -> "image/heic";
             case "pdf" -> "application/pdf";

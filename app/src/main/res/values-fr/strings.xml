@@ -122,4 +122,6 @@
     <string name="expanded_bytes">octets décompressés</string>
     <string name="write_help">Choisissez un autre dossier accessible en écriture et réessayez.</string>
     <string name="memory_help">Mémoire insuffisante. Fermez les autres applications ou choisissez un fichier plus petit.</string>
+    <string name="tiff_subset">Utilisez une image TIFF non compressée de 8 bits par canal en RVB ou en niveaux de gris.</string>
+    <string name="tiff_check">Pixels, dimensions et orientation TIFF vérifiés</string>
 </resources>

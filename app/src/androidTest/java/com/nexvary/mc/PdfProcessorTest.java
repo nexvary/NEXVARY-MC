@@ -54,6 +54,22 @@ public class PdfProcessorTest {
         }
     }
 
+    @Test public void nestedOutlinesAndMarkup() throws IOException {
+        try(InputStream in=InstrumentationRegistry.getInstrumentation().getContext().getAssets().open("markup.pdf")){
+            Files.copy(in,src.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        byte[] originalHash=MetadataCleaner.digest(src);
+        MetadataCleaner.Report r=new MetadataCleaner.Report();
+        r.deep=true;
+        PdfProcessor.inspect(src,r);
+        PdfProcessor.clean(src,dst,r);
+        String output=read(dst);
+        for(String kept:new String[]{"/Highlight","/StrikeOut","/Squiggly","/Underline","/Link",
+                "(Chapter)","(Section)","(Topic)"}) assertTrue(output.contains(kept));
+        assertFalse(output.contains("SyntheticPrivate"));
+        assertArrayEquals(originalHash,MetadataCleaner.digest(src));
+    }
+
     @Test public void compatiblePdf20AndTamperedOutput() throws IOException {
         String v2 = original.replace("%PDF-1.7","%PDF-2.0");
         assertNotEquals(original,v2);

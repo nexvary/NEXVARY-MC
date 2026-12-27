@@ -61,7 +61,7 @@ final class VerifiedFiles {
         File[] files=directory.listFiles();
         if(files==null) throw new IOException();
         for(File file:files){
-            if(!file.getName().matches("MC-[a-zA-Z0-9-]+[.](jpg|heic|webp|pdf|png|gif)") ||
+            if(!file.getName().matches("MC-[a-zA-Z0-9-]+[.](jpg|heic|webp|pdf|png|gif|tiff)") ||
                     !Files.isRegularFile(file.toPath(),LinkOption.NOFOLLOW_LINKS) ||
                     readers.containsKey(file.getCanonicalFile())) continue;
             long modified=file.lastModified();

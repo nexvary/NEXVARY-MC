@@ -122,4 +122,6 @@
     <string name="expanded_bytes">bytes descomprimidos</string>
     <string name="write_help">Elige otra carpeta con permiso de escritura y vuelve a intentarlo.</string>
     <string name="memory_help">Memoria insuficiente. Cierra otras aplicaciones o elige un archivo más pequeño.</string>
+    <string name="tiff_subset">Usa una sola imagen TIFF sin comprimir de 8 bits por canal en RGB o escala de grises.</string>
+    <string name="tiff_check">Se verificaron los píxeles, dimensiones y orientación TIFF</string>
 </resources>

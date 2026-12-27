@@ -19,6 +19,9 @@ public final class EngineLab {
                 Raster.inspect(dst,after);
                 if(after.width!=r.width || after.height!=r.height || !after.fields.isEmpty())
                     throw new AssertionError();
+            }else if(r.format.equals("TIFF")){
+                Tiff.inspect(src,r);
+                Tiff.clean(src,dst,r);
             }else{
                 PdfProcessor.Document doc=new PdfProcessor.Document(src);
                 doc.resources(true);
