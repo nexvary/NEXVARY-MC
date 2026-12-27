@@ -107,4 +107,8 @@
     <string name="image_check">صور JPEG المتحقق منها</string>
     <string name="remember_mode">تطبيق الوضع على كل مستندات PDF وتذكّر اختياري</string>
     <string name="space_limit">المساحة المؤقتة محدودة. جرّب ملفات أقل.</string>
+    <string name="appearance">المظهر</string>
+    <string name="theme_system">حسب النظام</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
 </resources>

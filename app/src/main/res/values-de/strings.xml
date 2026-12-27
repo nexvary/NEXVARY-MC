@@ -107,4 +107,8 @@
     <string name="image_check">Geprüfte JPEG-Ressourcen</string>
     <string name="remember_mode">Für alle PDFs übernehmen und merken</string>
     <string name="space_limit">Zu wenig Zwischenspeicher. Weniger Dateien wählen.</string>
+    <string name="appearance">Darstellung</string>
+    <string name="theme_system">Systemeinstellung</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
 </resources>

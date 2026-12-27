@@ -107,4 +107,8 @@
     <string name="image_check">Risorse JPEG verificate</string>
     <string name="remember_mode">Applica a tutti i PDF e ricorda</string>
     <string name="space_limit">Spazio temporaneo limitato. Prova con meno file.</string>
+    <string name="appearance">Aspetto</string>
+    <string name="theme_system">Segui il sistema</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="theme_dark">Scuro</string>
 </resources>

@@ -32,4 +32,27 @@ public class VerifiedFilesTest {
         VerifiedFiles.clear(dir);
         assertFalse(output.exists()); assertTrue(unrelated.exists()); assertTrue(original.exists());
     }
+
+    @Test public void transferPreservesFinalShortBlock() throws IOException {
+        byte[] input=new byte[65539];
+        new java.util.Random(17).nextBytes(input);
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        assertTrue(VerifiedFiles.transfer(new ByteArrayInputStream(input),out,()->false));
+        assertArrayEquals(input,out.toByteArray());
+    }
+
+    @Test public void cancellationStopsBeforeNextRead() throws IOException {
+        ByteArrayInputStream in=new ByteArrayInputStream(new byte[100000]);
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        assertFalse(VerifiedFiles.transfer(in,out,()->out.size()>0));
+        assertEquals(32768,out.size());
+        assertEquals(100000-out.size(),in.available());
+    }
+
+    @Test public void cancelledDuringReadDoesNotWrite() throws IOException {
+        ByteArrayInputStream in=new ByteArrayInputStream(new byte[20]);
+        ByteArrayOutputStream out=new ByteArrayOutputStream();
+        assertFalse(VerifiedFiles.transfer(in,out,()->in.available()==0));
+        assertEquals(0,out.size());
+    }
 }

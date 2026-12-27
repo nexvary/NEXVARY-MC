@@ -143,6 +143,17 @@ public class MainActivity extends Page {
                 getSharedPreferences("ui",0).edit().putString("locale",TAGS[w]).apply();
                 recreate();
             }).show(),true);
+        SharedPreferences prefs=getSharedPreferences("ui",0);
+        int current=themeIndex(prefs);
+        String[] options={getString(R.string.theme_system),getString(R.string.theme_light),getString(R.string.theme_dark)};
+        button(pair(getString(R.string.appearance),options[current]),v->
+            new AlertDialog.Builder(this).setTitle(R.string.appearance)
+                .setSingleChoiceItems(options,current,(dialog,choice)->{
+                    dialog.dismiss();
+                    if(choice==current) return;
+                    prefs.edit().putString(THEME_KEY,THEMES[choice]).apply();
+                    recreate();
+                }).setNegativeButton(android.R.string.cancel,null).show(),false);
         button(getString(R.string.clear),v->confirmClear(),false);
         text(getString(R.string.offline_note),14);
         text(getString(R.string.partial),14);
@@ -673,25 +684,44 @@ public class MainActivity extends Page {
         Item item=new Item(source.uri);
         item.name=source.name;
         Session s=state;
-        s.items.set(s.items.indexOf(source),item);
-        s.results=false;
-        s.run(Collections.singletonList(item),()->{
+        int index=s.items.indexOf(source);
+        if(index<0) return;
+        s.run(Collections.singletonList(source),()->{
             MetadataCleaner.Report r=new MetadataCleaner.Report();
             item.probe=r;
             r.stage=true;
             r.deep=true;
-            r.cancelled=()->s.cancel || item.cancelled;
+            r.cancelled=()->s.cancel || source.cancelled;
             try(VerifiedFiles.Lease ignored=VerifiedFiles.acquire(f)){
+                if(r.cancelled.getAsBoolean()) return;
+                long total=f.length();
+                for(Item other:s.items)
+                    if(other.report!=null && other.report.staged!=null) total+=other.report.size;
+                if(total>128L*1024*1024 || f.getParentFile().getUsableSpace()<f.length()+32L*1024*1024){
+                    s.notice=R.string.space_limit;
+                    return;
+                }
                 r.staged=File.createTempFile("input-", ".tmp",f.getParentFile().getParentFile());
-                try(OutputStream out=new FileOutputStream(r.staged)){Files.copy(f.toPath(),out);}
+                try(InputStream in=new FileInputStream(f); OutputStream out=new FileOutputStream(r.staged)){
+                    if(!VerifiedFiles.transfer(in,out,r.cancelled)) return;
+                }
                 MetadataCleaner.inspectSnapshot(r.staged,r,item.issue);
-                if(r.cancelled.getAsBoolean()) throw new InterruptedIOException();
+                if(r.pages<=0) throw new IOException();
                 item.report=r;
             }catch(Exception|OutOfMemoryError e){
-                r.discard();
-                item.error=r.cancelled.getAsBoolean()?R.string.cancel:R.string.failed;
-                item.issue.fail(e,r);
-            }finally{s.progress(item,3);}
+                item.report=null;
+                s.notice=R.string.failed;
+            }finally{
+                // The old verified result remains usable until review succeeds.
+                source.stage=3;
+                if(item.report==null || r.cancelled.getAsBoolean()) r.discard();
+                else{
+                    r.cancelled=()->s.cancel || item.cancelled;
+                    s.items.set(index,item);
+                    s.results=false;
+                }
+                if(item.report==null) s.progress(source,3);
+            }
         });
     }
     void display(Item item){
@@ -870,13 +900,15 @@ public class MainActivity extends Page {
                             byte[] actual=new byte[block.length];
                             long offset=0;
                             for(int n;(n=check.read(block))!=-1;){
-                                if(session.cancel || item.cancelled || android.system.Os.pread(fd,actual,0,n,offset)!=n)
+                                if(session.cancel || item.cancelled) throw new InterruptedIOException();
+                                if(android.system.Os.pread(fd,actual,0,n,offset)!=n)
                                     throw new IOException();
                                 for(int i=0;i<n;i++) if(actual[i]!=block[i]) throw new IOException();
                                 offset+=n;
                             }
                             if(offset!=count || android.system.Os.fstat(fd).st_size!=count) throw new IOException();
                         }
+                        if(session.cancel || item.cancelled) throw new InterruptedIOException();
                     }catch(Exception e){
                         if(count>0 && android.system.Os.fstat(fd).st_size==count) android.system.Os.ftruncate(fd,0);
                         throw e;
@@ -884,6 +916,10 @@ public class MainActivity extends Page {
                 }
                 item.saved=true;
             }catch(Exception|OutOfMemoryError e){
+                if(e instanceof InterruptedIOException && (session.cancel || item.cancelled)){
+                    item.cancelled=true;
+                    return;
+                }
                 item.issue=new Diagnostic();
                 item.issue.phase="SAVE";
                 item.issue.fail(e,item.report);
@@ -907,7 +943,10 @@ public class MainActivity extends Page {
                 try{
                     if(!s.cancel && !item.cancelled) saveCopy(cr,s,item);
                 }catch(Exception|OutOfMemoryError e){item.issue=new Diagnostic();item.issue.phase="SAVE";item.issue.fail(e,item.report);item.saveFailed=true;s.notice=R.string.failed;}
-                finally{s.progress(item,3);}
+                finally{
+                    if(s.cancel && !item.saved && !item.saveFailed) item.cancelled=true;
+                    s.progress(item,3);
+                }
             }
         });
     }
@@ -923,7 +962,10 @@ public class MainActivity extends Page {
             Uri collection="application/pdf".equals(type)?MediaStore.Downloads.EXTERNAL_CONTENT_URI:MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
             Uri target=Objects.requireNonNull(cr.insert(collection,values));
             try{
-                try(OutputStream out=Objects.requireNonNull(cr.openOutputStream(target))){Files.copy(f.toPath(),out);}
+                try(InputStream src=new FileInputStream(f);
+                    OutputStream out=Objects.requireNonNull(cr.openOutputStream(target))){
+                    if(!VerifiedFiles.transfer(src,out,()->s.cancel || item.cancelled)) return;
+                }
                 s.progress(item,2);
                 try(InputStream in=Objects.requireNonNull(cr.openInputStream(target));
                     InputStream original=new FileInputStream(f)){

@@ -107,4 +107,8 @@
     <string name="image_check">Проверенные ресурсы JPEG</string>
     <string name="remember_mode">Применить ко всем PDF и запомнить</string>
     <string name="space_limit">Мало временного места. Выберите меньше файлов.</string>
+    <string name="appearance">Оформление</string>
+    <string name="theme_system">Как в системе</string>
+    <string name="theme_light">Светлое</string>
+    <string name="theme_dark">Тёмное</string>
 </resources>

@@ -393,4 +393,30 @@ public class MixedBatchTest {
         d.fail(new IOException(new android.system.ErrnoException("write",android.system.OsConstants.ENOSPC)),null);
         assertEquals(R.string.storage_full,d.hint);
     }
+
+    @Test public void cancelledDeepReviewKeepsVerifiedPdf() throws Exception {
+        Uri input=document("metadata.pdf","application/pdf","review.pdf");
+        activity=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        inst.runOnMainSync(()->activity.showReview(Collections.singletonList(input)));
+        fixture.waitForWork(activity);
+        MainActivity.Item source=activity.state.items.get(0);
+        inst.runOnMainSync(()->{source.report.deep=false;activity.process(true);});
+        fixture.waitForWork(activity);
+        assertTrue(source.verified());
+        CountDownLatch gate=DeviceTest.holdWorker(activity);
+        try{
+            inst.runOnMainSync(()->{activity.reviewDeep(source);activity.onBackPressed();});
+        }finally{gate.countDown();}
+        fixture.waitForWork(activity);
+        assertSame(source,activity.state.items.get(0));
+        assertTrue(activity.state.results && source.verified() && source.report.copy.isFile());
+        inst.runOnMainSync(()->activity.reviewDeep(source));
+        fixture.waitForWork(activity);
+        MainActivity.Item review=activity.state.items.get(0);
+        assertNotSame(source,review);
+        assertTrue(review.report.deep && review.report.staged.isFile());
+        assertFalse(activity.state.results);
+        assertTrue(source.report.copy.delete());
+    }
 }
