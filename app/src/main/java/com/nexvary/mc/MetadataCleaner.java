@@ -20,6 +20,13 @@ final class MetadataCleaner {
     static final int LIMIT=Integer.MAX_VALUE-64;
     static final class Unsupported extends IOException {
         boolean signatureHint;
+        long bound;
+        String unit="";
+        Unsupported(String reason,long bound,String unit){
+            super(reason);
+            this.bound=bound;
+            this.unit=unit;
+        }
         Unsupported(){this("FORMAT");}
         Unsupported(String reason){super(reason);}
     }
@@ -36,7 +43,8 @@ final class MetadataCleaner {
                 catch(IOException|SecurityException ignored){/* Recovery also sweeps at next start. */}
             }
         }
-        Bitmap thumbnail;
+        int previewEdge=96;
+        Bitmap thumbnail,afterThumbnail;
         final Set<String> fields=new LinkedHashSet<>();
         final List<Integer> labels=new ArrayList<>();
         final Set<String> retained=new LinkedHashSet<>();
@@ -96,7 +104,10 @@ final class MetadataCleaner {
                     if(n==-1) break;
                     if(n==0) throw new IOException();
                     total+=n;
-                    if(total>LIMIT) throw new Unsupported("FILE_SIZE_LIMIT");
+                    if(total>LIMIT){
+                        report.size=Math.max(total,report.size);
+                        throw new Unsupported("FILE_SIZE_LIMIT",LIMIT,"B");
+                    }
                     if(total>=nextCheck){
                         if(!hasStageSpace(f,n)) throw new Unsupported("SPACE");
                         nextCheck=total+1048576;
@@ -129,6 +140,7 @@ final class MetadataCleaner {
         File f=snapshot(c,uri,issue,r);
         try{
             Report result=inspectSnapshot(f,r,issue);
+            if(r.stage && r.pages==0) r.thumbnail=thumbnail(f,r);
             if(r.stage){
                 if(!hasStageSpace(f,0)) throw new Unsupported("SPACE");
                 r.staged=f;
@@ -136,6 +148,19 @@ final class MetadataCleaner {
             return result;
         }finally{if(r.staged==null) Files.deleteIfExists(f.toPath());}
     }
+    private static Bitmap thumbnail(File f,Report r){
+        if(r.width<=0 || r.height<=0 || (long)r.width*r.height>24000000L || f.length()>(32L<<20))
+            return null;
+        try{
+            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(f),(decoder,info,source)->{
+                int w=info.getSize().getWidth(),h=info.getSize().getHeight();
+                if((long)w*h>24000000L) throw new IllegalArgumentException();
+                decoder.setTargetSampleSize(Math.max(1,(Math.max(w,h)+r.previewEdge-1)/r.previewEdge));
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+            });
+        }catch(IOException|RuntimeException|OutOfMemoryError ignored){return null;}
+    }
+
     static Report inspectSnapshot(File f,Report r,Diagnostic issue) throws IOException {
         {
             issue.phase="DETECT";
@@ -143,16 +168,6 @@ final class MetadataCleaner {
             r.size=f.length();
             r.format=FormatDetector.detect(f);
             issue.phase="VALIDATE";
-            if(r.size<=1048576 && Arrays.asList("JPEG","PNG","WEBP").contains(r.format)){
-                try{
-                    r.thumbnail=android.graphics.ImageDecoder.decodeBitmap(android.graphics.ImageDecoder.createSource(f),(decoder,info,source)->{
-                        int w=info.getSize().getWidth(),h=info.getSize().getHeight();
-                        if((long)w*h>4000000) throw new IllegalArgumentException();
-                        decoder.setTargetSampleSize(Math.max(1,(Math.max(w,h)+95)/96));
-                        decoder.setAllocator(android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE);
-                    });
-                }catch(IOException|RuntimeException ignored){/* Preview is optional. */}
-            }
             issue.phase="ANALYZE";
             switch(r.format){
                 case "GIF": Gif.inspect(f,r); return r;
@@ -197,11 +212,11 @@ final class MetadataCleaner {
             BitmapFactory.Options bounds=new BitmapFactory.Options();
             bounds.inJustDecodeBounds=true;
             BitmapFactory.decodeFile(f.getPath(),bounds);
-            if(bounds.outWidth<=0 || bounds.outHeight<=0 ||
-                (long)bounds.outWidth*bounds.outHeight>maxPixels()) throw new Unsupported("LIMIT");
+            if(bounds.outWidth<=0 || bounds.outHeight<=0) throw new IOException();
             boolean rotate=orientation!=null && orientation>=5;
             r.width=rotate?bounds.outHeight:bounds.outWidth;
             r.height=rotate?bounds.outWidth:bounds.outHeight;
+            if((long)r.width*r.height>maxPixels()) throw new Unsupported("LIMIT",maxPixels(),"px");
             return r;
         }
     }
@@ -335,6 +350,8 @@ final class MetadataCleaner {
             before.issue.phase="VERIFY";
             String expected=before.convert && before.format.equals("HEIF")?"PNG":before.format;
             if(!expected.equals(FormatDetector.detect(encoded))) throw new IOException();
+            if(before.stage && before.pages==0 && before.thumbnail!=null)
+                before.afterThumbnail=thumbnail(encoded,before);
             Files.delete(src.toPath());
             before.issue.phase="WRITE";
             copy=new File(dir,"MC-"+UUID.randomUUID()+suffix);

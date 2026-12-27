@@ -1,4 +1,4 @@
-**Development branch · 1.6.0 (15)** — Testing compressed PDF objects, incremental revisions and streaming PNG verification. The download and limits below refer to the published 1.5.2 build. [Candidate details](docs/MC160.md)
+**Development branch · 1.6.0 (15)** — Testing animated GIF, WebP and APNG, compressed PDF objects, independent PDF checks and batch retries. The download and limits below refer to the published 1.5.2 build. [Candidate details](docs/MC160.md)
 
 <div align="center">
   <img src="brand/NEXVARY-MC-Forensic-Lens.png" width="132" alt="NEXVARY MC">

@@ -54,6 +54,26 @@ public class PdfProcessorTest {
         }
     }
 
+    @Test public void compatiblePdf20AndTamperedOutput() throws IOException {
+        String v2 = original.replace("%PDF-1.7","%PDF-2.0");
+        assertNotEquals(original,v2);
+        Files.write(src.toPath(),v2.getBytes(StandardCharsets.ISO_8859_1));
+        MetadataCleaner.Report r=new MetadataCleaner.Report();
+        PdfProcessor.inspect(src,r);
+        PdfProcessor.clean(src,dst,r);
+        String clean=read(dst);
+        assertTrue(clean.startsWith("%PDF-2.0"));
+        assertEquals(v2,read(src));
+        for(String tamper:new String[]{clean.replace("/Type ","/Info "),clean+"junk",
+                clean.replace("/Pages ","/Author "),clean.replace("/Root ","/Info ")}) {
+            assertNotEquals(clean,tamper);
+            try {
+                PdfOutputAudit.verify(tamper.getBytes(StandardCharsets.ISO_8859_1),()->false);
+                fail("tampered output accepted");
+            } catch(IOException expected) { assertEquals("PDF output audit",expected.getMessage()); }
+        }
+    }
+
     @Test public void rewriteAndCompareTwoPages() throws IOException {
         MetadataCleaner.Report report = new MetadataCleaner.Report();
         PdfProcessor.inspect(src, report);

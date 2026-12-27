@@ -118,4 +118,8 @@
     <string name="resume_queue">Resume</string>
     <string name="retry_failed">Retry failed files</string>
     <string name="already_clean">Already clean · no targeted fields</string>
+    <string name="maximum">Limit exceeded (%1$s %2$s). Try a smaller file or split the document.</string>
+    <string name="expanded_bytes">expanded bytes</string>
+    <string name="write_help">Choose another writable folder and retry.</string>
+    <string name="memory_help">Low memory. Close other apps or try a smaller file.</string>
 </resources>

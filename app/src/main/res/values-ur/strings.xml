@@ -118,4 +118,8 @@
     <string name="resume_queue">جاری رکھیں</string>
     <string name="retry_failed">ناکام فائلوں کی دوبارہ کوشش</string>
     <string name="already_clean">پہلے ہی صاف ہے · مطلوبہ فیلڈ نہیں</string>
+    <string name="maximum">حد سے تجاوز ہو گیا (%1$s %2$s)۔ چھوٹی فائل آزمائیں یا دستاویز تقسیم کریں۔</string>
+    <string name="expanded_bytes">بائٹس کھولنے کے بعد</string>
+    <string name="write_help">لکھنے کی اجازت والا دوسرا فولڈر چنیں اور دوبارہ کوشش کریں۔</string>
+    <string name="memory_help">میموری کم ہے۔ دوسری ایپس بند کریں یا چھوٹی فائل آزمائیں۔</string>
 </resources>

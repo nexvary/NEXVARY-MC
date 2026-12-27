@@ -118,4 +118,8 @@
     <string name="resume_queue">Sürdür</string>
     <string name="retry_failed">Başarısız olanları yeniden dene</string>
     <string name="already_clean">Zaten temiz · hedef alan yok</string>
+    <string name="maximum">Sınır aşıldı (%1$s %2$s). Daha küçük bir dosya deneyin veya belgeyi bölün.</string>
+    <string name="expanded_bytes">açılmış bayt</string>
+    <string name="write_help">Yazılabilir başka bir klasör seçip tekrar deneyin.</string>
+    <string name="memory_help">Bellek yetersiz. Diğer uygulamaları kapatın veya daha küçük bir dosya deneyin.</string>
 </resources>

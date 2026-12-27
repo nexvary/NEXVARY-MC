@@ -9,11 +9,17 @@ final class Diagnostic {
     final long started=SystemClock.elapsedRealtime();
     String category="PARSER_FAILURE";
     String phase="OPEN", code="", report="";
+    long bound;
+    String unit="";
     int hint=R.string.failed;
     void fail(Throwable e,MetadataCleaner.Report r){
         String format=r==null || r.format==null?"UNKNOWN":r.format;
         long bytes=r==null?-1:r.size;
         String reason=e instanceof MetadataCleaner.Unsupported?e.getMessage():"";
+        if(e instanceof MetadataCleaner.Unsupported u){
+            bound=u.bound;
+            unit=u.unit;
+        }
         Throwable cause=e;
         for(int i=0;i<8 && cause.getCause()!=null;i++) cause=cause.getCause();
         if(cause instanceof android.system.ErrnoException err && err.errno==android.system.OsConstants.ENOSPC){
@@ -22,9 +28,17 @@ final class Diagnostic {
         }
         else if(phase.equals("OPEN_OUTPUT")){code="OPEN-001";hint=R.string.no_handler;}
         else if("SPACE".equals(reason)){code="STORAGE-002";hint=R.string.space_limit;}
-        else if(e instanceof OutOfMemoryError) code="MEM-001";
+        else if(e instanceof OutOfMemoryError){code="MEM-001";hint=R.string.memory_help;}
+        else if(e instanceof InterruptedIOException){code="CANCEL-001";hint=R.string.cancelled;}
+        else if("FILE_SIZE_LIMIT".equals(reason)) code="SIZE-001";
+        else if("PAGE_LIMIT".equals(reason)) code="PDF-009";
+        else if("FRAME_LIMIT".equals(reason)) code="FRAME-001";
+        else if("PIXEL_LIMIT".equals(reason)) code="PIXEL-001";
 
-        else if(e instanceof SecurityException) code="IO-002";
+        else if(e instanceof SecurityException){
+            code="IO-002";
+            hint=phase.equals("SAVE") || phase.equals("WRITE")?R.string.write_help:R.string.access_again;
+        }
         else if(phase.equals("SAVE")) code="IO-006";
         else if("LIMIT".equals(reason)) code="FMT-003";
         else if(phase.equals("WRITE")) code="WRITE-001";
@@ -59,12 +73,13 @@ final class Diagnostic {
             case "PROTECTED" -> u.signatureHint?"SIGNED_DOCUMENT":"ENCRYPTED_DOCUMENT";
             case "FORMAT" -> "UNSUPPORTED_FORMAT";
             case "LIMIT","PIXEL_LIMIT" -> "PIXEL_LIMIT";
-            case "FILE_SIZE_LIMIT","PAGE_LIMIT" -> reason;
+            case "FILE_SIZE_LIMIT","PAGE_LIMIT","FRAME_LIMIT" -> reason;
             case "PDF_LIMIT" -> "INSUFFICIENT_MEMORY";
             default -> "UNSUPPORTED_FEATURE";
         };
         code="MC-"+code;
-        if(code.startsWith("MC-IO-00") && !phase.equals("SAVE")) hint=R.string.access_again;
+        if(hint==R.string.failed && phase.equals("SAVE")) hint=R.string.write_help;
+        else if(hint==R.string.failed && code.startsWith("MC-IO-00")) hint=R.string.access_again;
         else if(hint==R.string.failed && (phase.equals("ANALYZE") || phase.equals("DETECT"))) hint=R.string.invalid_input;
         String bucket=bytes<0?"?":bytes==0?"0":bytes<1048576?"<1 MiB":bytes<8388608?"1–8 MiB":"≥8 MiB";
         String type=e instanceof SecurityException?"Security":e instanceof EOFException?"EOF":

@@ -83,6 +83,15 @@ public class AppearanceTest {
         check(a,format);
         ui(()->{
             assertEquals(format,item.report.format);
+            assertNotNull(format,item.report.thumbnail);
+            assertNotNull(format,item.report.afterThumbnail);
+            assertNotSame(item.report.thumbnail,item.report.afterThumbnail);
+            int previews=0;
+            for(int i=0;i<a.body.getChildCount();i++){
+                if(a.body.getChildAt(i) instanceof ImageView image && image.getContentDescription()!=null)
+                    previews++;
+            }
+            assertEquals(format,2,previews);
             assertTrue(item.verified());
             assertEquals(R.string.cleaned,MainActivity.cleanResult(item));
             assertEquals(R.string.verified,MainActivity.verificationResult(item));

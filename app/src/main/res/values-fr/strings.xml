@@ -118,4 +118,8 @@
     <string name="resume_queue">Reprendre</string>
     <string name="retry_failed">Réessayer les échecs</string>
     <string name="already_clean">Déjà nettoyé · aucun champ ciblé</string>
+    <string name="maximum">Limite dépassée (%1$s %2$s). Essayez un fichier plus petit ou divisez le document.</string>
+    <string name="expanded_bytes">octets décompressés</string>
+    <string name="write_help">Choisissez un autre dossier accessible en écriture et réessayez.</string>
+    <string name="memory_help">Mémoire insuffisante. Fermez les autres applications ou choisissez un fichier plus petit.</string>
 </resources>

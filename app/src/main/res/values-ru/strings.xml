@@ -118,4 +118,8 @@
     <string name="resume_queue">Продолжить</string>
     <string name="retry_failed">Повторить для файлов с ошибками</string>
     <string name="already_clean">Уже очищено · целевых полей нет</string>
+    <string name="maximum">Превышен предел (%1$s %2$s). Выберите меньший файл или разделите документ.</string>
+    <string name="expanded_bytes">байт после распаковки</string>
+    <string name="write_help">Выберите другую папку с правом записи и повторите попытку.</string>
+    <string name="memory_help">Не хватает памяти. Закройте другие приложения или выберите меньший файл.</string>
 </resources>

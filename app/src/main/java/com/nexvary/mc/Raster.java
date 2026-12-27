@@ -25,8 +25,9 @@ final class Raster {
 
     private static void size(int w, int h) throws IOException {
         check(w > 0 && h > 0);
-        if(w>65535 || h>65535 || (long)w*h>Runtime.getRuntime().maxMemory()/10)
-            throw new MetadataCleaner.Unsupported("LIMIT");
+        if(w>65535 || h>65535) throw new MetadataCleaner.Unsupported("LIMIT",65535,"edge");
+        if((long)w*h>Runtime.getRuntime().maxMemory()/10)
+            throw new MetadataCleaner.Unsupported("LIMIT",Runtime.getRuntime().maxMemory()/10,"px");
     }
 
     private static String tag(DataInput in) throws IOException {
@@ -267,8 +268,9 @@ final class Raster {
                         check(interlace<=1);
                         // Bound CPU work by expanded scanline bytes. No full bitmap allocation.
                         long row=1+((long)p.w*channels*depth+7)/8;
-                        if(p.w>1000000 || p.h>1000000 || row*p.h>(1L<<30))
-                            throw new MetadataCleaner.Unsupported("PIXEL_LIMIT");
+                        if(p.w>1000000 || p.h>1000000)
+                            throw new MetadataCleaner.Unsupported("PIXEL_LIMIT",1000000,"edge");
+                        if(row*p.h>(1L<<30)) throw new MetadataCleaner.Unsupported("PIXEL_LIMIT",1L<<30,"expanded");
                         bits=channels*depth;
                         interlaced=interlace==1;
                         expanded=row*p.h;
@@ -295,7 +297,8 @@ final class Raster {
                     case "acTL":
                         if(data || declared!=0 || n!=8) throw new MetadataCleaner.Unsupported("ANIMATION");
                         declared=in.readInt();
-                        check(declared>0 && declared<=10000);
+                        check(declared>0);
+                        if(declared>10000) throw new MetadataCleaner.Unsupported("FRAME_LIMIT",10000,"frames");
                         p.keep.add(new Range(start,12+n));
                         break;
                     case "fcTL":
@@ -312,7 +315,7 @@ final class Raster {
                             rows.init(w,h,bits,interlaced);
                             subframe=true;
                             expanded+=(1+((long)w*bits+7)/8)*h;
-                            if(expanded>(1L<<30)) throw new MetadataCleaner.Unsupported("PIXEL_LIMIT");
+                            if(expanded>(1L<<30)) throw new MetadataCleaner.Unsupported("PIXEL_LIMIT",1L<<30,"expanded");
                         }
                         frames++;
                         p.keep.add(new Range(start,12+n));
@@ -472,6 +475,7 @@ final class Raster {
                     animated=(flags&2)!=0;
                     check((flags&0xc1)==0 && le24(in)==0);
                     canvasW=1+le24(in); canvasH=1+le24(in);
+                    r.width=canvasW; r.height=canvasH;
                     size(canvasW,canvasH);
                     break;
                 case "ANIM":
@@ -488,8 +492,8 @@ final class Raster {
                     le24(in);
                     check(in.readUnsignedByte()<=3);
                     expanded+=(long)w*h;
-                    if(++frames>10000 || expanded>(1L<<28))
-                        throw new MetadataCleaner.Unsupported("PIXEL_LIMIT");
+                    if(++frames>10000) throw new MetadataCleaner.Unsupported("FRAME_LIMIT",10000,"frames");
+                    if(expanded>(1L<<28)) throw new MetadataCleaner.Unsupported("PIXEL_LIMIT",1L<<28,"total");
                     alpha|=frame(in,end,w,h);
                     pixels=true;
                     p.keep.add(new Range(start,8+n));
@@ -530,6 +534,7 @@ final class Raster {
         }
         check(pixels && animated==(frames>0));
         r.frames=frames;
+        r.width=p.w; r.height=p.h;
         size(p.w,p.h);
         if(flags>=0) check(canvasW==p.w && canvasH==p.h &&
                 flags==((animated?2:0)|(xmp?4:0)|(exif?8:0)|(alpha?16:0)));

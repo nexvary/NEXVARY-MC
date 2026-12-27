@@ -330,6 +330,8 @@ public class MainActivity extends Page {
                 if(item.uri!=null && "content".equals(item.uri.getScheme())) item.name=label(app,item.uri);
                 item.probe=new MetadataCleaner.Report();
                 item.probe.stage=true;
+                // Budget about 4 MiB for both sets of thumbnails, down to 22 px for 1000 jobs.
+                item.probe.previewEdge=Math.min(192,(int)Math.sqrt(524288.0/Math.max(1,s.items.size())));
                 item.probe.cancelled=()->s.cancel || item.cancelled;
                 if(item.uri!=null && "content".equals(item.uri.getScheme())){
                     ContentResolver cr=app.getContentResolver();
@@ -522,6 +524,18 @@ public class MainActivity extends Page {
     String error(Item x){
         if(x.error==R.string.cancel) return getString(R.string.cancelled);
         if(x.error!=R.string.unsupported) return getString(x.issue.hint);
+        if(x.issue.bound>0){
+            String unit=switch(x.issue.unit){
+                case "frames" -> getString(R.string.frames);
+                case "pages" -> getString(R.string.pages);
+                case "edge" -> getString(R.string.dimensions)+" (px)";
+                case "expanded" -> getString(R.string.expanded_bytes);
+                case "total" -> getString(R.string.frames)+" (Σ px)";
+                default -> x.issue.unit;
+            };
+            return getString(R.string.maximum,java.text.NumberFormat.getIntegerInstance(
+                    getResources().getConfiguration().getLocales().get(0)).format(x.issue.bound),unit);
+        }
         return getString(R.string.unsupported)+" · "+switch(x.reason){
             case "RESOURCE" -> getString(R.string.resource_warning);
             case "SPACE" -> getString(R.string.space_limit);
@@ -602,6 +616,15 @@ public class MainActivity extends Page {
         }
         return states;
     }
+    private void previewImage(android.graphics.Bitmap bitmap,int description){
+        if(bitmap==null) return;
+        ImageView image=new ImageView(this);
+        image.setImageBitmap(bitmap);
+        image.setContentDescription(getString(description));
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setBackgroundColor(android.graphics.Color.WHITE);
+        body.addView(image,dp(144),dp(144));
+    }
     void details(Item x){
         page();
         button(getString(R.string.back),v->{state.detail=null;render();},false);
@@ -615,11 +638,13 @@ public class MainActivity extends Page {
         pdfPanel(x,false);
         Map<String,Integer> states=fieldStates(x);
         text(getString(R.string.before),20);
+        previewImage(r.thumbnail,R.string.before);
         fileSummary(r,r.format,r.size);
         if(r.frames>0) text(pair(getString(R.string.frames),String.valueOf(r.frames)),16);
         text(pair(getString(R.string.fields),String.valueOf(fields(r).size())),16);
         if(x.verified()){
             text("✓ "+getString(unchangedPng(r)?R.string.already_clean:R.string.after),20).setTextColor(accent());
+            previewImage(r.afterThumbnail,R.string.after);
             fileSummary(r,outputFormat(r.copy),r.copy.length());
             if(r.reencoded) text(getString(R.string.encoded),15);
             text(pair(getString(R.string.removed),String.valueOf(Collections.frequency(states.values(),R.string.removed))),16);

@@ -118,4 +118,8 @@
     <string name="resume_queue">Fortsetzen</string>
     <string name="retry_failed">Fehlgeschlagene erneut versuchen</string>
     <string name="already_clean">Bereits bereinigt · keine Zielfelder</string>
+    <string name="maximum">Grenze überschritten (%1$s %2$s). Kleinere Datei wählen oder Dokument teilen.</string>
+    <string name="expanded_bytes">entpackte Bytes</string>
+    <string name="write_help">Anderen beschreibbaren Ordner wählen und erneut versuchen.</string>
+    <string name="memory_help">Zu wenig Arbeitsspeicher. Andere Apps schließen oder kleinere Datei wählen.</string>
 </resources>

@@ -24,6 +24,7 @@ public final class EngineLab {
                 doc.resources(true);
                 doc.write(dst);
                 PdfProcessor.Document output=new PdfProcessor.Document(dst);
+                PdfOutputAudit.verify(output.data,()->false);
                 output.resources(false);
                 if(output.pages!=doc.pages || !output.fields.isEmpty() || output.skipped+output.tagged!=0)
                     throw new AssertionError();

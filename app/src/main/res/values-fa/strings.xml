@@ -118,4 +118,8 @@
     <string name="resume_queue">ادامه</string>
     <string name="retry_failed">تلاش دوباره برای موارد ناموفق</string>
     <string name="already_clean">از قبل پاک است · فیلد هدفی نیست</string>
+    <string name="maximum">از حد مجاز (%1$s %2$s) فراتر رفت. فایل کوچک‌تری انتخاب کنید یا سند را تقسیم کنید.</string>
+    <string name="expanded_bytes">بایت پس از استخراج</string>
+    <string name="write_help">پوشه دیگری با دسترسی نوشتن انتخاب کنید و دوباره تلاش کنید.</string>
+    <string name="memory_help">حافظه کافی نیست. برنامه‌های دیگر را ببندید یا فایل کوچک‌تری انتخاب کنید.</string>
 </resources>

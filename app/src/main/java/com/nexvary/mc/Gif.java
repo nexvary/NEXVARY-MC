@@ -33,10 +33,9 @@ final class Gif {
             throw new InterruptedIOException();
     }
 
-    private int transfer(int n) throws IOException {
+    private void transfer(int n) throws IOException {
         in.readFully(buffer,0,n);
         if (out!=null) out.write(buffer,0,n);
-        return n;
     }
 
     private void emit(int value) throws IOException {
@@ -116,10 +115,10 @@ final class Gif {
         DataInputStream screen=new DataInputStream(new ByteArrayInputStream(buffer,0,7));
         int width=little(screen),height=little(screen);
         require(width>0 && height>0);
-        if ((long)width*height>Runtime.getRuntime().maxMemory()/10)
-            throw new MetadataCleaner.Unsupported("PIXEL_LIMIT");
         report.width=width;
         report.height=height;
+        if ((long)width*height>Runtime.getRuntime().maxMemory()/10)
+            throw new MetadataCleaner.Unsupported("PIXEL_LIMIT",Runtime.getRuntime().maxMemory()/10,"px");
         int background=buffer[5]&255;
         int global=palette(buffer[4]&255);
         require(global==0 || background<global);
@@ -144,8 +143,8 @@ final class Gif {
                 int colors=local>0?local:global;
                 require(colors>0 && transparent<colors);
                 expanded+=(long)w*h;
-                if (++frames>10000 || expanded>(1L<<28))
-                    throw new MetadataCleaner.Unsupported("PIXEL_LIMIT");
+                if(++frames>10000) throw new MetadataCleaner.Unsupported("FRAME_LIMIT",10000,"frames");
+                if(expanded>(1L<<28)) throw new MetadataCleaner.Unsupported("PIXEL_LIMIT",1L<<28,"total");
                 imageData(colors,(long)w*h);
                 pending=false;
                 transparent=-1;

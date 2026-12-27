@@ -118,4 +118,8 @@
     <string name="resume_queue">استئناف</string>
     <string name="retry_failed">إعادة محاولة الملفات الفاشلة</string>
     <string name="already_clean">نظيف بالفعل · لا توجد حقول مستهدفة</string>
+    <string name="maximum">تجاوز الملف الحد المسموح (%1$s %2$s). جرّب ملفًا أصغر أو قسّم المستند.</string>
+    <string name="expanded_bytes">بايت بعد فك الضغط</string>
+    <string name="write_help">اختر مجلدًا آخر قابلًا للكتابة وأعد المحاولة.</string>
+    <string name="memory_help">الذاكرة غير كافية. أغلق التطبيقات الأخرى أو جرّب ملفًا أصغر.</string>
 </resources>

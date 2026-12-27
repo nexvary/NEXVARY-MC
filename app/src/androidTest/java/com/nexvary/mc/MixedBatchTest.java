@@ -178,6 +178,83 @@ public class MixedBatchTest {
         assertArrayEquals(sentinel,hash(occupied));
     }
 
+    @Test public void limitAndPermissionDiagnostics(){
+        for(String key:new String[]{"FILE_SIZE_LIMIT","PIXEL_LIMIT","PAGE_LIMIT","FRAME_LIMIT"}){
+            Diagnostic d=new Diagnostic();
+            d.phase=key.equals("FILE_SIZE_LIMIT")?"READ":"ANALYZE";
+            d.fail(new MetadataCleaner.Unsupported(key,987654,"B"),null);
+            assertEquals(key,d.category);
+            assertEquals(987654,d.bound);
+            assertFalse(d.report.contains("987654"));
+            assertNotEquals("MC-READ-001",d.code);
+        }
+        for(String phase:new String[]{"SAVE","WRITE","READ"}){
+            Diagnostic d=new Diagnostic();
+            d.phase=phase;
+            d.fail(new SecurityException("private path"),null);
+            assertEquals(phase.equals("READ")?"READ_PERMISSION_ERROR":"WRITE_PERMISSION_ERROR",d.category);
+            assertEquals(phase.equals("READ")?R.string.access_again:R.string.write_help,d.hint);
+            assertFalse(d.report.contains("private path"));
+        }
+    }
+
+    private MainActivity rotated(MainActivity.Session session,int orientation) throws Exception {
+        MainActivity[] found=new MainActivity[1];
+        for(int i=0;i<120;i++){
+            inst.runOnMainSync(()->{
+                MainActivity owner=session.owner;
+                if(owner!=null && !owner.isDestroyed() &&
+                        owner.getResources().getConfiguration().orientation==orientation) found[0]=owner;
+            });
+            if(found[0]!=null) return found[0];
+            Thread.sleep(100);
+        }
+        throw new AssertionError("activity did not rotate");
+    }
+
+    @Test public void rotationAndBackgroundDuringPausedClean() throws Exception {
+        Uri input=fixture.input("1.jpg");
+        byte[] initial=hash(input);
+        activity=(MainActivity)inst.startActivitySync(new Intent(ctx,MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        inst.runOnMainSync(()->activity.showReview(Collections.singletonList(input)));
+        fixture.waitForWork(activity);
+        MainActivity.Session session=activity.state;
+        MainActivity.Item item=session.items.get(0);
+        assertNotNull(item.report);
+        CountDownLatch gate=DeviceTest.holdWorker(activity);
+        UiAutomation ui=inst.getUiAutomation();
+        int start=activity.getResources().getConfiguration().orientation;
+        int portrait=android.content.res.Configuration.ORIENTATION_PORTRAIT;
+        int landscape=android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        try{
+            inst.runOnMainSync(()->{activity.process(true); session.pause(true);});
+            gate.countDown();
+            assertTrue(ui.setRotation(start==portrait?UiAutomation.ROTATION_FREEZE_90:UiAutomation.ROTATION_FREEZE_0));
+            activity=rotated(session,start==portrait?landscape:portrait);
+            assertSame(session,activity.state);
+            assertTrue(session.paused && session.busy);
+            Activity about=inst.startActivitySync(new Intent(ctx,AboutActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            try{
+                assertFalse(item.verified());
+                inst.runOnMainSync(()->session.pause(false));
+                fixture.waitForWork(activity);
+                assertTrue(item.issue.report,item.verified());
+            }finally{inst.runOnMainSync(about::finish);}
+            assertTrue(ui.setRotation(start==portrait?UiAutomation.ROTATION_FREEZE_0:UiAutomation.ROTATION_FREEZE_90));
+            activity=rotated(session,start);
+            assertSame(item,activity.state.items.get(0));
+            assertTrue(item.verified() && item.report.copy.isFile());
+            assertArrayEquals(initial,hash(input));
+            java.nio.file.Files.delete(item.report.copy.toPath());
+        }finally{
+            gate.countDown();
+            session.pause(false);
+            ui.setRotation(UiAutomation.ROTATION_UNFREEZE);
+        }
+    }
+
     @Test public void safeDiagnosticStages() {
         Set<String> codes=new HashSet<>();
         for(String phase:new String[]{"RECEIVE","OPEN","READ","WRITE","DETECT","VALIDATE",

@@ -20,7 +20,7 @@ final class PdfProcessor {
     private static final Set<String> COMPLEX = names(
         "AcroForm XFA JavaScript JS OpenAction AA " +
         "EmbeddedFiles EmbeddedFile Filespec AF EF Collection RichMedia Launch GoToR URI " +
-        "PieceInfo OutputIntents EncryptMetadata Crypt SpiderInfo Requirements OCG OCProperties");
+        "Extensions DPartRoot DSS NeedsRendering PieceInfo OutputIntents EncryptMetadata Crypt SpiderInfo Requirements OCG OCProperties");
     private static final Set<String> PROPERTIES = names(
         "Author Title Subject Keywords Creator Producer CreationDate ModDate Trapped");
     private static final Pattern NUMBER = Pattern.compile("[+-]?(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)");
@@ -61,6 +61,7 @@ final class PdfProcessor {
         input.write(dst);
         if (report.issue != null) report.issue.phase = "VERIFY";
         Document output = new Document(dst);
+        PdfOutputAudit.verify(output.data,report.cancelled);
         if (report.deep) {
             output.resources(false);
             require(output.tagged==0 && output.skipped==0 && output.images==input.images);
@@ -75,7 +76,7 @@ final class PdfProcessor {
             for (int i = 0; i < a.length; ++i)
                 require(input.data[a.offset + i] == output.data[b.offset + i]);
         }
-        compareRendering(src, dst, input.pages);
+        compareRendering(src, dst, input.pages, report);
     }
 
     private static PdfRenderer renderer(File file) throws IOException {
@@ -84,7 +85,7 @@ final class PdfProcessor {
         catch (Throwable e) { fd.close(); throw e; }
     }
 
-    private static void compareRendering(File src, File dst, int pages) throws IOException {
+    private static void compareRendering(File src, File dst, int pages, MetadataCleaner.Report report) throws IOException {
         // Platform PDFium is independent of our lexer and serializer.
         try (PdfRenderer before = renderer(src); PdfRenderer after = renderer(dst)) {
             require(before.getPageCount() == pages && after.getPageCount() == pages);
@@ -98,7 +99,14 @@ final class PdfProcessor {
                     Bitmap left = render(a, scale);
                     try {
                         Bitmap right = render(b, scale);
-                        try { require(left.sameAs(right)); }
+                        try {
+                            require(left.sameAs(right));
+                            if(i==0 && report.stage) {
+                                double preview=Math.min(1,report.previewEdge/(double)Math.max(w,h));
+                                report.thumbnail=render(a,preview);
+                                report.afterThumbnail=render(b,preview);
+                            }
+                        }
                         finally { right.recycle(); }
                     } finally { left.recycle(); }
                 }
@@ -189,7 +197,7 @@ final class PdfProcessor {
 
         Document(File src) throws IOException {
             if (src.length()>Math.min(heap/12,Integer.MAX_VALUE-8L))
-                throw new MetadataCleaner.Unsupported("PDF_LIMIT");
+                throw new MetadataCleaner.Unsupported("PDF_LIMIT",Math.min(heap/12,Integer.MAX_VALUE-8L),"B");
             data = Files.readAllBytes(src.toPath());
             require(data.length >= 32);
             header = text(0, 8);
@@ -521,7 +529,7 @@ final class PdfProcessor {
         }
 
         private void parse() throws IOException {
-            require(header.matches("%PDF-1[.][0-7]") && lineBreak(8));
+            require((header.matches("%PDF-1[.][0-7]") || header.equals("%PDF-2.0")) && lineBreak(8));
             String tail=text(Math.max(0,data.length-4096),data.length);
             int marker=tail.lastIndexOf("startxref");
             require(marker>=0);
@@ -587,9 +595,11 @@ final class PdfProcessor {
             }
             Node catalog = objects.get(root);
             require(catalog.is("Type", "/Catalog"));
+            if (catalog.dict.containsKey("Version")) require(catalog.is("Version","/"+header.substring(5)));
             pages = countPages(catalog.get("Pages").ref, 0, new HashSet<>(), 0);
             require(pages > 0 && pages <= pageLimit);
             require(pageIds.containsAll(destinations));
+            require(Collections.disjoint(live, propertyIds));
             guardResources();
         }
 
@@ -619,7 +629,7 @@ final class PdfProcessor {
             int n = 0;
             for (Node child : children) {
                 n += countPages(child.ref, id, seen, depth + 1);
-                if (n > pageLimit) throw new MetadataCleaner.Unsupported("PAGE_LIMIT");
+                if (n > pageLimit) throw new MetadataCleaner.Unsupported("PAGE_LIMIT",pageLimit,"pages");
             }
             require(n == number(node.get("Count").token));
             return n;
@@ -998,6 +1008,21 @@ final class PdfProcessor {
             endOfFile();
         }
 
+        private final Set<Integer> propertyIds = new HashSet<>();
+
+        // Only scalar indirect metadata can be discarded. The graph walk later
+        // rejects references shared with a page, font, destination or resource.
+        private void checkProperty(Node prop) throws IOException {
+            if (prop.ref > 0) {
+                propertyIds.add(prop.ref);
+                prop = objects.get(prop.ref);
+                require(prop != null && prop.ref == 0 && prop.length < 0);
+            }
+            require(string(prop) || prop.token.startsWith("/") || "null".equals(prop.token)
+                    || "true".equals(prop.token) || "false".equals(prop.token)
+                    || NUMBER.matcher(prop.token).matches());
+        }
+
         private void properties(Node trailer) throws IOException {
             require(scalar(trailer.get("Size")) == size);
             root = trailer.get("Root").ref;
@@ -1014,9 +1039,7 @@ final class PdfProcessor {
                     require(props != null && props.dict != null && props.length < 0);
                     fields.add("PDF Info");
                     for (String name : props.dict.keySet()) {
-                        Node prop = props.get(name);
-                        require(string(prop) || prop.token.startsWith("/") ||
-                                "null".equals(prop.token) || (prop.ref == 0 && NUMBER.matcher(prop.token).matches()));
+                        checkProperty(props.get(name));
                         fields.add(PROPERTIES.contains(name) ? name : "Custom PDF");
                     }
                     // An Info object must never double as part of the content.
