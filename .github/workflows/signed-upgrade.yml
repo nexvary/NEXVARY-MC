@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Run containing an owner-signed 1.5.1 APK artifact named signed-candidate-1.5.1
+        description: Run containing an owner-signed 1.5.2 APK artifact named signed-candidate-1.5.2
         required: true
 permissions:
   contents: read
@@ -28,7 +28,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: signed-candidate-1.5.1
+          name: signed-candidate-1.5.2
           run-id: ${{ inputs.run_id }}
           github-token: ${{ github.token }}
           path: candidate
@@ -45,7 +45,7 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: x86_64
-          script: python3 tools/upgrade.py ${{ matrix.mode }} candidate/NEXVARY-MC-1.5.1.apk ${{ matrix.mode == 'upgrade' && 'old.apk' || matrix.mode == 'recent' && 'recent.apk' || matrix.mode == 'chain' && 'old.apk recent.apk' || '' }}
+          script: python3 tools/upgrade.py ${{ matrix.mode }} candidate/NEXVARY-MC-1.5.2.apk ${{ matrix.mode == 'upgrade' && 'old.apk' || matrix.mode == 'recent' && 'recent.apk' || matrix.mode == 'chain' && 'old.apk recent.apk' || '' }}
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: signed-${{ matrix.mode }}-${{ matrix.api }}

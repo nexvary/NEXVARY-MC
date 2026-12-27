@@ -117,7 +117,36 @@ public class MainActivity extends Page {
         if(report!=null && report.staged!=null) state.worker.execute(report::discard);
     }
     void discardInputs(){for(Item item:state.items) discard(item);}
+    // Register only while Back belongs to the app. At home the system owns Back.
+    private Runnable unregisterBack;
+
+    @android.annotation.TargetApi(33)
+    private Runnable registerBack(){
+        android.window.OnBackInvokedDispatcher dispatcher=getOnBackInvokedDispatcher();
+        android.window.OnBackInvokedCallback callback=this::handleBack;
+        dispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,callback);
+        return ()->dispatcher.unregisterOnBackInvokedCallback(callback);
+    }
+
+    private void clearBackHandler(){
+        if(unregisterBack!=null){
+            unregisterBack.run();
+            unregisterBack=null;
+        }
+    }
+
+    @Override void page(){
+        if(Build.VERSION.SDK_INT>=33){
+            if(state.busy || state.detail!=null || state.settings || !state.items.isEmpty()){
+                if(unregisterBack==null) unregisterBack=registerBack();
+            }else clearBackHandler();
+        }
+        super.page();
+    }
+
     @Override protected void onDestroy(){
+        clearBackHandler();
         if(state.owner==this) state.owner=null;
         if(!isChangingConfigurations()){state.cancel=true;discardInputs();state.worker.shutdown();}
         super.onDestroy();
@@ -793,6 +822,9 @@ public class MainActivity extends Page {
         buildHome();
     }
     @Override public void onBackPressed(){
+        handleBack();
+    }
+    private void handleBack(){
         if(state.busy) state.cancel=true;
         else if(state.detail!=null){state.detail=null;render();}
         else if(state.settings || !state.items.isEmpty()) home();

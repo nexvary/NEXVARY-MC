@@ -34,6 +34,8 @@ def shell(*args):
 
 def verify(apk, code, version):
     digest = sha256(apk.read_bytes()).hexdigest()
+    if code == 13:
+        require(digest == "c0f197616c01bb5d1c9472458793cdea1f3fc6596a2b51ea807e7fb17c4454d1", "Unexpected 1.5.1 bytes")
     if code == 10:
         require(digest=="f0086b1d16127012242979294f40a78abeb016d4a3a3cd3c9312f9c4e7748212","Unexpected RC2 bytes")
     if code == 9:
@@ -165,7 +167,7 @@ def saved_jpeg():
 
 def run():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("clean", "upgrade", "recent", "chain", "rc1", "rc1-to-rc3"))
+    parser.add_argument("mode", choices=("clean", "upgrade", "previous", "recent", "chain", "rc1", "rc1-to-rc3"))
     parser.add_argument("candidate", type=Path)
     parser.add_argument("previous", nargs="?", type=Path)
     parser.add_argument("middle", nargs="?", type=Path)
@@ -173,9 +175,10 @@ def run():
     upgrade = args.mode != "clean"
     require(upgrade == bool(args.previous), "Supply an official baseline for upgrades")
     require((args.mode == "chain") == bool(args.middle), "Supply an intermediate APK for chain only")
-    candidate_code = 11 if args.mode == "rc1-to-rc3" else 13
+    candidate_code = 11 if args.mode == "rc1-to-rc3" else 14
+    candidate_version = "1.5.1" if candidate_code == 11 else "1.5.2"
     baseline_code, baseline_version = {
-        "recent": (8, "1.5.0"), "rc1": (9, "1.5.1"), "rc1-to-rc3": (9, "1.5.1")
+        "previous": (13, "1.5.1"), "recent": (8, "1.5.0"), "rc1": (9, "1.5.1"), "rc1-to-rc3": (9, "1.5.1")
     }.get(args.mode, (7, "1.4.0"))
     serial = cmd("adb", "get-serialno").decode().strip()
     require(serial.startswith("emulator-") and "1" in (shell("getprop","ro.kernel.qemu"),shell("getprop","ro.boot.qemu")),
@@ -189,7 +192,7 @@ def run():
     evidence = Path("evidence") / f"{args.mode}-{api}"
     evidence.mkdir(parents=True, exist_ok=False)
     result = {"api": api, "mode": args.mode, "signer": CERT,
-              "candidate": verify(args.candidate, candidate_code, "1.5.1")}
+              "candidate": verify(args.candidate, candidate_code, candidate_version)}
     if upgrade:
         result["previous"] = verify(args.previous, baseline_code, baseline_version)
         before = install(args.previous)
@@ -242,7 +245,7 @@ def run():
                   if re.fullmatch(r"/sdcard/Pictures/MC-[a-f0-9-]+\.jpg", path)}
         require(result["saved_jpeg"] in hashes, "Previous output lost after restart")
     dump = shell("dumpsys","package",PACKAGE)
-    require("versionName=1.5.1" in dump and f"versionCode={candidate_code} " in dump, "Installed version changed")
+    require(f"versionName={candidate_version}" in dump and f"versionCode={candidate_code} " in dump, "Installed version changed")
     events = cmd("adb","logcat","-d","-b","events","-s","am_anr","am_crash")
     require(PACKAGE.encode() not in events, "App crash or ANR in emulator log")
     require(sha256(args.candidate.read_bytes()).hexdigest()==result["candidate"],"Candidate changed")

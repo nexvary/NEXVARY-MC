@@ -1,0 +1,70 @@
+name: MC 1.5.2 compatibility
+on:
+  push:
+    branches: [release/mc-152-api36]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          python tools/release_gate.py
+          python tools/integrity.py
+          python tools/navigation_integrity_gate.py
+          bash gradlew testDebugUnitTest lintDebug lintRelease assembleRelease assembleDebug assembleDebugAndroidTest
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          bash tools/check_package.sh app/build/outputs/apk/release/app-release-unsigned.apk
+          aapt2 dump badging app/build/outputs/apk/release/app-release-unsigned.apk > /tmp/mc-info
+          grep -Fx "minSdkVersion:'29'" /tmp/mc-info
+          grep -Fx "targetSdkVersion:'36'" /tmp/mc-info
+          sha256sum app/build/outputs/apk/release/app-release-unsigned.apk
+      - if: always()
+        run: cat app/build/reports/lint-results-*.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: mc-b14
+          path: |
+            app/build/outputs/apk/
+            app/build/reports/
+            app/build/test-results/
+  emulator:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29,30,31,32,33,34,35,36]
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: mc-b14
+      - run: |
+          sudo chmod 666 /dev/kvm
+          cat > verify.sh <<'EOF'
+          set -eo pipefail
+          adb install -t outputs/apk/debug/app-debug.apk
+          adb install -t outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb shell am instrument -w com.nexvary.mc.test/androidx.test.runner.AndroidJUnitRunner | tee results.txt
+          grep -E '^OK \([0-9]+ tests?\)' results.txt
+          EOF
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          disable-animations: true
+          script: bash verify.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        if: always()
+        with:
+          name: results-${{ matrix.api }}
+          path: results.txt
