@@ -9,6 +9,11 @@ if [[ "${GITHUB_ACTIONS:-}" == true && -f app/build/outputs/apk/debug/rc3-baseli
 fi
 adb install -r -t app/build/outputs/apk/debug/app-debug.apk
 adb install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell getprop ro.build.version.sdk >evidence/api.txt
+adb shell getprop ro.product.cpu.abi >evidence/abi.txt
+adb shell grep MemTotal /proc/meminfo >evidence/ram.txt
+adb shell dumpsys package com.nexvary.mc | grep -E "versionCode=|versionName=" >evidence/version.txt
+grep -q "versionCode=16 " evidence/version.txt
 if [ "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" -ge 30 ]; then
   adb shell cmd connectivity airplane-mode enable
 else
