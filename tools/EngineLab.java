@@ -19,6 +19,8 @@ public final class EngineLab {
                 Raster.inspect(dst,after);
                 if(after.width!=r.width || after.height!=r.height || !after.fields.isEmpty())
                     throw new AssertionError();
+            }else if(r.format.equals("AVIF")){
+                Heif.parse(src,r).remux(src,dst);
             }else if(r.format.equals("TIFF")){
                 Tiff.inspect(src,r);
                 Tiff.clean(src,dst,r);

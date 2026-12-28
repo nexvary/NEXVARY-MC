@@ -124,4 +124,7 @@
     <string name="memory_help">Bellek yetersiz. Diğer uygulamaları kapatın veya daha küçük bir dosya deneyin.</string>
     <string name="tiff_subset">Kanal başına 8 bit RGB veya gri tonlu, sıkıştırılmamış tek bir TIFF görüntüsü seçin.</string>
     <string name="tiff_check">TIFF pikselleri, boyutları ve yönü doğrulandı</string>
+    <string name="form_notice">Metin alanları ve değerleri düzenlenebilir kalır. Paylaşmadan önce kişisel bilgileri kontrol edin.</string>
+    <string name="bad_data">Görüntü verileri bozuk. Kaynaktan yeni bir kopya edinip yeniden deneyin.</string>
+    <string name="codec_help">Bu cihaz görüntüyü çözemedi. Uyumlu bir kod çözücüye sahip bir cihaz deneyin.</string>
 </resources>

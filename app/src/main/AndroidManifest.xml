@@ -29,6 +29,7 @@
                 <data android:mimeType="image/webp"/>
                 <data android:mimeType="image/heic"/>
                 <data android:mimeType="image/heif"/>
+                <data android:mimeType="image/avif"/>
                 <data android:mimeType="application/pdf"/>
             </intent-filter>
             <intent-filter>
@@ -43,6 +44,7 @@
                 <data android:mimeType="image/webp"/>
                 <data android:mimeType="image/heic"/>
                 <data android:mimeType="image/heif"/>
+                <data android:mimeType="image/avif"/>
                 <data android:mimeType="application/pdf"/>
             </intent-filter>
         </activity>

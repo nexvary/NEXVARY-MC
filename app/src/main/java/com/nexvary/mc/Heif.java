@@ -14,7 +14,7 @@ import java.util.*;
 import java.util.zip.CRC32;
 
 /**
- * Strict HEVC still-image subset of ISO BMFF. No HEVC encoder required:
+ * Strict HEVC and AV1 still-image subsets of ISO BMFF. No encoder required:
  * rebuild the container around a single IDR picture, or explicitly export PNG.
  * Never transfer an original metadata item, item name, handler name or padding.
  */
@@ -22,6 +22,7 @@ final class Heif {
     private int primary, offset, length, width, height, quarterTurns;
     private byte[] properties;
     private boolean nativeCopy = true;
+    private boolean avif;
 
     private static void require(boolean ok) throws IOException {
         if (!ok) throw new MetadataCleaner.Unsupported("HEIF");
@@ -77,13 +78,15 @@ final class Heif {
             require(f.length()<=MetadataCleaner.LIMIT);
             ByteBuffer brands=ByteBuffer.wrap(body(f,"ftyp",256));
             String major=type(brands);
-            require("heic".equals(major) || "mif1".equals(major));
+            h.avif="avif".equals(major);
+            require(h.avif || "heic".equals(major) || "mif1".equals(major));
             brands.getInt();
             boolean still=false;
             while (brands.hasRemaining()) {
                 String brand=type(brands);
-                require(Arrays.asList("mif1","heic","miaf","MiHB","MiHA").contains(brand));
-                still |= "heic".equals(brand);
+                require((h.avif?Arrays.asList("avif","mif1","miaf","MA1B"):
+                        Arrays.asList("mif1","heic","miaf","MiHB","MiHA")).contains(brand));
+                still |= (h.avif?"avif":"heic").equals(brand);
             }
             require(still);
             ByteBuffer meta=ByteBuffer.wrap(body(f,"meta",128*1024));
@@ -101,7 +104,8 @@ final class Heif {
             int size=f.readInt();
             require(size>8 && f.readInt()==0x6d646174 && f.getFilePointer()+size-8==f.length());
             h.items(boxes,f,report);
-            h.checkPicture(f,report);
+            if(h.avif) h.checkAv1(f);
+            else h.checkPicture(f,report);
             report.nativeHeif=h.nativeCopy;
             return h;
         } catch (BufferUnderflowException | EOFException | IllegalArgumentException e) {
@@ -127,13 +131,20 @@ final class Heif {
 
     private void checkProperties() throws IOException {
         Map<String,ByteBuffer> props=boxes(ByteBuffer.wrap(properties),"ipco","ipma");
-        Map<String,ByteBuffer> p=boxes(get(props,"ipco"),"hvcC","ispe","pixi","colr","irot");
-        checkConfig(get(p,"hvcC"));
+        Map<String,ByteBuffer> p=boxes(get(props,"ipco"),avif?"av1C":"hvcC","ispe","pixi","colr","irot");
+        if(avif){
+            ByteBuffer av1=get(p,"av1C");
+            // Main, 8-bit 4:2:0. No configOBUs, alternate pictures or hidden metadata.
+            require(av1.remaining()==4 && (av1.get()&255)==129 && (av1.get()&224)==0 &&
+                    (av1.get()&252)==12 && av1.get()==0 && p.containsKey("pixi"));
+        }else checkConfig(get(p,"hvcC"));
         ByteBuffer dimensions=get(p,"ispe");
         require(dimensions.remaining()==12 && dimensions.getInt()==0);
         width=dimensions.getInt();
         height=dimensions.getInt();
-        require(width>0 && height>0 && (long)width*height<=pixelLimit());
+        require(width>0 && height>0);
+        if((long)width*height>pixelLimit())
+            throw new MetadataCleaner.Unsupported("PIXEL_LIMIT",pixelLimit(),"px");
         if (p.containsKey("pixi")) {
             ByteBuffer bits=p.get("pixi");
             require(bits.remaining()==8 && bits.getLong()==0x03080808L);
@@ -178,7 +189,7 @@ final class Heif {
             int id=u16(item);
             require(id>0 && u16(item)==0 && (id!=primary || (flags&1)==0));
             String kind=type(item);
-            require(id==primary ? "hvc1".equals(kind) : "Exif".equals(kind) || "mime".equals(kind));
+            require(id==primary ? (avif?"av01":"hvc1").equals(kind) : "Exif".equals(kind) || "mime".equals(kind));
             require(!items.containsValue(kind) && items.put(id,kind)==null);
             while (item.get()!=0) { /* omit item name */ }
             if ("mime".equals(kind)) {
@@ -219,7 +230,7 @@ final class Heif {
             pos+=number(loc,widths>>4);
             int len=number(loc,widths&15);
             require(pos>=start && len>0 && pos+len<=f.length() && extents.put(pos,pos+len)==null);
-            if ("hvc1".equals(kind)) {
+            if ((avif?"av01":"hvc1").equals(kind)) {
                 offset=(int)pos;
                 length=len;
             } else if ("Exif".equals(kind)) {
@@ -279,6 +290,40 @@ final class Heif {
         if (d.containsTag(305)) report.fields.add("Software");
     }
 
+    // Only the low-overhead sequence header and one complete frame are allowed.
+    // Do not copy metadata, padding, tile lists, other layers or repeated frames.
+    private void checkAv1(RandomAccessFile f) throws IOException {
+        f.seek(offset);
+        long end=(long)offset+length;
+        boolean sequence=false,frame=false;
+        for(int units=0;f.getFilePointer()<end;units++){
+            require(units<3 && !frame);
+            int header=f.readUnsignedByte();
+            require((header&0x87)==2);
+            int kind=header>>3;
+            long size=0;
+            int b,shift=0;
+            do{
+                require(shift<=28 && f.getFilePointer()<end);
+                b=f.readUnsignedByte();
+                size|=(long)(b&127)<<shift;
+                shift+=7;
+            }while((b&128)!=0);
+            long next=f.getFilePointer()+size;
+            require(next<=end);
+            if(kind==2) require(units==0 && size==0);
+            else if(kind==1){
+                require(!sequence && size>=2 && size<=128 && (f.readUnsignedByte()&0xf8)==0x18);
+                sequence=true;
+            }else{
+                require(kind==6 && sequence && size>0);
+                frame=true;
+            }
+            f.seek(next);
+        }
+        require(frame);
+    }
+
     private void checkPicture(RandomAccessFile f,MetadataCleaner.Report report) throws IOException {
         f.seek(offset);
         long end=offset+length;
@@ -320,12 +365,12 @@ final class Heif {
     private byte[] header(int start) {
         byte[] handler=box("hdlr",new byte[8],ascii("pict"),new byte[13]);
         byte[] pitm=box("pitm",ByteBuffer.allocate(6).putInt(0).putShort((short)primary).array());
-        byte[] item=box("infe",ByteBuffer.allocate(8).putInt(0x02000000).putShort((short)primary).array(),ascii("hvc1\0"));
+        byte[] item=box("infe",ByteBuffer.allocate(8).putInt(0x02000000).putShort((short)primary).array(),ascii(avif?"av01\0":"hvc1\0"));
         byte[] info=box("iinf",new byte[]{0,0,0,0,0,1},item);
         byte[] loc=box("iloc",ByteBuffer.allocate(22).putInt(0).putInt(0x44000001)
                 .putShort((short)primary).putInt(1).putInt(start).putInt(length).array());
         byte[] meta=box("meta",new byte[4],handler,loc,info,pitm,box("iprp",properties));
-        byte[] brand=box("ftyp",ascii("heic"),new byte[4],ascii("mif1heic"));
+        byte[] brand=avif?box("ftyp",ascii("avif"),new byte[4],ascii("avifmif1")):box("ftyp",ascii("heic"),new byte[4],ascii("mif1heic"));
         return ByteBuffer.allocate(brand.length+meta.length+8).put(brand).put(meta)
                 .putInt(length+8).put(ascii("mdat")).array();
     }
@@ -348,7 +393,7 @@ final class Heif {
         MetadataCleaner.Report check=new MetadataCleaner.Report();
         Heif output=parse(dst,check);
         require(check.fields.isEmpty() && output.nativeCopy && output.length==length && output.offset==header.length);
-        require(output.primary==primary && Arrays.equals(properties,output.properties));
+        require(output.avif==avif && output.primary==primary && Arrays.equals(properties,output.properties));
         // Re-read the copy from disk, independently of the remux writer. Exact
         // equality covers color, transforms, pixel depth and all compressed slices.
         try (RandomAccessFile input=new RandomAccessFile(src,"r");
@@ -378,14 +423,16 @@ final class Heif {
         Bitmap b;
         try {
             b=ImageDecoder.decodeBitmap(ImageDecoder.createSource(src),(d,info,s)->{
-                if (info.isAnimated() || !Arrays.asList("image/heif","image/heic").contains(info.getMimeType())
+                if (info.isAnimated() || (avif?!"image/avif".equals(info.getMimeType()):!Arrays.asList("image/heif","image/heic").contains(info.getMimeType()))
                         || info.getSize().getWidth()!=width || info.getSize().getHeight()!=height
                         || info.getColorSpace()==null || info.getColorSpace().isWideGamut())
                     throw new IllegalArgumentException();
                 d.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 d.setOnPartialImageListener(error->false);
             });
-        } catch (IllegalArgumentException | IOException ex) {
+        } catch (IOException ex) {
+            throw new MetadataCleaner.Unsupported(avif?"DECODE":"HEIF");
+        } catch (IllegalArgumentException ex) {
             throw new MetadataCleaner.Unsupported("HEIF");
         }
         if (b.hasAlpha() || b.getConfig()!=Bitmap.Config.ARGB_8888 || b.getWidth()!=width || b.getHeight()!=height) {
@@ -397,14 +444,14 @@ final class Heif {
 
     static void inspect(File src,MetadataCleaner.Report report) throws IOException {
         Heif h=parse(src,report);
-        h.decode(src).recycle();
         report.width=h.width;
         report.height=h.height;
+        h.decode(src).recycle();
     }
 
     static void clean(File src,File dst,MetadataCleaner.Report report) throws IOException {
         Heif h=parse(src,new MetadataCleaner.Report());
-        require(report.convert || h.nativeCopy);
+        require((!h.avif || !report.convert) && (report.convert || h.nativeCopy));
         Bitmap original=h.decode(src);
         try {
             if (report.convert) {
@@ -417,7 +464,8 @@ final class Heif {
             }
             // BitmapFactory ignores container rotation. Reopen transformed
             // HEIF using ImageDecoder before comparing displayed pixels.
-            Bitmap result=report.convert || h.quarterTurns==0 ?
+            if(report.issue!=null) report.issue.phase="VERIFY";
+            Bitmap result=report.convert || (!h.avif && h.quarterTurns==0) ?
                     BitmapFactory.decodeFile(dst.getPath()) : h.decode(dst);
             if (result==null) throw new IOException();
             try {
@@ -425,7 +473,7 @@ final class Heif {
             } finally { result.recycle(); }
             report.reencoded=report.convert;
             if (!report.convert) {
-                report.retained.add("HEVC");
+                report.retained.add(h.avif?"AV1":"HEVC");
                 report.retained.add("nclx");
                 if (h.quarterTurns!=0) report.retained.add("irot");
             }

@@ -18,6 +18,43 @@ import java.util.Arrays;
 import org.junit.*;
 
 public class HeifDeviceTest {
+    @Test public void avifRequiresPlatformSupportAndAnExactPixelMatch() throws IOException {
+        try(InputStream in=inst.getContext().getAssets().open("avif-still.avif")){
+            Files.copy(in,source.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        byte[] original=Files.readAllBytes(source.toPath());
+        assertEquals("AVIF",FormatDetector.detect(source));
+        MetadataCleaner.Report r=new MetadataCleaner.Report();
+        Bitmap before=null;
+        String result;
+        try{
+            try{before=display(source);}catch(IOException | IllegalArgumentException noCodec){
+                // The same device must also refuse the cleaning operation.
+            }
+            if(before==null){
+                try{Heif.inspect(source,r);fail("Accepted without decoder");}
+                catch(MetadataCleaner.Unsupported expected){
+                    assertTrue(Arrays.asList("DECODE","HEIF").contains(expected.getMessage()));
+                }
+                assertEquals(0,output.length());
+                result="UNAVAILABLE_SAFE_REFUSAL";
+            }else{
+                Heif.inspect(source,r);
+                Heif.clean(source,output,r);
+                Bitmap after=display(output);
+                try{assertTrue(before.sameAs(after));}finally{after.recycle();}
+                assertTrue(r.retained.contains("AV1"));
+                assertEquals("AVIF",FormatDetector.detect(output));
+                assertFalse(new String(Files.readAllBytes(output.toPath()),StandardCharsets.ISO_8859_1)
+                        .contains("Synthetic Name"));
+                result="PASS";
+            }
+        }finally{if(before!=null) before.recycle();}
+        assertArrayEquals(original,Files.readAllBytes(source.toPath()));
+        try(OutputStream out=inst.getTargetContext().openFileOutput("avif.txt",0)){
+            out.write((result+"\n").getBytes(StandardCharsets.US_ASCII));
+        }
+    }
     private final Instrumentation inst=InstrumentationRegistry.getInstrumentation();
     private File source,output;
 

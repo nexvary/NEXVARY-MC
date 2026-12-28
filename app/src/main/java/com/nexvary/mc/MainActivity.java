@@ -18,7 +18,7 @@ import java.util.concurrent.*;
 public class MainActivity extends Page {
     static final String[] LANGS={"English","العربية","Türkçe","Español","Deutsch","Italiano","Français","اردو","فارسی","Русский"};
     static final String[] TAGS={"en","ar","tr","es","de","it","fr","ur","fa","ru"};
-    static final String[] TYPES={"image/jpeg","image/jpg","image/png","image/apng","image/gif","image/tiff","image/webp","image/heic","image/heif","application/pdf"};
+    static final String[] TYPES={"image/jpeg","image/jpg","image/png","image/apng","image/gif","image/tiff","image/webp","image/heic","image/heif","image/avif","application/pdf"};
     static final int PAGE_SIZE=8;
 
     static class Item {
@@ -161,7 +161,7 @@ public class MainActivity extends Page {
         page();
         logo(104);
         text(getString(R.string.app_name),30);
-        text("JPEG · PNG · APNG · GIF · TIFF · WebP · HEIF/HEIC · PDF",16).setTextColor(accent());
+        text("JPEG · PNG · APNG · GIF · TIFF · WebP · HEIF/HEIC · AVIF · PDF",16).setTextColor(accent());
         text(getString(R.string.about_text),16);
         button(getString(R.string.select_photos),v->pickImages(),true);
         text(getString(R.string.limits),14);
@@ -523,6 +523,7 @@ public class MainActivity extends Page {
     }
     String error(Item x){
         if(x.error==R.string.cancel) return getString(R.string.cancelled);
+        if("DECODE".equals(x.reason)) return getString(R.string.codec_help);
         if(x.error!=R.string.unsupported) return getString(x.issue.hint);
         if(x.issue.bound>0){
             String unit=switch(x.issue.unit){
@@ -544,7 +545,7 @@ public class MainActivity extends Page {
             case "PROTECTED","SIGNED" -> getString(R.string.protected_pdf);
             case "PAGE_LIMIT","PDF_LIMIT" -> getString(R.string.pdf_limit);
             case "PDF_COMPLEX" -> getString(R.string.complex_pdf);
-            case "HEIF" -> getString(R.string.heif_subset);
+            case "HEIF" -> getString(R.string.heif_subset).replace("HEIF","AVIF".equals(x.probe==null?null:x.probe.format)?"AVIF":"HEIF");
             case "TIFF" -> getString(R.string.tiff_subset);
             case "COLOR" -> "ICC / HDR";
             case "ORIENTATION" -> "EXIF 0x0112";
@@ -590,7 +591,7 @@ public class MainActivity extends Page {
             case "JPEG" -> Arrays.asList("EXIF","XMP","IPTC/APP13","COM");
             case "TIFF" -> Arrays.asList("Author","Software","Make","Model","DateTime","Copyright","XMP");
             case "GIF" -> Arrays.asList("Comment","XMP");
-            case "WEBP","HEIF" -> Arrays.asList("EXIF","XMP");
+            case "WEBP","HEIF","AVIF" -> Arrays.asList("EXIF","XMP");
             case "PNG" -> Arrays.asList("EXIF","tEXt","iTXt","zTXt","tIME");
             case "PDF" -> Arrays.asList("PDF Info","XMP","PDF ID");
             default -> Collections.emptyList();
@@ -742,6 +743,7 @@ public class MainActivity extends Page {
     void pdfPanel(Item item,boolean controls){
         MetadataCleaner.Report r=item.report;
         if(r==null || r.pages==0) return;
+        if(r.retained.contains("AcroForm")) text(getString(R.string.form_notice),16);
         text(getString(R.string.embedded),14);
         text(r.images+" · "+r.supported+" · "+r.tagged+" · "+r.skipped,16);
         TextView mode=text(getString(r.deep?R.string.deep_pdf:R.string.standard_pdf),18);
@@ -922,6 +924,7 @@ public class MainActivity extends Page {
             case "tiff" -> "image/tiff";
             case "webp" -> "image/webp";
             case "heic" -> "image/heic";
+            case "avif" -> "image/avif";
             case "pdf" -> "application/pdf";
             default -> throw new IllegalArgumentException();
         };

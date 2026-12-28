@@ -124,4 +124,7 @@
     <string name="memory_help">Zu wenig Arbeitsspeicher. Andere Apps schließen oder kleinere Datei wählen.</string>
     <string name="tiff_subset">Ein unkomprimiertes TIFF mit 8 Bit pro Kanal in RGB oder Graustufen verwenden.</string>
     <string name="tiff_check">TIFF-Bilddaten, Maße und Ausrichtung geprüft</string>
+    <string name="form_notice">Textfelder und ihre Werte bleiben bearbeitbar. Prüfen Sie diese vor dem Teilen auf persönliche Daten.</string>
+    <string name="bad_data">Die Bilddaten sind beschädigt. Versuchen Sie es mit einer neuen Kopie vom Original.</string>
+    <string name="codec_help">Das Bild konnte nicht dekodiert werden. Verwenden Sie ein Gerät mit einem kompatiblen Decoder.</string>
 </resources>

@@ -124,4 +124,7 @@
     <string name="memory_help">Low memory. Close other apps or try a smaller file.</string>
     <string name="tiff_subset">Use a single uncompressed 8-bit RGB or grayscale TIFF.</string>
     <string name="tiff_check">TIFF samples, dimensions and orientation verified</string>
+    <string name="form_notice">Text fields and their values remain editable. Check for personal information before sharing.</string>
+    <string name="bad_data">The image data is damaged. Obtain a fresh copy from the source and try again.</string>
+    <string name="codec_help">This device could not decode the image. Try a device with a compatible decoder.</string>
 </resources>

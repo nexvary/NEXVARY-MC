@@ -16,7 +16,7 @@ final class Raster {
 
     private static final long PNG = 0x89504e470d0a1a0aL;
     private static final Set<String> PNG_CORE = new HashSet<>(Arrays.asList(
-            "IHDR","PLTE","tRNS","cHRM","gAMA","sRGB","iCCP","IDAT","IEND"));
+            "IHDR","PLTE","tRNS","cHRM","gAMA","sRGB","iCCP","cICP","IDAT","IEND"));
 
     private static void check(boolean ok) throws IOException {
         if (!ok) throw new IOException();
@@ -94,7 +94,7 @@ final class Raster {
                     if(z.needsInput() && read<decoded.length) return;
                     check(read>0);
                 }
-            } catch(DataFormatException bad) { throw new IOException(); }
+            } catch(DataFormatException bad) { throw new MetadataCleaner.CorruptImage(); }
         }
         void finish() throws IOException {
             check(z.finished() && left==0);
@@ -216,7 +216,7 @@ final class Raster {
                 if(name.endsWith("TRC")) check((kind.equals("curv") || kind.equals("para")) && size>=12);
             }
             check(required.isEmpty());
-        }catch(DataFormatException e){throw new IOException(e);}
+        }catch(DataFormatException e){throw new MetadataCleaner.CorruptImage();}
         finally{z.end();}
     }
 
@@ -248,6 +248,9 @@ final class Raster {
                     if(!k.equals("IHDR") && !k.equals("IDAT") && !k.equals("IEND"))
                         r.retained.add(k);
                 }
+                if(seen.contains("cICP") && (seen.contains("sRGB") || seen.contains("iCCP")
+                        || seen.contains("cHRM") || seen.contains("gAMA") || declared!=0 || k.equals("acTL")))
+                    throw new MetadataCleaner.Unsupported("COLOR");
                 switch(k) {
                     case "IHDR":
                         check(n==13);
@@ -329,7 +332,16 @@ final class Raster {
                         rows.finish();
                         r.frames=frames;
                         break;
-                    case "cICP": case "mDCV": case "cLLI":
+                    case "cICP":
+                        // Static 16-bit RGB(A), BT.2020, PQ or HLG, identity matrix, full range.
+                        // Keep the complete declaration and pixel stream without tone mapping.
+                        if(data || palette!=0 || depth!=16 || (type!=2 && type!=6) || n!=4)
+                            throw new MetadataCleaner.Unsupported("COLOR");
+                        int cicp=in.readInt();
+                        if(cicp!=0x09100001 && cicp!=0x09120001)
+                            throw new MetadataCleaner.Unsupported("COLOR");
+                        break;
+                    case "mDCV": case "cLLI":
                         throw new MetadataCleaner.Unsupported("COLOR");
                     default:
                         check(Character.isLowerCase(k.charAt(0)));
@@ -352,7 +364,7 @@ final class Raster {
                     }
                     left-=len;
                 }
-                check(in.readInt()==(int)crc.getValue());
+                if(in.readInt()!=(int)crc.getValue()) throw new MetadataCleaner.CorruptImage();
                 if(k.equals("IEND")) return p;
             }
         } finally { rows.z.end(); }
@@ -644,7 +656,7 @@ final class Raster {
                         in.readFully(b,0,len);
                         crc.update(b,0,len); left-=len;
                     }
-                    check(in.readInt()==(int)crc.getValue());
+                    if(in.readInt()!=(int)crc.getValue()) throw new MetadataCleaner.CorruptImage();
                     if(k.equals("IEND")) {
                         check(pixels && frameCount==r.frames && animation==(frameCount>0));
                         break;

@@ -124,4 +124,7 @@
     <string name="memory_help">Mémoire insuffisante. Fermez les autres applications ou choisissez un fichier plus petit.</string>
     <string name="tiff_subset">Utilisez une image TIFF non compressée de 8 bits par canal en RVB ou en niveaux de gris.</string>
     <string name="tiff_check">Pixels, dimensions et orientation TIFF vérifiés</string>
+    <string name="form_notice">Les champs de texte et leurs valeurs restent modifiables. Vérifiez les données personnelles avant le partage.</string>
+    <string name="bad_data">Les données de l’image sont endommagées. Réessayez avec une nouvelle copie de la source.</string>
+    <string name="codec_help">Le décodage de l’image a échoué. Essayez un appareil doté d’un décodeur compatible.</string>
 </resources>

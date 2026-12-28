@@ -16,6 +16,26 @@ import java.util.concurrent.*;
 import org.junit.Test;
 
 public class RecoveryTest {
+    @Test public void pngCrcIsDamageNotAnUnsupportedFeature() throws IOException {
+        File sample=File.createTempFile("crc-",".png",ctx.getCacheDir());
+        try(InputStream in=inst.getContext().getAssets().open("other.png")){
+            java.nio.file.Files.copy(in,sample.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            try(RandomAccessFile f=new RandomAccessFile(sample,"rw")){
+                f.seek(29);
+                int value=f.readUnsignedByte();
+                f.seek(29);
+                f.writeByte(value^1);
+            }
+            Diagnostic issue=new Diagnostic();
+            MetadataCleaner.Report report=new MetadataCleaner.Report();
+            try{MetadataCleaner.inspectSnapshot(sample,report,issue);fail("Accepted broken CRC");}
+            catch(MetadataCleaner.CorruptImage bad){issue.fail(bad,report);}
+            assertEquals("CORRUPTED_FILE",issue.category);
+            assertEquals("MC-DATA-001",issue.code);
+            assertEquals(R.string.bad_data,issue.hint);
+            assertFalse(issue.report.contains(sample.getName()));
+        }finally{java.nio.file.Files.deleteIfExists(sample.toPath());}
+    }
     final Instrumentation inst=InstrumentationRegistry.getInstrumentation();
     final Context ctx=inst.getTargetContext();
 

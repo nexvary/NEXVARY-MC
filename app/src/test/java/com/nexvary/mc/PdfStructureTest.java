@@ -174,6 +174,15 @@ public class PdfStructureTest {
         byte[] data=Base64.getMimeDecoder().decode(Files.readAllBytes(
             new File("src/androidTest/assets/unsupported-resource.b64").toPath()));
         Files.write(f.toPath(),data);
+        new PdfProcessor.Document(f).resources(true);
+        // A known RGB profile with a validated soft mask is now supported.
+        // Inconsistent mask dimensions must still prevent full deep success.
+        String raw=new String(data,StandardCharsets.ISO_8859_1);
+        String bad=raw.replace("/Height 64/BitsPerComponent 8/ColorSpace/DeviceGray",
+                "/Height 63/BitsPerComponent 8/ColorSpace/DeviceGray");
+        assertNotEquals(raw,bad);
+        data=bad.getBytes(StandardCharsets.ISO_8859_1);
+        Files.write(f.toPath(),data);
         PdfProcessor.Document doc=new PdfProcessor.Document(f);
         doc.resources(false);
         assertTrue(doc.skipped>0);

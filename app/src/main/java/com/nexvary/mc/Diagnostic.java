@@ -30,6 +30,8 @@ final class Diagnostic {
         else if("SPACE".equals(reason)){code="STORAGE-002";hint=R.string.space_limit;}
         else if(e instanceof OutOfMemoryError){code="MEM-001";hint=R.string.memory_help;}
         else if(e instanceof InterruptedIOException){code="CANCEL-001";hint=R.string.cancelled;}
+        else if(e instanceof MetadataCleaner.CorruptImage){code="DATA-001";hint=R.string.bad_data;}
+        else if("DECODE".equals(reason)){code="CODEC-001";hint=R.string.codec_help;}
         else if("FILE_SIZE_LIMIT".equals(reason)) code="SIZE-001";
         else if("PAGE_LIMIT".equals(reason)) code="PDF-009";
         else if("FRAME_LIMIT".equals(reason)) code="FRAME-001";
@@ -68,9 +70,10 @@ final class Diagnostic {
         else if(e instanceof SecurityException)
             category=phase.equals("SAVE") || phase.equals("WRITE")?"WRITE_PERMISSION_ERROR":"READ_PERMISSION_ERROR";
         else if(phase.equals("VERIFY")) category="VERIFICATION_FAILED";
-        else if(e instanceof EOFException) category="CORRUPTED_FILE";
+        else if(e instanceof MetadataCleaner.CorruptImage || e instanceof EOFException) category="CORRUPTED_FILE";
         else if(e instanceof MetadataCleaner.Unsupported u) category=switch(reason){
             case "PROTECTED" -> u.signatureHint?"SIGNED_DOCUMENT":"ENCRYPTED_DOCUMENT";
+            case "DECODE" -> "DECODE_FAILURE";
             case "FORMAT" -> "UNSUPPORTED_FORMAT";
             case "LIMIT","PIXEL_LIMIT" -> "PIXEL_LIMIT";
             case "FILE_SIZE_LIMIT","PAGE_LIMIT","FRAME_LIMIT" -> reason;

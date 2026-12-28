@@ -124,4 +124,7 @@
     <string name="memory_help">Memoria insufficiente. Chiudi le altre app o scegli un file più piccolo.</string>
     <string name="tiff_subset">Usa una sola immagine TIFF non compressa a 8 bit per canale in RGB o scala di grigi.</string>
     <string name="tiff_check">Pixel, dimensioni e orientamento TIFF verificati</string>
+    <string name="form_notice">I campi di testo e i valori restano modificabili. Verifica se contengono dati personali prima di condividere.</string>
+    <string name="bad_data">I dati dell’immagine sono danneggiati. Riprova con una nuova copia del file originale.</string>
+    <string name="codec_help">Impossibile decodificare l’immagine. Prova un dispositivo con un decoder compatibile.</string>
 </resources>

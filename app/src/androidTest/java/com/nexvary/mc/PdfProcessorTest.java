@@ -14,6 +14,26 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 public class PdfProcessorTest {
+    @Test public void preserveEditableContentAndColorPlanes() throws IOException {
+        for(String name:new String[]{"editable.pdf","planes.pdf"}){
+            try(InputStream in=InstrumentationRegistry.getInstrumentation().getContext().getAssets().open(name)){
+                Files.copy(in,src.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            byte[] before=MetadataCleaner.digest(src);
+            MetadataCleaner.Report r=new MetadataCleaner.Report();
+            r.deep=true;
+            PdfProcessor.inspect(src,r);
+            PdfProcessor.clean(src,dst,r);
+            String output=read(dst);
+            assertFalse(output.contains("PRIVATE"));
+            assertFalse(output.contains("/Info "));
+            if(name.equals("editable.pdf")){
+                assertTrue(r.retained.contains("AcroForm"));
+                assertTrue(output.contains("/Widget") && output.contains("ORDER-135"));
+            }else assertTrue(output.contains("/SMask") && output.contains("/ICCBased"));
+            assertArrayEquals(before,MetadataCleaner.digest(src));
+        }
+    }
     private File src, dst;
     private String original;
 

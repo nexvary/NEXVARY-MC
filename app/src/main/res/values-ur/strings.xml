@@ -124,4 +124,7 @@
     <string name="memory_help">میموری کم ہے۔ دوسری ایپس بند کریں یا چھوٹی فائل آزمائیں۔</string>
     <string name="tiff_subset">ایک غیر کمپریس شدہ 8 بٹ فی چینل RGB یا سرمئی TIFF تصویر منتخب کریں۔</string>
     <string name="tiff_check">TIFF کے پکسلز، ابعاد اور سمت کی تصدیق ہو گئی</string>
+    <string name="form_notice">متن کے خانے اور ان کی قدریں قابل تدوین رہیں گی۔ اشتراک سے پہلے ذاتی معلومات کی جانچ کریں۔</string>
+    <string name="bad_data">تصویر کا ڈیٹا خراب ہے۔ اصل ماخذ سے نئی نقل لے کر دوبارہ کوشش کریں۔</string>
+    <string name="codec_help">یہ آلہ تصویر کو ڈی کوڈ نہیں کر سکا۔ موزوں ڈیکوڈر والا آلہ آزمائیں۔</string>
 </resources>

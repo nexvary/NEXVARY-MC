@@ -124,4 +124,7 @@
     <string name="memory_help">الذاكرة غير كافية. أغلق التطبيقات الأخرى أو جرّب ملفًا أصغر.</string>
     <string name="tiff_subset">استخدم صورة TIFF واحدة غير مضغوطة بعمق 8 بت لكل قناة بتدرج رمادي أو RGB.</string>
     <string name="tiff_check">تم التحقق من بيانات بكسلات TIFF والأبعاد والاتجاه</string>
+    <string name="form_notice">تبقى الحقول النصية وقيمها قابلة للتحرير. راجعها بحثًا عن معلومات شخصية قبل المشاركة.</string>
+    <string name="bad_data">بيانات الصورة تالفة. احصل على نسخة جديدة من المصدر ثم أعد المحاولة.</string>
+    <string name="codec_help">تعذّر فك ترميز الصورة على هذا الجهاز. جرّب جهازًا يدعم ترميزها.</string>
 </resources>

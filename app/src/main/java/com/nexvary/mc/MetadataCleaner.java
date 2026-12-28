@@ -18,6 +18,7 @@ final class MetadataCleaner {
     }
     // Container offsets and chunk sizes are signed ints. The disk budget is checked first.
     static final int LIMIT=Integer.MAX_VALUE-64;
+    static final class CorruptImage extends IOException {}
     static final class Unsupported extends IOException {
         boolean signatureHint;
         long bound;
@@ -173,7 +174,7 @@ final class MetadataCleaner {
                 case "TIFF": Tiff.inspect(f,r); return r;
                 case "GIF": Gif.inspect(f,r); return r;
                 case "PNG": case "WEBP": Raster.inspect(f,r); return r;
-                case "HEIF": Heif.inspect(f,r); return r;
+                case "AVIF": case "HEIF": Heif.inspect(f,r); return r;
                 case "PDF": PdfProcessor.inspect(f,r); return r;
                 case "JPEG": break;
                 default: throw new Unsupported();
@@ -324,6 +325,7 @@ final class MetadataCleaner {
             Files.createDirectories(dir.toPath());
             String suffix=switch(before.format){
                 case "JPEG" -> ".jpg";
+                case "AVIF" -> ".avif";
                 case "HEIF" -> before.convert?".png":".heic";
                 case "PNG" -> ".png";
                 case "GIF" -> ".gif";
@@ -346,7 +348,7 @@ final class MetadataCleaner {
                 case "GIF": Gif.clean(src,encoded,before); break;
                 case "PNG": case "WEBP": Raster.clean(src,encoded,before); break;
                 case "PDF": PdfProcessor.clean(src,encoded,before); break;
-                case "HEIF": Heif.clean(src,encoded,before); break;
+                case "AVIF": case "HEIF": Heif.clean(src,encoded,before); break;
                 default: throw new Unsupported();
             }
             if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException();

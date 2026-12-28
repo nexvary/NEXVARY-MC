@@ -18,7 +18,7 @@ import java.util.zip.InflaterInputStream;
 final class PdfProcessor {
     private static final Set<String> PROTECTED = names("Encrypt Sig ByteRange DocMDP Perms DocTimeStamp");
     private static final Set<String> COMPLEX = names(
-        "AcroForm XFA JavaScript JS OpenAction AA " +
+        "XFA JavaScript JS OpenAction AA " +
         "EmbeddedFiles EmbeddedFile Filespec AF EF Collection RichMedia Launch GoToR URI " +
         "Extensions DPartRoot DSS NeedsRendering PieceInfo OutputIntents EncryptMetadata Crypt SpiderInfo Requirements OCG OCProperties");
     private static final Set<String> PROPERTIES = names(
@@ -47,6 +47,7 @@ final class PdfProcessor {
         report.pages = doc.pages;
         report.fields.addAll(doc.fields);
         report.retained.add("PDF content");
+        if(!doc.widgets.isEmpty()) report.retained.add("AcroForm");
     }
 
     static void clean(File src, File dst, MetadataCleaner.Report report) throws IOException {
@@ -582,6 +583,7 @@ final class PdfProcessor {
             Queue<Integer> queue = new ArrayDeque<>();
             require(objects.get(root) != null);
             readBookmarks(objects.get(root));
+            readForm(objects.get(root));
             queue.add(root);
             while (!queue.isEmpty()) {
                 int id = queue.remove();
@@ -598,7 +600,7 @@ final class PdfProcessor {
             if (catalog.dict.containsKey("Version")) require(catalog.is("Version","/"+header.substring(5)));
             pages = countPages(catalog.get("Pages").ref, 0, new HashSet<>(), 0);
             require(pages > 0 && pages <= pageLimit);
-            require(pageIds.containsAll(destinations));
+            require(pageIds.containsAll(destinations) && linkedWidgets.equals(widgets));
             require(Collections.disjoint(live, propertyIds));
             guardResources();
         }
@@ -646,6 +648,7 @@ final class PdfProcessor {
             if (n.dict != null) {
                 for (Map.Entry<String, Node> entry : n.dict.entrySet()) {
                     String key = entry.getKey();
+                    if ("AcroForm".equals(key)) require(n==objects.get(root));
                     if ("Annots".equals(key)) checkLinks(n,entry.getValue());
                     if ("Prev".equals(key)) require(bookmarks.contains(n));
                     // A visible bookmark is document content, not the Info title.
@@ -657,6 +660,43 @@ final class PdfProcessor {
                 }
             }
             if (n.array != null) for (Node child : n.array) checkRetained(child);
+        }
+
+        private static final Set<String> FORM_KEYS=names("Fields DA DR NeedAppearances");
+        private static final Set<String> TEXT_KEYS=names("Type Subtype FT Rect P F Ff T V DV DA AP Q MaxLen");
+        final Set<Integer> widgets=new HashSet<>(), linkedWidgets=new HashSet<>();
+
+        // A form value is document content. Accept only terminal text widgets with
+        // a fixed appearance, one page association and no scripts or actions.
+        private void readForm(Node catalog) throws IOException {
+            if(catalog.dict==null || !catalog.dict.containsKey("AcroForm")) return;
+            Node form=catalog.get("AcroForm");
+            if(form.ref!=0) form=objects.get(form.ref);
+            require(form!=null && form.length<0 && form.dict!=null && FORM_KEYS.containsAll(form.dict.keySet()));
+            require(!form.dict.containsKey("NeedAppearances") || form.is("NeedAppearances","false"));
+            require(string(form.get("DA")) && form.get("DR").dict!=null);
+            List<Node> ids=form.get("Fields").array;
+            require(ids!=null && !ids.isEmpty() && ids.size()<=512);
+            Set<String> seen=new HashSet<>();
+            for(Node f:ids){
+                checkCancelled();
+                require(f.ref>0 && widgets.add(f.ref));
+                Node field=objects.get(f.ref);
+                require(field!=null && field.length<0 && field.is("Subtype","/Widget") && field.is("FT","/Tx")
+                        && TEXT_KEYS.containsAll(field.dict.keySet()));
+                require(field.get("P").ref>0 && string(field.get("T")) && seen.add(field.get("T").token));
+                for(String key:Arrays.asList("V","DV","DA"))
+                    if(field.dict.containsKey(key)) require(string(field.get(key)));
+                if(field.dict.containsKey("F")) require((scalar(field.get("F"))&~4)==0);
+                if(field.dict.containsKey("Ff")) require((scalar(field.get("Ff"))&~3)==0);
+                if(field.dict.containsKey("Q")) require(scalar(field.get("Q"))<=2);
+                if(field.dict.containsKey("MaxLen")) require(scalar(field.get("MaxLen"))>0);
+                Node ap=field.get("AP");
+                require(ap.dict!=null && ap.dict.size()==1);
+                Node stream=objects.get(ap.get("N").ref);
+                require(stream!=null && stream.length>=0 && stream.is("Subtype","/Form"));
+                numbers(stream.get("BBox"),4);
+            }
         }
 
         private final Set<Integer> destinations = new HashSet<>();
@@ -722,6 +762,10 @@ final class PdfProcessor {
                 if (d.containsKey("Type")) require(link.is("Type", "/Annot"));
                 if (d.containsKey("P")) require(objects.get(link.get("P").ref) == page);
                 numbers(link.get("Rect"),4);
+                if(link.is("Subtype","/Widget")){
+                    require(widgets.contains(ref.ref) && linkedWidgets.add(ref.ref));
+                    continue;
+                }
                 if (MARKUP_TYPES.contains(link.get("Subtype").token)) {
                     require(!header.equals("%PDF-2.0") && MARKUP_KEYS.containsAll(d.keySet()));
                     Node quads=link.get("QuadPoints");
@@ -794,12 +838,35 @@ final class PdfProcessor {
         private final Set<Integer> contentStreams = new HashSet<>();
 
         // A complete, direct 8-bit raw sample plane has no independent EXIF or XMP container.
-        // Reject masks, predictors and trailing deflate payloads on this path.
+        // Reject explicit masks, predictors and trailing deflate payloads on this path.
         private boolean rawSamples(Node n) throws IOException {
-            if(n.length<=0 || !n.is("BitsPerComponent","8") || n.dict.containsKey("SMask") ||
+            if(n.length<=0 || !n.is("BitsPerComponent","8") ||
                     n.dict.containsKey("Mask") || n.dict.containsKey("Alternates") ||
-                    n.dict.containsKey("ImageMask") || n.dict.containsKey("DecodeParms")) return false;
-            int channels=n.is("ColorSpace","/DeviceGray")?1:n.is("ColorSpace","/DeviceRGB")?3:0;
+                    n.dict.containsKey("ImageMask")) return false;
+            if(n.dict.containsKey("DecodeParms")){
+                Node parms=n.get("DecodeParms");
+                if(parms.dict==null || !parms.dict.isEmpty()) return false;
+            }
+            if(n.dict.containsKey("SMask")){
+                Node mask=objects.get(n.get("SMask").ref);
+                if(mask==null || mask==n || !mask.is("Subtype","/Image") || !mask.is("ColorSpace","/DeviceGray")
+                        || mask.dict.containsKey("SMask") || !mask.is("BitsPerComponent","8")
+                        || scalar(mask.get("Width"))!=scalar(n.get("Width"))
+                        || scalar(mask.get("Height"))!=scalar(n.get("Height"))) return false;
+                // The normal resource pass must independently verify the mask stream.
+            }
+            int channels=n.is("ColorSpace","/DeviceGray")?1:n.is("ColorSpace","/DeviceRGB")?3:
+                    n.is("ColorSpace","/DeviceCMYK")?4:0;
+            if(channels==0 && n.dict.containsKey("ColorSpace")){
+                Node space=n.get("ColorSpace");
+                if(space.ref>0) space=objects.get(space.ref);
+                if(space!=null && space.array!=null && space.array.size()==2 &&
+                        "/ICCBased".equals(space.array.get(0).token) && profiles.contains(space.array.get(1).ref)){
+                    Node profile=objects.get(space.array.get(1).ref);
+                    if(profile!=null && profile.is("N","3")) channels=3;
+                    else if(profile!=null && profile.is("N","4")) channels=4;
+                }
+            }
             if(channels==0) return false;
             long expected=(long)scalar(n.get("Width"))*scalar(n.get("Height"))*channels;
             if(!n.dict.containsKey("Filter")) return n.length==expected;
@@ -912,14 +979,15 @@ final class PdfProcessor {
                 inlineOrUnknown=true;
                 return;
             }
-            // Preserve the known MuPDF sRGB profile verbatim. Unknown profiles require review.
+            // Preserve known MuPDF RGB and CMYK profiles verbatim. Unknown profiles require review.
             try (InputStream in=decodedStream(profile)) {
                 java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");
                 byte[] buf=new byte[4096];
                 for (int k;(k=in.read(buf))!=-1;) {checkCancelled();hash.update(buf,0,k);}
                 String fingerprint=new java.math.BigInteger(1,hash.digest()).toString(16);
-                if (!"eddaf344b5edea13269e0d20055f335610e5e0b6e33e6e536f2701bc18c5f7d5".equals(fingerprint))
-                    inlineOrUnknown=true;
+                boolean rgb=profile.is("N","3") && "eddaf344b5edea13269e0d20055f335610e5e0b6e33e6e536f2701bc18c5f7d5".equals(fingerprint);
+                boolean cmyk=profile.is("N","4") && "8472fa1493a024b800b67dee9424835ec0c41ab79490200ae8ec4a689fd1b9a9".equals(fingerprint);
+                if(!rgb && !cmyk) inlineOrUnknown=true;
             } catch (java.security.NoSuchAlgorithmException e) {throw new IOException(e);}
         }
         private InputStream decodedStream(Node n) throws IOException {
@@ -1043,15 +1111,29 @@ final class PdfProcessor {
 
         private final Set<Integer> propertyIds = new HashSet<>();
 
-        // Only scalar indirect metadata can be discarded. The graph walk later
-        // rejects references shared with a page, font, destination or resource.
-        private void checkProperty(Node prop) throws IOException {
-            if (prop.ref > 0) {
-                propertyIds.add(prop.ref);
-                prop = objects.get(prop.ref);
-                require(prop != null && prop.ref == 0 && prop.length < 0);
-            }
-            require(string(prop) || prop.token.startsWith("/") || "null".equals(prop.token)
+        private final Set<Integer> propertyPath=new HashSet<>();
+        private int propertyNodes;
+        // A custom property may be a bounded tree of indirect arrays and dictionaries.
+        // Shared live nodes, cycles, streams, missing references and typed objects fail closed.
+        private void checkProperty(Node prop,boolean custom,int depth) throws IOException {
+            require(depth<=12 && ++propertyNodes<=8192);
+            if(prop.ref!=0){
+                int id=prop.ref;
+                require(propertyPath.add(id));
+                propertyIds.add(id);
+                Node target=objects.get(id);
+                require(target!=null && target.ref==0 && target.length<0);
+                checkProperty(target,custom,depth+1);
+                propertyPath.remove(id);
+            } else if(prop.dict!=null || prop.array!=null){
+                require(custom);
+                if(prop.dict!=null) {
+                    for(String key:prop.dict.keySet()){
+                        require(!key.equals("Type") && !key.equals("Subtype") && !key.equals("Length"));
+                        checkProperty(prop.get(key),true,depth+1);
+                    }
+                }else for(Node child:prop.array) checkProperty(child,true,depth+1);
+            }else require(string(prop) || prop.token.startsWith("/") || "null".equals(prop.token)
                     || "true".equals(prop.token) || "false".equals(prop.token)
                     || NUMBER.matcher(prop.token).matches());
         }
@@ -1072,7 +1154,7 @@ final class PdfProcessor {
                     require(props != null && props.dict != null && props.length < 0);
                     fields.add("PDF Info");
                     for (String name : props.dict.keySet()) {
-                        checkProperty(props.get(name));
+                        checkProperty(props.get(name),!PROPERTIES.contains(name),0);
                         fields.add(PROPERTIES.contains(name) ? name : "Custom PDF");
                     }
                     // An Info object must never double as part of the content.
