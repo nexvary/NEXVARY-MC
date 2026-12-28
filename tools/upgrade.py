@@ -177,7 +177,7 @@ def run():
     upgrade = args.mode != "clean"
     require(upgrade == bool(args.previous), "Supply an official baseline for upgrades")
     require((args.mode == "chain") == bool(args.middle), "Supply an intermediate APK for chain only")
-    candidate_code = 11 if args.mode == "rc1-to-rc3" else 15
+    candidate_code = 11 if args.mode == "rc1-to-rc3" else 16
     candidate_version = "1.5.1" if candidate_code == 11 else "1.6.0"
     baseline_code, baseline_version = {
         "from152": (14, "1.5.2"), "previous": (13, "1.5.1"), "recent": (8, "1.5.0"), "rc1": (9, "1.5.1"), "rc1-to-rc3": (9, "1.5.1")

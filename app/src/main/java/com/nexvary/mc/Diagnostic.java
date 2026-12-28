@@ -101,7 +101,7 @@ final class Diagnostic {
         String type=e instanceof SecurityException?"Security":e instanceof EOFException?"EOF":
             e instanceof FileNotFoundException?"FileNotFound":e instanceof MetadataCleaner.Unsupported?"Unsupported":
             e instanceof IOException?"IO":e instanceof OutOfMemoryError?"Memory":"Runtime";
-        report="MC 1.6.0 (15) · Android API "+Build.VERSION.SDK_INT+"\n"+format+" · "+bucket+
+        report="MC 1.6.0 (16) · Android API "+Build.VERSION.SDK_INT+"\n"+format+" · "+bucket+
             "\n"+phase+" · "+code+" · "+category+" · "+type+" · "+(SystemClock.elapsedRealtime()-started)+" ms";
     }
 }
