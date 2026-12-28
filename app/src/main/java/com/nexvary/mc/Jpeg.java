@@ -4,6 +4,8 @@ import java.io.*;
 import java.util.*;
 
 final class Jpeg {
+    static final class Malformed extends IOException {}
+    static final class UnsupportedEncoding extends IOException {}
     static File reserve(File dir) throws IOException {
         return File.createTempFile("MC-", ".jpg", dir);
     }
@@ -26,7 +28,7 @@ final class Jpeg {
             if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
             int b=next(in);
             if(b!=255){
-                if(!entropy) throw new IOException();
+                if(!entropy) throw new Malformed();
                 if(out!=null) out.write(b);
                 continue;
             }
@@ -38,13 +40,16 @@ final class Jpeg {
             }
             entropy=false;
             if(m==217){
-                if(!started || in.read()!=-1) throw new IOException();
+                if(!started) throw new Malformed();
+                // Permit only bounded zero alignment after EOI. Never discard a second payload.
+                for(int padding=0;(b=in.read())!=-1;padding++)
+                    if(b!=0 || padding>=4096) throw new IOException();
                 if(out!=null){out.write(255);out.write(m);}
                 return fields;
             }
             if(++segments>2048) throw new IOException();
             int len=next(in)*256+next(in);
-            if(len<2) throw new IOException();
+            if(len<2) throw new Malformed();
             byte[] data=new byte[len-2];
             new DataInputStream(in).readFully(data);
             if((m>=224 && m<=239)||m==254){
@@ -55,17 +60,18 @@ final class Jpeg {
                     case 254 -> "COM";
                     default -> "APP"+(m-224);
                 };
-                if(starts(data,"MPF\0") || (field.equals("EXIF") && ++exif>1)) throw new IOException();
+                if(starts(data,"MPF\0") || (field.equals("EXIF") && ++exif>1)) throw new UnsupportedEncoding();
                 fields.add(field);
                 continue;
             }
             if(m==192 || m==194){
-                if(frame || data.length<9 || (data[5]!=1 && data[5]!=3)) throw new IOException();
+                if(frame || data.length<9) throw new Malformed();
+                if(data[5]!=1 && data[5]!=3) throw new UnsupportedEncoding();
                 frame=true;
             } else if(m==218){
-                if(!frame || data.length<6) throw new IOException();
+                if(!frame || data.length<6) throw new Malformed();
                 entropy=started=true;
-            } else if(m!=196 && m!=219 && m!=221) throw new IOException();
+            } else if(m!=196 && m!=219 && m!=221) throw new UnsupportedEncoding();
             if(out!=null){out.write(255);out.write(m);out.write(len>>8);out.write(len);out.write(data);}
         }
     }

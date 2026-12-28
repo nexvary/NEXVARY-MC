@@ -16,6 +16,98 @@ import java.util.concurrent.*;
 import org.junit.Test;
 
 public class RecoveryTest {
+    @Test public void taskRecoveryRestoresOnlyPendingSlotsWithoutConsent() throws Exception {
+        MainActivity.Session s=new MainActivity.Session();
+        MainActivity.Item[] items=new MainActivity.Item[7];
+        for(int i=0;i<items.length;i++){
+            items[i]=new MainActivity.Item(Uri.parse("content://example/private-"+i));
+            s.items.add(items[i]);
+        }
+        items[0].cancelled=true;
+        items[1].excluded=true;
+        items[2].report=new MetadataCleaner.Report();
+        items[2].report.copy=new File(ctx.getCacheDir(),"never-opened");
+        items[3].error=R.string.failed;
+        items[4].report=new MetadataCleaner.Report();
+        items[4].report.convert=true;
+        items[4].report.deep=false;
+        items[6].saved=true;
+        s.items.add(new MainActivity.Item(Uri.parse("file:///private")));
+        s.items.add(new MainActivity.Item(Uri.parse("content://com.nexvary.mc.copies/secret")));
+        android.os.Bundle snapshot=new android.os.Bundle();
+        PendingReview.save(snapshot,s);
+        android.os.Parcel parcel=android.os.Parcel.obtain();
+        File receipt=new File(ctx.getCacheDir(),"pending-"+snapshot.getString(PendingReview.KEY)+".idx");
+        try{
+            parcel.writeBundle(snapshot);
+            parcel.setDataPosition(0);
+            android.os.Bundle state=PendingReview.extract(parcel.readBundle(getClass().getClassLoader()));
+            assertEquals(Arrays.asList(items[4].uri,items[5].uri),PendingReview.read(ctx,state));
+            s.ticket.completed(ctx,items[5]);
+            assertEquals(Collections.singletonList(items[4].uri),PendingReview.read(ctx,state));
+            assertEquals(2,receipt.length());
+            assertNull(new MainActivity.Item(PendingReview.read(ctx,state).get(0)).report);
+            state.putLong("mc.created",0);
+            assertTrue(PendingReview.read(ctx,state).isEmpty());
+            s.items.clear();
+            s.items.add(new MainActivity.Item(Uri.parse("content://example/"+new String(new char[32768]).replace('\0','x'))));
+            android.os.Bundle oversize=new android.os.Bundle();
+            PendingReview.save(oversize,s);
+            assertNull(PendingReview.extract(oversize));
+        }finally{
+            parcel.recycle();
+            s.worker.shutdown();
+            java.nio.file.Files.deleteIfExists(receipt.toPath());
+        }
+    }
+
+    @Test public void allDiagnosticClassesAreDistinctAndPrivate(){
+        MetadataCleaner.Unsupported signed=new MetadataCleaner.Unsupported("PROTECTED");
+        signed.signatureHint=true;
+        Diagnostic d=new Diagnostic();
+        for(Object[] row:new Object[][]{
+                {"ANALYZE",new EOFException("private"),"CORRUPTED_FILE"},
+                {"ANALYZE",new MetadataCleaner.Unsupported("COLOR"),"UNSUPPORTED_FEATURE"},
+                {"ANALYZE",new MetadataCleaner.Unsupported("FORMAT"),"UNSUPPORTED_FORMAT"},
+                {"ANALYZE",new MetadataCleaner.Unsupported("PROTECTED"),"ENCRYPTED_DOCUMENT"},
+                {"ANALYZE",signed,"SIGNED_DOCUMENT"},
+                {"ANALYZE",new OutOfMemoryError(),"INSUFFICIENT_MEMORY"},
+                {"WRITE",new IOException(new ErrnoException("private",OsConstants.ENOSPC)),"INSUFFICIENT_STORAGE"},
+                {"ANALYZE",new MetadataCleaner.Unsupported("PIXEL_LIMIT"),"PIXEL_LIMIT"},
+                {"READ",new MetadataCleaner.Unsupported("FILE_SIZE_LIMIT"),"FILE_SIZE_LIMIT"},
+                {"ANALYZE",new MetadataCleaner.Unsupported("PAGE_LIMIT"),"PAGE_LIMIT"},
+                {"ANALYZE",new IOException("private"),"PARSER_FAILURE"},
+                {"READ",new SecurityException("private"),"READ_PERMISSION_ERROR"},
+                {"SAVE",new SecurityException("private"),"WRITE_PERMISSION_ERROR"},
+                {"VERIFY",new EOFException("private"),"VERIFICATION_FAILED"},
+                {"CLEAN",new InterruptedIOException("private"),"CANCELLED"}}){
+            d.phase=(String)row[0];
+            d.fail((Throwable)row[1],null);
+            assertEquals(row[2],d.category);
+            assertFalse(d.report.contains("private"));
+            assertFalse(d.code.contains("PDF-003"));
+        }
+    }
+    @Test public void pngCrcIsDamageNotAnUnsupportedFeature() throws IOException {
+        File sample=File.createTempFile("crc-",".png",ctx.getCacheDir());
+        try(InputStream in=inst.getContext().getAssets().open("other.png")){
+            java.nio.file.Files.copy(in,sample.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            try(RandomAccessFile f=new RandomAccessFile(sample,"rw")){
+                f.seek(29);
+                int value=f.readUnsignedByte();
+                f.seek(29);
+                f.writeByte(value^1);
+            }
+            Diagnostic issue=new Diagnostic();
+            MetadataCleaner.Report report=new MetadataCleaner.Report();
+            try{MetadataCleaner.inspectSnapshot(sample,report,issue);fail("Accepted broken CRC");}
+            catch(MetadataCleaner.CorruptImage bad){issue.fail(bad,report);}
+            assertEquals("CORRUPTED_FILE",issue.category);
+            assertEquals("MC-DATA-001",issue.code);
+            assertEquals(R.string.bad_data,issue.hint);
+            assertFalse(issue.report.contains(sample.getName()));
+        }finally{java.nio.file.Files.deleteIfExists(sample.toPath());}
+    }
     final Instrumentation inst=InstrumentationRegistry.getInstrumentation();
     final Context ctx=inst.getTargetContext();
 

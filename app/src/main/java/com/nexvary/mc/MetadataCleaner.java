@@ -12,18 +12,46 @@ import java.security.*;
 import java.util.*;
 
 final class MetadataCleaner {
-    static final int LIMIT=24*1024*1024;
+    // Keep headroom without counting cache that Android might reclaim mid-review.
+    static boolean hasStageSpace(File file,long additionalBytes){
+        return new android.os.StatFs(file.getParent()).getAvailableBytes()>=additionalBytes+32L*1024*1024;
+    }
+    // Container offsets and chunk sizes are signed ints. The disk budget is checked first.
+    static final int LIMIT=Integer.MAX_VALUE-64;
+    static final class CorruptImage extends IOException {}
     static final class Unsupported extends IOException {
+        boolean signatureHint;
+        long bound;
+        String unit="";
+        Unsupported(String reason,long bound,String unit){
+            super(reason);
+            this.bound=bound;
+            this.unit=unit;
+        }
         Unsupported(){this("FORMAT");}
         Unsupported(String reason){super(reason);}
     }
     static final class Report {
+        Diagnostic issue;
+        int images,supported,tagged,skipped;
+        boolean deep,stage;
+        volatile File staged;
+        java.util.function.BooleanSupplier cancelled=()->false;
+        void discard() {
+            File f=staged;
+            if(f!=null) {
+                try { Files.deleteIfExists(f.toPath()); staged=null; }
+                catch(IOException|SecurityException ignored){/* Recovery also sweeps at next start. */}
+            }
+        }
+        int previewEdge=96;
+        Bitmap thumbnail,afterThumbnail;
         final Set<String> fields=new LinkedHashSet<>();
         final List<Integer> labels=new ArrayList<>();
         final Set<String> retained=new LinkedHashSet<>();
         String format;
-        int width,height,pages,orientation;
-        long size;
+        int width,height,pages,orientation,frames;
+        long size=-1;
         boolean convert,nativeHeif,reencoded;
         byte[] hash;
         File copy;
@@ -46,6 +74,8 @@ final class MetadataCleaner {
         if(cache==null) throw new IOException();
         for(File f:cache){
             String name=f.getName();
+            if(name.matches("pending-[a-f0-9-]{36}\\.idx") && System.currentTimeMillis()-f.lastModified()>86400000L)
+                Files.deleteIfExists(f.toPath());
             if((name.startsWith("input-") || name.startsWith("encoded-")) && name.endsWith(".tmp"))
                 Files.deleteIfExists(f.toPath());
         }
@@ -54,19 +84,39 @@ final class MetadataCleaner {
     }
 
     static File snapshot(Context c,Uri uri) throws IOException {
+        return snapshot(c,uri,new Diagnostic(),new Report());
+    }
+    static File snapshot(Context c,Uri uri,Diagnostic issue,Report report) throws IOException {
+        issue.phase="RECEIVE";
         recover(c);
         if(uri==null || !"content".equals(uri.getScheme()) || "com.nexvary.mc.copies".equals(uri.getAuthority())) throw new Unsupported();
+        issue.phase="OPEN";
         File f=null;
         try(InputStream src=c.getContentResolver().openInputStream(uri)){
             if(src==null) throw new IOException();
             BufferedInputStream in=new BufferedInputStream(src);
+            issue.phase="WRITE";
             f=File.createTempFile("input-", ".tmp",c.getCacheDir());
             try(OutputStream out=new FileOutputStream(f)){
                 byte[] block=new byte[32768];
-                int total=0;
-                for(int n;(n=in.read(block))!=-1;){
-                    if((total+=n)>LIMIT) throw new Unsupported("LIMIT");
+                long total=0, nextCheck=0;
+                while(true){
+                    if(report.cancelled.getAsBoolean()) throw new InterruptedIOException();
+                    issue.phase="READ";
+                    int n=in.read(block);
+                    if(n==-1) break;
+                    if(n==0) throw new IOException();
+                    total+=n;
+                    if(total>LIMIT){
+                        report.size=Math.max(total,report.size);
+                        throw new Unsupported("FILE_SIZE_LIMIT",LIMIT,"B");
+                    }
+                    if(total>=nextCheck){
+                        if(!hasStageSpace(f,n)) throw new Unsupported("SPACE");
+                        nextCheck=total+1048576;
+                    }
                     if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+                    issue.phase="WRITE";
                     out.write(block,0,n);
                 }
             }
@@ -86,20 +136,54 @@ final class MetadataCleaner {
         catch(ImageProcessingException e){throw new IOException(e);}
     }
     static Report preview(Context c,Uri uri) throws IOException {
-        File f=snapshot(c,uri);
+        return preview(c,uri,new Report(),new Diagnostic());
+    }
+    static Report preview(Context c,Uri uri,Report r,Diagnostic issue) throws IOException {
+        r.issue=issue;
+        File f=snapshot(c,uri,issue,r);
         try{
-            Report r=new Report();
+            Report result=inspectSnapshot(f,r,issue);
+            if(r.stage && r.pages==0) r.thumbnail=thumbnail(f,r);
+            if(r.stage){
+                if(!hasStageSpace(f,0)) throw new Unsupported("SPACE");
+                r.staged=f;
+            }
+            return result;
+        }finally{if(r.staged==null) Files.deleteIfExists(f.toPath());}
+    }
+    private static Bitmap thumbnail(File f,Report r){
+        if("TIFF".equals(r.format) || r.width<=0 || r.height<=0 || (long)r.width*r.height>24000000L || f.length()>(32L<<20))
+            return null;
+        try{
+            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(f),(decoder,info,source)->{
+                int w=info.getSize().getWidth(),h=info.getSize().getHeight();
+                if((long)w*h>24000000L) throw new IllegalArgumentException();
+                decoder.setTargetSampleSize(Math.max(1,(Math.max(w,h)+r.previewEdge-1)/r.previewEdge));
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+            });
+        }catch(IOException|RuntimeException|OutOfMemoryError ignored){return null;}
+    }
+
+    static Report inspectSnapshot(File f,Report r,Diagnostic issue) throws IOException {
+        {
+            issue.phase="DETECT";
             r.hash=digest(f);
             r.size=f.length();
             r.format=FormatDetector.detect(f);
+            issue.phase="VALIDATE";
+            issue.phase="ANALYZE";
             switch(r.format){
+                case "TIFF": Tiff.inspect(f,r); return r;
+                case "GIF": Gif.inspect(f,r); return r;
                 case "PNG": case "WEBP": Raster.inspect(f,r); return r;
-                case "HEIF": Heif.inspect(f,r); return r;
+                case "AVIF": case "HEIF": Heif.inspect(f,r); return r;
                 case "PDF": PdfProcessor.inspect(f,r); return r;
                 case "JPEG": break;
                 default: throw new Unsupported();
             }
-            r.fields.addAll(inspect(f));
+            try{r.fields.addAll(inspect(f));}
+            catch(Jpeg.Malformed bad){throw new CorruptImage();}
+            catch(Jpeg.UnsupportedEncoding unsupported){throw new Unsupported("JPEG");}
             Metadata meta=read(f);
             if(meta.containsDirectoryOfType(GpsDirectory.class)) r.fields.add("GPS");
             if(meta.containsDirectoryOfType(ExifThumbnailDirectory.class)) r.labels.add(R.string.thumbnail);
@@ -134,17 +218,17 @@ final class MetadataCleaner {
             BitmapFactory.Options bounds=new BitmapFactory.Options();
             bounds.inJustDecodeBounds=true;
             BitmapFactory.decodeFile(f.getPath(),bounds);
-            if(bounds.outWidth<=0 || bounds.outHeight<=0 ||
-                (long)bounds.outWidth*bounds.outHeight>maxPixels()) throw new Unsupported("LIMIT");
+            if(bounds.outWidth<=0 || bounds.outHeight<=0) throw new IOException();
             boolean rotate=orientation!=null && orientation>=5;
             r.width=rotate?bounds.outHeight:bounds.outWidth;
             r.height=rotate?bounds.outWidth:bounds.outHeight;
+            if((long)r.width*r.height>maxPixels()) throw new Unsupported("LIMIT",maxPixels(),"px");
             return r;
-        }finally{Files.deleteIfExists(f.toPath());}
+        }
     }
 
     private static long maxPixels(){
-        return Math.min(16000000L,Runtime.getRuntime().maxMemory()/10);
+        return Runtime.getRuntime().maxMemory()/10;
     }
 
     private static Bitmap decode(File source) throws IOException {
@@ -157,19 +241,59 @@ final class MetadataCleaner {
         });
     }
 
+    // Retain a digest, not a second full ARGB bitmap. Check every row in display sRGB.
+    private static byte[] pixelDigest(Bitmap b) throws IOException {
+        try{
+            MessageDigest d=MessageDigest.getInstance("SHA-256");
+            int width=b.getWidth();
+            int[] row=new int[width];
+            java.nio.ByteBuffer bytes=java.nio.ByteBuffer.allocate(4*width);
+            java.nio.IntBuffer values=bytes.asIntBuffer();
+            for(int y=0;y<b.getHeight();y++){
+                if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+                b.getPixels(row,0,width,0,y,width,1);
+                values.position(0);
+                values.put(row);
+                d.update(bytes.array());
+            }
+            return d.digest();
+        }catch(NoSuchAlgorithmException e){throw new IOException(e);}
+    }
     private static void jpeg(File src,File encoded,File copy,Report report) throws IOException {
         Bitmap input=decode(src);
         try{
             if(input.getWidth()!=report.width || input.getHeight()!=report.height) throw new IOException();
+            boolean strippedReady=false;
+            // A color marker does not by itself prove that the JPEG scan needs encoding.
+            // Compare the complete decoded sRGB image before committing to either path.
+            if(report.reencoded && report.orientation<=1 && !report.labels.contains(R.string.partial)
+                    && (report.fields.contains("ICC") || report.fields.contains("APP14"))){
+                try(InputStream srcBytes=new BufferedInputStream(new FileInputStream(src));
+                    OutputStream stripped=new BufferedOutputStream(new FileOutputStream(copy))){
+                    Jpeg.scan(srcBytes,stripped);
+                }
+                Bitmap candidate=decode(copy);
+                try{
+                    if(input.sameAs(candidate)){report.reencoded=false;strippedReady=true;}
+                }finally{candidate.recycle();}
+            }
+            boolean large=(long)report.width*report.height>=4000000;
+            byte[] pixels=null;
+            if(large && !report.reencoded){
+                pixels=pixelDigest(input);
+                input.recycle();
+            }
             if(report.reencoded){
+                report.issue.phase="ENCODE";
                 try(OutputStream out=new FileOutputStream(encoded)){
                     if(!input.compress(Bitmap.CompressFormat.JPEG,96,out)) throw new IOException();
                 }
             }
-            try(InputStream in=new BufferedInputStream(new FileInputStream(report.reencoded?encoded:src));
+            if(!strippedReady) try(InputStream in=new BufferedInputStream(new FileInputStream(report.reencoded?encoded:src));
                 OutputStream out=new BufferedOutputStream(new FileOutputStream(copy))){
                 Jpeg.scan(in,out);
             }
+            report.issue.phase="VERIFY";
             if(!inspect(copy).isEmpty()) throw new IOException();
             Metadata check=read(copy);
             if(check.hasErrors()) throw new IOException();
@@ -183,7 +307,7 @@ final class MetadataCleaner {
             try{
                 if(decoded.getWidth()!=report.width || decoded.getHeight()!=report.height) throw new IOException();
                 if(!report.reencoded){
-                    if(!input.sameAs(decoded)) throw new IOException();
+                    if(pixels!=null?!Arrays.equals(pixels,pixelDigest(decoded)):!input.sameAs(decoded)) throw new IOException();
                 }else{
                     // Sample a grid in oriented sRGB. This is a quality gate, not a losslessness claim.
                     long error=0,count=0;
@@ -201,7 +325,14 @@ final class MetadataCleaner {
     }
 
     static File clean(Context c,Uri uri,Report before) throws IOException {
-        File src=snapshot(c,uri);
+        if(before.issue==null) before.issue=new Diagnostic();
+        File src=before.staged;
+        before.staged=null;
+        if(src==null){
+            if(before.stage) throw new FileNotFoundException();
+            src=snapshot(c,uri,before.issue,before);
+        }
+        before.issue.phase="VALIDATE";
         File encoded=null,copy=null;
 
         try{
@@ -212,29 +343,40 @@ final class MetadataCleaner {
             Files.createDirectories(dir.toPath());
             String suffix=switch(before.format){
                 case "JPEG" -> ".jpg";
+                case "AVIF" -> ".avif";
                 case "HEIF" -> before.convert?".png":".heic";
                 case "PNG" -> ".png";
+                case "GIF" -> ".gif";
+                case "TIFF" -> ".tiff";
                 case "WEBP" -> ".webp";
                 case "PDF" -> ".pdf";
                 default -> throw new Unsupported();
             };
             // Stage outside the FileProvider root. Only a successful verifier can publish a copy.
+            if(!hasStageSpace(src,src.length())) throw new Unsupported("SPACE");
             encoded=File.createTempFile("encoded-", ".tmp",cache);
+            before.issue.phase="CLEAN";
             switch(before.format){
                 case "JPEG":
                     File scratch=File.createTempFile("encoded-", ".tmp",cache);
                     try{jpeg(src,scratch,encoded,before);}
                     finally{Files.deleteIfExists(scratch.toPath());}
                     break;
+                case "TIFF": Tiff.clean(src,encoded,before); break;
+                case "GIF": Gif.clean(src,encoded,before); break;
                 case "PNG": case "WEBP": Raster.clean(src,encoded,before); break;
                 case "PDF": PdfProcessor.clean(src,encoded,before); break;
-                case "HEIF": Heif.clean(src,encoded,before); break;
+                case "AVIF": case "HEIF": Heif.clean(src,encoded,before); break;
                 default: throw new Unsupported();
             }
             if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+            before.issue.phase="VERIFY";
             String expected=before.convert && before.format.equals("HEIF")?"PNG":before.format;
             if(!expected.equals(FormatDetector.detect(encoded))) throw new IOException();
+            if(before.stage && before.pages==0 && before.thumbnail!=null)
+                before.afterThumbnail=thumbnail(encoded,before);
             Files.delete(src.toPath());
+            before.issue.phase="WRITE";
             copy=new File(dir,"MC-"+UUID.randomUUID()+suffix);
             Files.move(encoded.toPath(),copy.toPath(),java.nio.file.StandardCopyOption.ATOMIC_MOVE);
 

@@ -50,7 +50,7 @@ public final class PerformanceTest {
         });
     }
 
-    private static void chunk(DataOutputStream out,String tag,byte[] bytes) throws IOException {
+    static void chunk(DataOutputStream out,String tag,byte[] bytes) throws IOException {
         CRC32 crc=new CRC32();
         crc.update(tag.getBytes(StandardCharsets.US_ASCII));
         crc.update(bytes);
@@ -232,11 +232,20 @@ public final class PerformanceTest {
                 runBatch("mixed-with-heif",10,jpeg,small,webp,pdf,heic);
             }
             Uri big=png(256,256,true);
+            if(Build.VERSION.SDK_INT==35){
+                Uri[] group=new Uri[20];
+                Arrays.fill(group,jpeg);
+                group[0]=big;
+                group[1]=small;
+                group[2]=webp;
+                group[3]=pdf;
+                runBatch("mixed-1000-over-1GiB",1000,group);
+            }
             cancel(big);
             runBatch("png-23MiB",1,big);
-            for(int[] wh:new int[][]{{6000,4000},{8000,6000},{12000,9000}}) {
+            for(int[] wh:new int[][]{{4096,4096},{6000,4000},{8000,6000},{8000,8000},{12000,9000},{16320,12240},{20000,10000}}) {
                 Uri oversize=png(wh[0],wh[1],false);
-                reject("png-"+wh[0]*wh[1]/1000000+"MP",oversize);
+                runBatch("png-"+wh[0]*wh[1]/1000000+"MP",1,oversize);
             }
             Uri alpha=png(4000,3000,false);
             if(vm.maxMemory()/10>=12000000L) {
@@ -258,7 +267,7 @@ public final class PerformanceTest {
                     } finally { image.recycle(); }
                 });
                 runBatch("jpeg-12MP",1,photo);
-            } else reject("png-12MP-low-heap",alpha);
+            } else runBatch("png-12MP-low-heap",1,alpha);
             runBatch("jpeg-after-stress",100,jpeg);
             output.println("complete,"+Build.VERSION.SDK_INT);
             assertFalse(output.checkError());
