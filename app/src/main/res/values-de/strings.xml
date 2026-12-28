@@ -51,7 +51,6 @@
     <string name="animation">Diese Animation enthält nicht unterstützte Funktionen. Original behalten.</string>
     <string name="frames_checked">Bilddaten, Zeitablauf und Abmessungen geprüft</string>
     <string name="retry_save">Fehlgeschlagene Speichervorgänge wiederholen</string>
-    <string name="protected_pdf">Geschützte, verschlüsselte oder signierte PDF</string>
     <string name="complex_pdf">Nicht unterstützte PDF-Struktur, Formulare oder Revisionen</string>
     <string name="conversion">Dieses HEIF in PNG umwandeln. Die Datei kann größer werden. Das Original bleibt erhalten.</string>
     <string name="next_items">Nächste Dateien</string>
@@ -127,4 +126,13 @@
     <string name="form_notice">Textfelder und ihre Werte bleiben bearbeitbar. Prüfen Sie diese vor dem Teilen auf persönliche Daten.</string>
     <string name="bad_data">Die Bilddaten sind beschädigt. Versuchen Sie es mit einer neuen Kopie vom Original.</string>
     <string name="codec_help">Das Bild konnte nicht dekodiert werden. Verwenden Sie ein Gerät mit einem kompatiblen Decoder.</string>
+    <string name="restore_queue">Offene Dateien prüfen</string>
+    <string name="restore_note">Android hat die Auswahl wiederhergestellt. Vor dem Bereinigen prüfen. Bei abgelaufenem Zugriff erneut auswählen.</string>
+    <string name="color_help">Farbprofil oder HDR nicht unterstützt. Original behalten oder eine SDR-Kopie exportieren.</string>
+    <string name="rotate_help">Ausrichtung unklar. Eine korrekt gedrehte Kopie speichern und erneut versuchen.</string>
+    <string name="signed_help">Mögliche Signatur. Verwenden Sie eine unsignierte Kopie, um das Original zu schützen.</string>
+    <string name="locked_help">PDF vermutlich verschlüsselt. Fordern Sie eine autorisierte unverschlüsselte Kopie an.</string>
+    <string name="incomplete_help">Unerwartetes Dateiende. Versuchen Sie es mit der vollständigen Datei.</string>
+    <string name="parser_help">Analyse fehlgeschlagen. Exportieren Sie erneut oder kopieren Sie den Diagnosecode.</string>
+    <string name="jpeg_help">JPEG-Kodierung nicht unterstützt. Eine separate RGB-JPEG-Kopie exportieren.</string>
 </resources>

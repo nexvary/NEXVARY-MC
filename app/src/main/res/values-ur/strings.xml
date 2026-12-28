@@ -51,7 +51,6 @@
     <string name="animation">اس اینیمیشن میں غیر معاون خصوصیات ہیں۔ اصل فائل محفوظ رکھیں۔</string>
     <string name="frames_checked">فریموں کا ڈیٹا، وقت اور ابعاد جانچ لیے گئے</string>
     <string name="retry_save">ناکام نقول دوبارہ محفوظ کریں</string>
-    <string name="protected_pdf">محفوظ، خفیہ یا دستخط شدہ PDF</string>
     <string name="complex_pdf">PDF کی ساخت، فارم یا ترامیم غیر معاون ہیں</string>
     <string name="conversion">یہ HEIF تصویر PNG میں بدلیں۔ فائل بڑی ہو سکتی ہے۔ اصل محفوظ رہے گی۔</string>
     <string name="next_items">اگلی فائلیں</string>
@@ -127,4 +126,13 @@
     <string name="form_notice">متن کے خانے اور ان کی قدریں قابل تدوین رہیں گی۔ اشتراک سے پہلے ذاتی معلومات کی جانچ کریں۔</string>
     <string name="bad_data">تصویر کا ڈیٹا خراب ہے۔ اصل ماخذ سے نئی نقل لے کر دوبارہ کوشش کریں۔</string>
     <string name="codec_help">یہ آلہ تصویر کو ڈی کوڈ نہیں کر سکا۔ موزوں ڈیکوڈر والا آلہ آزمائیں۔</string>
+    <string name="restore_queue">نامکمل فائلوں کا جائزہ لیں</string>
+    <string name="restore_note">اینڈرائیڈ نے انتخاب بحال کیا۔ صفائی سے پہلے جائزہ لیں۔ اجازت ختم ہو تو فائلیں دوبارہ منتخب کریں۔</string>
+    <string name="color_help">رنگ کی پروفائل یا HDR کی سہولت نہیں۔ اصل رکھیں یا الگ SDR نقل بنائیں۔</string>
+    <string name="rotate_help">تصویر کی سمت واضح نہیں۔ درست سمت میں نقل محفوظ کر کے دوبارہ کوشش کریں۔</string>
+    <string name="signed_help">دستخط ہو سکتے ہیں۔ اصل محفوظ رکھنے کے لیے بغیر دستخط کی نقل استعمال کریں۔</string>
+    <string name="locked_help">پی ڈی ایف رمز شدہ معلوم ہوتی ہے۔ مجاز شخص سے بغیر رمز کی نقل مانگیں۔</string>
+    <string name="incomplete_help">فائل اچانک ختم ہو گئی۔ مکمل فائل حاصل کر کے دوبارہ کوشش کریں۔</string>
+    <string name="parser_help">تجزیہ نہ ہو سکا۔ دوبارہ برآمد کریں یا تشخیصی کوڈ نقل کریں۔</string>
+    <string name="jpeg_help">یہ JPEG انکوڈنگ دستیاب نہیں۔ الگ RGB JPEG نقل برآمد کریں۔</string>
 </resources>

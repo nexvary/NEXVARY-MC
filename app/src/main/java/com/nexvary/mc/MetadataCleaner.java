@@ -74,6 +74,8 @@ final class MetadataCleaner {
         if(cache==null) throw new IOException();
         for(File f:cache){
             String name=f.getName();
+            if(name.matches("pending-[a-f0-9-]{36}\\.idx") && System.currentTimeMillis()-f.lastModified()>86400000L)
+                Files.deleteIfExists(f.toPath());
             if((name.startsWith("input-") || name.startsWith("encoded-")) && name.endsWith(".tmp"))
                 Files.deleteIfExists(f.toPath());
         }
@@ -179,7 +181,9 @@ final class MetadataCleaner {
                 case "JPEG": break;
                 default: throw new Unsupported();
             }
-            r.fields.addAll(inspect(f));
+            try{r.fields.addAll(inspect(f));}
+            catch(Jpeg.Malformed bad){throw new CorruptImage();}
+            catch(Jpeg.UnsupportedEncoding unsupported){throw new Unsupported("JPEG");}
             Metadata meta=read(f);
             if(meta.containsDirectoryOfType(GpsDirectory.class)) r.fields.add("GPS");
             if(meta.containsDirectoryOfType(ExifThumbnailDirectory.class)) r.labels.add(R.string.thumbnail);
@@ -259,6 +263,20 @@ final class MetadataCleaner {
         Bitmap input=decode(src);
         try{
             if(input.getWidth()!=report.width || input.getHeight()!=report.height) throw new IOException();
+            boolean strippedReady=false;
+            // A color marker does not by itself prove that the JPEG scan needs encoding.
+            // Compare the complete decoded sRGB image before committing to either path.
+            if(report.reencoded && report.orientation<=1 && !report.labels.contains(R.string.partial)
+                    && (report.fields.contains("ICC") || report.fields.contains("APP14"))){
+                try(InputStream srcBytes=new BufferedInputStream(new FileInputStream(src));
+                    OutputStream stripped=new BufferedOutputStream(new FileOutputStream(copy))){
+                    Jpeg.scan(srcBytes,stripped);
+                }
+                Bitmap candidate=decode(copy);
+                try{
+                    if(input.sameAs(candidate)){report.reencoded=false;strippedReady=true;}
+                }finally{candidate.recycle();}
+            }
             boolean large=(long)report.width*report.height>=4000000;
             byte[] pixels=null;
             if(large && !report.reencoded){
@@ -271,7 +289,7 @@ final class MetadataCleaner {
                     if(!input.compress(Bitmap.CompressFormat.JPEG,96,out)) throw new IOException();
                 }
             }
-            try(InputStream in=new BufferedInputStream(new FileInputStream(report.reencoded?encoded:src));
+            if(!strippedReady) try(InputStream in=new BufferedInputStream(new FileInputStream(report.reencoded?encoded:src));
                 OutputStream out=new BufferedOutputStream(new FileOutputStream(copy))){
                 Jpeg.scan(in,out);
             }

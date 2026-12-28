@@ -9,6 +9,18 @@ import org.junit.*;
 import static org.junit.Assert.*;
 
 public class ColorQualityTest {
+    @Test public void redundantSrgbProfileDoesNotForceRecompression() throws Exception {
+        Uri uri=device.input("1.jpg");
+        MetadataCleaner.Report r=MetadataCleaner.preview(device.ctx,uri);
+        assertTrue(r.fields.contains("ICC"));
+        ByteArrayOutputStream stripped=new ByteArrayOutputStream();
+        try(InputStream in=device.cr.openInputStream(uri)){Jpeg.scan(in,stripped);}
+        File copy=MetadataCleaner.clean(device.ctx,uri,r);
+        try{
+            assertFalse(r.reencoded);
+            assertArrayEquals(stripped.toByteArray(),java.nio.file.Files.readAllBytes(copy.toPath()));
+        }finally{java.nio.file.Files.deleteIfExists(copy.toPath());}
+    }
     private final DeviceTest device=new DeviceTest();
     @After public void cleanup(){device.cleanup();}
 

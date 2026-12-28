@@ -51,7 +51,6 @@
     <string name="animation">This animation uses unsupported features. Keep the original.</string>
     <string name="frames_checked">Verified frame data, timing and dimensions</string>
     <string name="retry_save">Save failed copies again</string>
-    <string name="protected_pdf">Protected, encrypted or signed PDF</string>
     <string name="complex_pdf">Unsupported PDF structure, forms or revisions</string>
     <string name="conversion">Convert this HEIF image to PNG. File size may increase. The original stays unchanged.</string>
     <string name="next_items">Next files</string>
@@ -127,4 +126,13 @@
     <string name="form_notice">Text fields and their values remain editable. Check for personal information before sharing.</string>
     <string name="bad_data">The image data is damaged. Obtain a fresh copy from the source and try again.</string>
     <string name="codec_help">This device could not decode the image. Try a device with a compatible decoder.</string>
+    <string name="restore_queue">Review unfinished files</string>
+    <string name="restore_note">Android restored the selection. Review it again before cleaning. Select files again if access has expired.</string>
+    <string name="color_help">Unsupported color profile or HDR settings. Keep the original or export a separate SDR copy.</string>
+    <string name="rotate_help">Image orientation is ambiguous. Save a correctly rotated copy and try again.</string>
+    <string name="signed_help">A signature may be present. Use an unsigned copy to preserve the signed original.</string>
+    <string name="locked_help">This PDF appears encrypted. Request an authorized unencrypted copy.</string>
+    <string name="incomplete_help">The file ends unexpectedly. Obtain the complete file and try again.</string>
+    <string name="parser_help">The file could not be analyzed. Try another export or copy the diagnostic code.</string>
+    <string name="jpeg_help">Unsupported JPEG encoding. Export a separate RGB JPEG copy.</string>
 </resources>

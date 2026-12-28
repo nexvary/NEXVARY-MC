@@ -691,11 +691,7 @@ final class PdfProcessor {
                 if(field.dict.containsKey("Ff")) require((scalar(field.get("Ff"))&~3)==0);
                 if(field.dict.containsKey("Q")) require(scalar(field.get("Q"))<=2);
                 if(field.dict.containsKey("MaxLen")) require(scalar(field.get("MaxLen"))>0);
-                Node ap=field.get("AP");
-                require(ap.dict!=null && ap.dict.size()==1);
-                Node stream=objects.get(ap.get("N").ref);
-                require(stream!=null && stream.length>=0 && stream.is("Subtype","/Form"));
-                numbers(stream.get("BBox"),4);
+                checkAppearance(field);
             }
         }
 
@@ -734,7 +730,7 @@ final class PdfProcessor {
                 require(directNumber(a.get(i)) || (!"/FitR".equals(kind) && "null".equals(a.get(i).token)));
         }
 
-        private static final Set<String> MARKUP_KEYS = names("Type Subtype Rect P QuadPoints C CA F");
+        private static final Set<String> MARKUP_KEYS = names("Type Subtype Rect P QuadPoints C CA F AP");
         private static final Set<String> MARKUP_TYPES = names("/Highlight /Underline /StrikeOut /Squiggly");
 
         private void localDestination(Node item) throws IOException {
@@ -748,8 +744,17 @@ final class PdfProcessor {
             }
         }
 
-        // Accept local links and text markup with a closed set of dictionary keys.
-        // Comments, author names, appearance streams and scripts are not copied.
+        private static final Set<String> SHAPE_TYPES=names("/Square /Circle /Line /Polygon /PolyLine");
+        private static final Set<String> SHAPE_KEYS=names("Type Subtype Rect P C CA F AP Border IC");
+        private void checkAppearance(Node annot) throws IOException {
+            Node ap=annot.get("AP");
+            require(ap.dict!=null && ap.dict.size()==1);
+            Node stream=objects.get(ap.get("N").ref);
+            require(stream!=null && stream.length>0 && stream.is("Subtype","/Form"));
+            numbers(stream.get("BBox"),4);
+            // guardResources checks every retained Form stream, including its image resources.
+        }
+        // Preserve only normal appearances with no alternate state, comments or active behavior.
         private void checkLinks(Node page, Node annots) throws IOException {
             require(annots.array != null);
             if (annots.array.isEmpty()) return;
@@ -767,11 +772,33 @@ final class PdfProcessor {
                     continue;
                 }
                 if (MARKUP_TYPES.contains(link.get("Subtype").token)) {
-                    require(!header.equals("%PDF-2.0") && MARKUP_KEYS.containsAll(d.keySet()));
+                    require(MARKUP_KEYS.containsAll(d.keySet()));
+                    if(d.containsKey("AP")) checkAppearance(link);
+                    else require(!header.equals("%PDF-2.0"));
                     Node quads=link.get("QuadPoints");
                     require(quads.array!=null && !quads.array.isEmpty() && quads.array.size()%8==0);
                     numbers(quads,quads.array.size());
                     if(d.containsKey("C")) numbers(link.get("C"),3);
+                    if(d.containsKey("CA")) require(directNumber(link.get("CA")));
+                    if(d.containsKey("F")) scalar(link.get("F"));
+                    continue;
+                }
+                if(SHAPE_TYPES.contains(link.get("Subtype").token)){
+                    checkAppearance(link);
+                    for(String key:d.keySet()){
+                        if(SHAPE_KEYS.contains(key)) continue;
+                        if(link.is("Subtype","/Line")) require("L".equals(key));
+                        else require((link.is("Subtype","/Polygon") || link.is("Subtype","/PolyLine"))
+                                && "Vertices".equals(key));
+                    }
+                    if(link.is("Subtype","/Line")) numbers(link.get("L"),4);
+                    if(link.is("Subtype","/Polygon") || link.is("Subtype","/PolyLine")){
+                        Node vertices=link.get("Vertices");
+                        require(vertices.array!=null && vertices.array.size()>=6 && vertices.array.size()%2==0);
+                        numbers(vertices,vertices.array.size());
+                    }
+                    if(d.containsKey("Border")) numbers(link.get("Border"),3);
+                    for(String key:Arrays.asList("C","IC")) if(d.containsKey(key)) numbers(link.get(key),3);
                     if(d.containsKey("CA")) require(directNumber(link.get("CA")));
                     if(d.containsKey("F")) scalar(link.get("F"));
                     continue;
@@ -838,15 +865,12 @@ final class PdfProcessor {
         private final Set<Integer> contentStreams = new HashSet<>();
 
         // A complete, direct 8-bit raw sample plane has no independent EXIF or XMP container.
-        // Reject explicit masks, predictors and trailing deflate payloads on this path.
+        // Predictors must describe the same plane. Never retain trailing deflate data.
+        private static final Set<String> PREDICTOR_KEYS=names("Predictor Colors Columns BitsPerComponent");
         private boolean rawSamples(Node n) throws IOException {
             if(n.length<=0 || !n.is("BitsPerComponent","8") ||
                     n.dict.containsKey("Mask") || n.dict.containsKey("Alternates") ||
                     n.dict.containsKey("ImageMask")) return false;
-            if(n.dict.containsKey("DecodeParms")){
-                Node parms=n.get("DecodeParms");
-                if(parms.dict==null || !parms.dict.isEmpty()) return false;
-            }
             if(n.dict.containsKey("SMask")){
                 Node mask=objects.get(n.get("SMask").ref);
                 if(mask==null || mask==n || !mask.is("Subtype","/Image") || !mask.is("ColorSpace","/DeviceGray")
@@ -868,7 +892,25 @@ final class PdfProcessor {
                 }
             }
             if(channels==0) return false;
-            long expected=(long)scalar(n.get("Width"))*scalar(n.get("Height"))*channels;
+            int width=scalar(n.get("Width")),height=scalar(n.get("Height"));
+            if(width<=0 || height<=0) return false;
+            boolean rows=false;
+            if(n.dict.containsKey("DecodeParms")){
+                Node params=n.get("DecodeParms");
+                if(params.dict==null || !PREDICTOR_KEYS.containsAll(params.dict.keySet())) return false;
+                if(!params.dict.isEmpty()){
+                    if(!n.is("Filter","/FlateDecode") || !params.dict.containsKey("Predictor")) return false;
+                    int predictor=scalar(params.get("Predictor"));
+                    if(predictor!=2 && (predictor<10 || predictor>15)) return false;
+                    if((params.dict.containsKey("Colors")?scalar(params.get("Colors")):1)!=channels ||
+                            (params.dict.containsKey("Columns")?scalar(params.get("Columns")):1)!=width ||
+                            (params.dict.containsKey("BitsPerComponent") && !params.is("BitsPerComponent","8"))) return false;
+                    rows=predictor>=10;
+                }
+            }
+            long rowBytes=(long)width*channels+(rows?1:0);
+            if(rowBytes>(1L<<30)/height) return false;
+            long expected=rowBytes*height, nextFilter=0;
             if(!n.dict.containsKey("Filter")) return n.length==expected;
             if(!n.is("Filter","/FlateDecode")) return false;
             java.util.zip.Inflater decoder=new java.util.zip.Inflater();
@@ -878,6 +920,13 @@ final class PdfProcessor {
                 while(!decoder.finished()){
                     checkCancelled();
                     int count=decoder.inflate(block);
+                    if(rows){
+                        while(nextFilter<count){
+                            if((block[(int)nextFilter]&255)>4) return false;
+                            nextFilter+=rowBytes;
+                        }
+                        nextFilter-=count;
+                    }
                     expected-=count;
                     if(expected<0 || (count==0 && !decoder.finished())) return false;
                 }
@@ -979,13 +1028,39 @@ final class PdfProcessor {
                 inlineOrUnknown=true;
                 return;
             }
-            // Preserve known MuPDF RGB and CMYK profiles verbatim. Unknown profiles require review.
-            try (InputStream in=decodedStream(profile)) {
+            // Allow only known display profiles with an exact stream boundary.
+            if(profile.dict.containsKey("Filter") && !profile.is("Filter","/FlateDecode")){
+                inlineOrUnknown=true;
+                return;
+            }
+            try {
                 java.security.MessageDigest hash=java.security.MessageDigest.getInstance("SHA-256");
-                byte[] buf=new byte[4096];
-                for (int k;(k=in.read(buf))!=-1;) {checkCancelled();hash.update(buf,0,k);}
+                if(!profile.dict.containsKey("Filter")){
+                    hash.update(data,profile.offset,profile.length);
+                }else{
+                    java.util.zip.Inflater inflater=new java.util.zip.Inflater();
+                    try{
+                        inflater.setInput(data,profile.offset,profile.length);
+                        byte[] buf=new byte[4096];
+                        int size=0;
+                        while(!inflater.finished()){
+                            checkCancelled();
+                            int k=inflater.inflate(buf);
+                            size+=k;
+                            if(size>4*1024*1024 || (k==0 && !inflater.finished())){inlineOrUnknown=true;return;}
+                            hash.update(buf,0,k);
+                        }
+                        if(inflater.getRemaining()!=0){inlineOrUnknown=true;return;}
+                    }catch(java.util.zip.DataFormatException invalid){inlineOrUnknown=true;return;}
+                    finally{inflater.end();}
+                }
                 String fingerprint=new java.math.BigInteger(1,hash.digest()).toString(16);
-                boolean rgb=profile.is("N","3") && "eddaf344b5edea13269e0d20055f335610e5e0b6e33e6e536f2701bc18c5f7d5".equals(fingerprint);
+                boolean rgb=profile.is("N","3") && Arrays.asList(
+                        "eddaf344b5edea13269e0d20055f335610e5e0b6e33e6e536f2701bc18c5f7d5",
+                        "e6028771e56fe0e12d53334fd12f22723fa6a82468d38d9e238fc0410f4062f7",
+                        "ca7d91569a96add8475ee7f9bd55359cf94e3a11e62d22a053fe790cc28a92a1",
+                        "d44d236faea0d436a07f2ef3e9bfe7f4c2182999a3d19acfc8e69150199cb64c"
+                ).contains(fingerprint);
                 boolean cmyk=profile.is("N","4") && "8472fa1493a024b800b67dee9424835ec0c41ab79490200ae8ec4a689fd1b9a9".equals(fingerprint);
                 if(!rgb && !cmyk) inlineOrUnknown=true;
             } catch (java.security.NoSuchAlgorithmException e) {throw new IOException(e);}

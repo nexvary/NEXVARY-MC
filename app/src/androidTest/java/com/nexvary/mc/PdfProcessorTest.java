@@ -14,6 +14,28 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 public class PdfProcessorTest {
+    @Test public void verifyPdf20AppearancesAndFilteredRgb() throws IOException {
+        for(String name:new String[]{"appearance20.pdf","filtered.pdf"}){
+            try(InputStream in=InstrumentationRegistry.getInstrumentation().getContext().getAssets().open(name)){
+                Files.copy(in,src.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            byte[] before=MetadataCleaner.digest(src);
+            MetadataCleaner.Report r=new MetadataCleaner.Report();
+            r.deep=true;
+            PdfProcessor.inspect(src,r);
+            PdfProcessor.clean(src,dst,r);
+            assertFalse(read(dst).contains("SyntheticPrivate"));
+            if(name.equals("appearance20.pdf")){
+                for(String key:new String[]{"/Highlight","/Squiggly","/StrikeOut","/Underline","/Line",
+                        "/Circle","/Square","/Polygon","/PolyLine","/AP","/Link"})
+                    assertTrue(read(dst).contains(key));
+            }else{
+                assertEquals(1,r.supported);
+                assertTrue(read(dst).contains("/Predictor"));
+            }
+            assertArrayEquals(before,MetadataCleaner.digest(src));
+        }
+    }
     @Test public void preserveEditableContentAndColorPlanes() throws IOException {
         for(String name:new String[]{"editable.pdf","planes.pdf"}){
             try(InputStream in=InstrumentationRegistry.getInstrumentation().getContext().getAssets().open(name)){

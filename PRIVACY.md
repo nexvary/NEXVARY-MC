@@ -31,3 +31,9 @@ On the first sweep of a new process, managed copies become eligible for expiry a
 Standard removes supported document properties. Embedded images can retain location and camera data. Deep mode also checks supported embedded JPEGs and strips targeted metadata. If a resource cannot be verified, no deep copy is exported. Choosing Standard is a separate decision. Neither mode redacts visible content or scans for information hidden in pixels. The app can remember a PDF mode locally if you explicitly choose to do so.
 
 يزيل الوضع القياسي خصائص المستند المدعومة. قد تحتفظ الصور المضمّنة بالموقع وبيانات الكاميرا. يفحص الوضع العميق أيضًا صور JPEG المضمّنة المدعومة ويزيل البيانات الوصفية المستهدفة. إذا تعذّر التحقق من مورد فلن تُصدّر نسخة عميقة. يتطلب استخدام الوضع القياسي اختيارًا منفصلًا. لا يحجب أي من الوضعين المحتوى المرئي ولا يفحص المعلومات المخفية داخل البكسلات. يمكن حفظ اختيار الوضع محليًا بطلب صريح منك.
+
+## Interrupted tasks in 1.6.0
+
+When Android saves the task for later, the activity can include temporary content URIs for pending items. A provider URI may contain a name. No permanent permission is requested. The app writes only completed slot numbers under a random identifier in private cache. Old markers are eligible for cleanup after one day. A missing marker may offer a completed item for review again. Restoring a task never starts cleaning, reuses conversion consent or writes an output. Review the selected files again. Access may have expired.
+
+عندما يحفظ أندرويد حالة المهمة يمكن أن تتضمن مراجع مؤقتة للملفات المعلقة. قد يحتوي مرجع المزوّد على اسم. لا يطلب التطبيق إذنًا دائمًا. يسجّل في الذاكرة المؤقتة الخاصة أرقام المهام المنجزة فقط تحت معرّف عشوائي، ويمكن حذف السجل بعد يوم. إذا فُقد السجل فقد يُعرض ملف مكتمل للمراجعة مجددًا. لا يبدأ التنظيف أو التحويل أو الحفظ تلقائيًا عند الاستعادة. راجع التحديد مجددًا، فقد تنتهي صلاحية الإذن.

@@ -51,7 +51,6 @@
     <string name="animation">تحتوي هذه الحركة على خصائص غير مدعومة. احتفظ بالأصل.</string>
     <string name="frames_checked">تم التحقق من بيانات الإطارات وتوقيتها وأبعادها</string>
     <string name="retry_save">إعادة حفظ النسخ التي فشل حفظها</string>
-    <string name="protected_pdf">ملف PDF محمي أو مشفّر أو موقّع</string>
     <string name="complex_pdf">بنية أو نماذج أو مراجعات PDF غير مدعومة</string>
     <string name="conversion">تحويل صورة HEIF هذه إلى PNG. قد يزداد حجم الملف. يبقى الأصل دون تغيير.</string>
     <string name="next_items">الملفات التالية</string>
@@ -127,4 +126,13 @@
     <string name="form_notice">تبقى الحقول النصية وقيمها قابلة للتحرير. راجعها بحثًا عن معلومات شخصية قبل المشاركة.</string>
     <string name="bad_data">بيانات الصورة تالفة. احصل على نسخة جديدة من المصدر ثم أعد المحاولة.</string>
     <string name="codec_help">تعذّر فك ترميز الصورة على هذا الجهاز. جرّب جهازًا يدعم ترميزها.</string>
+    <string name="restore_queue">مراجعة الملفات غير المكتملة</string>
+    <string name="restore_note">استعاد أندرويد التحديد. راجع الملفات قبل التنظيف وأعد اختيارها إذا انتهى إذن الوصول.</string>
+    <string name="color_help">ملف الألوان أو إعدادات HDR غير مدعومة. احتفظ بالأصل أو صدّر نسخة منفصلة بنطاق SDR.</string>
+    <string name="rotate_help">اتجاه الصورة ملتبس. احفظ نسخة بالاتجاه الصحيح ثم أعد المحاولة.</string>
+    <string name="signed_help">قد يحتوي المستند على توقيع. استخدم نسخة غير موقعة للحفاظ على الأصل الموقّع.</string>
+    <string name="locked_help">يبدو أن المستند مشفّر. اطلب نسخة غير مشفّرة من جهة مخوّلة.</string>
+    <string name="incomplete_help">ينتهي الملف قبل اكتماله. احصل على الملف كاملًا ثم أعد المحاولة.</string>
+    <string name="parser_help">تعذّر تحليل الملف. جرّب تصدير نسخة أخرى أو انسخ رمز التشخيص.</string>
+    <string name="jpeg_help">ترميز JPEG غير مدعوم. صدّر نسخة JPEG منفصلة بألوان RGB.</string>
 </resources>

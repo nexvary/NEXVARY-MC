@@ -9,6 +9,20 @@ import static java.nio.charset.StandardCharsets.ISO_8859_1;
 import static org.junit.Assert.*;
 
 public class NewProfilesTest {
+    @Test public void normalAppearancesAndFilteredImagesFailClosed() throws IOException {
+        for(String[] edit:new String[][]{{"appearance20.pdf","/N 22 0 R","/N  2 0 R"},
+                {"appearance20.pdf","/AP ","/AA "},{"appearance20.pdf","/P 6 0 R","/P 7 0 R"},
+                {"filtered.pdf","/Columns 256","/Columns 255"},{"filtered.pdf","/Colors 3","/Colors 4"},
+                {"filtered.pdf","/Predictor 15","/Predictor 16"}}){
+            String raw=new String(Files.readAllBytes(new File(assets,edit[0]).toPath()),ISO_8859_1);
+            String changed=raw.replace(edit[1],edit[2]);
+            assertNotEquals(changed,raw);
+            assertEquals(raw.length(),changed.length());
+            File src=files.newFile();
+            Files.write(src.toPath(),changed.getBytes(ISO_8859_1));
+            assertThrows(IOException.class,()->new PdfProcessor.Document(src).resources(true));
+        }
+    }
     @Test public void rejectInvalidHdrAndConflictingDeclarations() throws IOException {
         byte[] data=Files.readAllBytes(new File(assets,"hdr-pq.png").toPath());
         for(int offset:new int[]{41,42,43,44}){

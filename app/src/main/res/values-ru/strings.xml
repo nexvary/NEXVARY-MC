@@ -51,7 +51,6 @@
     <string name="animation">Функции этой анимации не поддерживаются. Сохраните оригинал.</string>
     <string name="frames_checked">Данные, время показа и размеры кадров проверены</string>
     <string name="retry_save">Повторить неудачные сохранения</string>
-    <string name="protected_pdf">Защищённый, зашифрованный или подписанный PDF</string>
     <string name="complex_pdf">Неподдерживаемая структура, формы или редакции PDF</string>
     <string name="conversion">Преобразовать HEIF в PNG. Размер может увеличиться. Оригинал не изменится.</string>
     <string name="next_items">Следующие файлы</string>
@@ -127,4 +126,13 @@
     <string name="form_notice">Текстовые поля и их значения можно изменять. Перед отправкой проверьте их на наличие личных данных.</string>
     <string name="bad_data">Данные изображения повреждены. Получите новую копию из источника и повторите попытку.</string>
     <string name="codec_help">Не удалось декодировать изображение. Попробуйте устройство с совместимым декодером.</string>
+    <string name="restore_queue">Проверить незавершённые файлы</string>
+    <string name="restore_note">Android восстановил выбор. Проверьте его перед очисткой. Если доступ истёк, выберите файлы заново.</string>
+    <string name="color_help">Профиль цвета или HDR не поддерживается. Сохраните оригинал или создайте копию SDR.</string>
+    <string name="rotate_help">Неясная ориентация. Сохраните правильно повернутую копию и повторите попытку.</string>
+    <string name="signed_help">Возможна подпись. Используйте неподписанную копию, чтобы сохранить оригинал.</string>
+    <string name="locked_help">Вероятно, PDF зашифрован. Запросите разрешённую незашифрованную копию.</string>
+    <string name="incomplete_help">Неожиданный конец файла. Получите полный файл и повторите попытку.</string>
+    <string name="parser_help">Анализ не удался. Повторите экспорт или скопируйте код диагностики.</string>
+    <string name="jpeg_help">Кодировка JPEG не поддерживается. Создайте отдельную копию JPEG в RGB.</string>
 </resources>

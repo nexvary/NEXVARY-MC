@@ -51,7 +51,6 @@
     <string name="animation">این پویانمایی ویژگی پشتیبانی‌نشده دارد. فایل اصلی را نگه دارید.</string>
     <string name="frames_checked">داده، زمان‌بندی و ابعاد فریم‌ها تأیید شد</string>
     <string name="retry_save">ذخیرهٔ دوبارهٔ نسخه‌های ناموفق</string>
-    <string name="protected_pdf">PDF محافظت‌شده، رمزگذاری‌شده یا امضاشده</string>
     <string name="complex_pdf">ساختار، فرم‌ها یا ویرایش‌های PDF پشتیبانی نمی‌شوند</string>
     <string name="conversion">این تصویر HEIF به PNG تبدیل شود. حجم فایل ممکن است بیشتر شود. اصل تغییر نمی‌کند.</string>
     <string name="next_items">فایل‌های بعدی</string>
@@ -127,4 +126,13 @@
     <string name="form_notice">فیلدهای متنی و مقادیر آن‌ها قابل ویرایش می‌مانند. پیش از اشتراک‌گذاری، اطلاعات شخصی را بررسی کنید.</string>
     <string name="bad_data">داده‌های تصویر آسیب دیده‌اند. نسخه تازه‌ای از منبع بگیرید و دوباره تلاش کنید.</string>
     <string name="codec_help">این دستگاه نتوانست تصویر را رمزگشایی کند. دستگاهی با رمزگشای سازگار امتحان کنید.</string>
+    <string name="restore_queue">بازبینی فایل‌های ناتمام</string>
+    <string name="restore_note">اندروید انتخاب را بازیابی کرد. پیش از پاک‌سازی بازبینی کنید. اگر دسترسی منقضی شده است دوباره انتخاب کنید.</string>
+    <string name="color_help">نمایه رنگ یا HDR پشتیبانی نمی‌شود. اصل را نگه دارید یا یک نسخه SDR صادر کنید.</string>
+    <string name="rotate_help">جهت تصویر مبهم است. نسخه‌ای با جهت درست ذخیره و دوباره تلاش کنید.</string>
+    <string name="signed_help">احتمال وجود امضا هست. برای حفظ اصل از نسخه بدون امضا استفاده کنید.</string>
+    <string name="locked_help">به نظر می‌رسد PDF رمزگذاری شده است. نسخه مجاز بدون رمز درخواست کنید.</string>
+    <string name="incomplete_help">پایان غیرمنتظره فایل. فایل کامل را بگیرید و دوباره تلاش کنید.</string>
+    <string name="parser_help">تحلیل ممکن نشد. دوباره خروجی بگیرید یا کد تشخیص را کپی کنید.</string>
+    <string name="jpeg_help">کدگذاری JPEG پشتیبانی نمی‌شود. نسخه JPEG جداگانه با رنگ RGB صادر کنید.</string>
 </resources>

@@ -51,7 +51,6 @@
     <string name="animation">Questa animazione usa funzioni non supportate. Conserva l’originale.</string>
     <string name="frames_checked">Dati, durata e dimensioni dei fotogrammi verificati</string>
     <string name="retry_save">Riprova i salvataggi non riusciti</string>
-    <string name="protected_pdf">PDF protetto, crittografato o firmato</string>
     <string name="complex_pdf">Struttura, moduli o revisioni PDF non supportati</string>
     <string name="conversion">Converti questa immagine HEIF in PNG. La dimensione può aumentare. L’originale resta intatto.</string>
     <string name="next_items">File successivi</string>
@@ -127,4 +126,13 @@
     <string name="form_notice">I campi di testo e i valori restano modificabili. Verifica se contengono dati personali prima di condividere.</string>
     <string name="bad_data">I dati dell’immagine sono danneggiati. Riprova con una nuova copia del file originale.</string>
     <string name="codec_help">Impossibile decodificare l’immagine. Prova un dispositivo con un decoder compatibile.</string>
+    <string name="restore_queue">Rivedi i file in sospeso</string>
+    <string name="restore_note">Android ha ripristinato la selezione. Verificala prima della pulizia. Se l’accesso è scaduto, seleziona di nuovo i file.</string>
+    <string name="color_help">Profilo colore o HDR non supportato. Conserva l’originale o esporta una copia SDR.</string>
+    <string name="rotate_help">Orientamento ambiguo. Salva una copia ruotata correttamente e riprova.</string>
+    <string name="signed_help">Possibile firma. Usa una copia non firmata per preservare l’originale.</string>
+    <string name="locked_help">Il PDF sembra cifrato. Richiedi una copia autorizzata in chiaro.</string>
+    <string name="incomplete_help">Fine del file inattesa. Ottieni il file completo e riprova.</string>
+    <string name="parser_help">Analisi impossibile. Esporta di nuovo o copia il codice diagnostico.</string>
+    <string name="jpeg_help">Codifica JPEG non supportata. Esporta una copia JPEG in RGB.</string>
 </resources>

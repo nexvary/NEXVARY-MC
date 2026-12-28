@@ -8,7 +8,7 @@ import java.util.Arrays;
 /** GIF87a/89a. Preserve compressed frames and playback controls exactly. */
 final class Gif {
     private static void require(boolean ok) throws IOException {
-        if (!ok) throw new IOException("Invalid GIF");
+        if (!ok) throw new MetadataCleaner.CorruptImage();
     }
 
     private static int little(DataInputStream in) throws IOException {

@@ -30,7 +30,7 @@ final class Tiff {
     }
     private void reserve(long start,long length) throws IOException {
         long end=start+length;
-        valid(start>=0 && length>0 && end<=file.length());
+        if(start<0 || length<=0 || end>file.length()) throw new MetadataCleaner.CorruptImage();
         Map.Entry<Long,Long> prev=ranges.floorEntry(start);
         Map.Entry<Long,Long> next=ranges.ceilingEntry(start);
         valid((prev==null || prev.getValue()<=start) && (next==null || next.getKey()>=end));
@@ -148,7 +148,7 @@ final class Tiff {
         lengths=numbers(279,strips);
         for(int i=0;i<strips;i++){
             poll();
-            valid(lengths[i]==rowBytes*Math.min(rows,height-i*rows));
+            if(lengths[i]!=rowBytes*Math.min(rows,height-i*rows)) throw new MetadataCleaner.CorruptImage();
             reserve(offsets[i],lengths[i]);
         }
         valid(values.containsKey(282)==values.containsKey(283));

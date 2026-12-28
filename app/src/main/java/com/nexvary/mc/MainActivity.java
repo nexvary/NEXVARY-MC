@@ -54,6 +54,9 @@ public class MainActivity extends Page {
         final Handler main=new Handler(Looper.getMainLooper());
         MainActivity owner;
         volatile boolean cancel,paused;
+        volatile Bundle pending;
+        PendingReview.Ticket ticket;
+        List<Uri> restored=Collections.emptyList();
         synchronized void pause(boolean value){
             paused=value;
             notifyAll();
@@ -99,14 +102,29 @@ public class MainActivity extends Page {
         super.onCreate(bundle);
         state=(Session)getLastNonConfigurationInstance();
         boolean fresh=state==null;
-        if(fresh) state=new Session();
+        if(fresh){
+            state=new Session();
+            state.pending=PendingReview.extract(bundle);
+        }
         state.owner=this;
         render();
         if(fresh){
             Session session=state;
             Context app=getApplicationContext();
             session.worker.execute(()->{
-                try{MetadataCleaner.recover(app);}
+                try{
+                    MetadataCleaner.recover(app);
+                    Bundle pending=session.pending;
+                    if(pending!=null){
+                        List<Uri> uris=PendingReview.read(app,pending);
+                        session.main.post(()->{
+                            if(session.pending!=pending || session.busy || !session.items.isEmpty()) return;
+                            session.restored=uris;
+                            if(uris.isEmpty()) session.pending=null;
+                            if(session.owner!=null) session.owner.render();
+                        });
+                    }
+                }
                 catch(IOException | SecurityException e){
                     session.main.post(()->{if(session.owner!=null) session.owner.toast(R.string.failed);});
                 }
@@ -116,6 +134,14 @@ public class MainActivity extends Page {
             Intent i=getIntent();
             if(Intent.ACTION_SEND.equals(i.getAction())||Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) receive(i);
         }
+    }
+    @Override protected void onSaveInstanceState(Bundle out){
+        super.onSaveInstanceState(out);
+        PendingReview.save(out,state);
+    }
+    void forgetRecovery(){
+        state.pending=null;
+        state.restored=Collections.emptyList();
     }
     @Override public Object onRetainNonConfigurationInstance(){return state;}
     void discard(Item item){
@@ -163,6 +189,12 @@ public class MainActivity extends Page {
         text(getString(R.string.app_name),30);
         text("JPEG · PNG · APNG · GIF · TIFF · WebP · HEIF/HEIC · AVIF · PDF",16).setTextColor(accent());
         text(getString(R.string.about_text),16);
+        if(!state.restored.isEmpty()){
+            text(getString(R.string.restore_note),15);
+            button(pair(getString(R.string.restore_queue),String.valueOf(state.restored.size())),
+                    v->showReview(state.restored),true);
+            button(getString(R.string.skip),v->{forgetRecovery();render();},false);
+        }
         button(getString(R.string.select_photos),v->pickImages(),true);
         text(getString(R.string.limits),14);
         button(getString(R.string.settings),v->{state.settings=true;render();},false);
@@ -251,6 +283,8 @@ public class MainActivity extends Page {
         if(state.busy) return;
         List<Item> items=new ArrayList<>();
         for(Uri u:list) items.add(new Item(u));
+        forgetRecovery();
+        synchronized(state){state.ticket=null;}
         discardInputs();
         state.items.clear();
         state.results=state.settings=false;
@@ -370,6 +404,10 @@ public class MainActivity extends Page {
                 item.error=R.string.cancel;
                 if(copy!=null) try{Files.deleteIfExists(copy.toPath());}catch(IOException|SecurityException ignored){}
             }else if(copy!=null) r.copy=copy;
+            PendingReview.Ticket ticket;
+            synchronized(s){ticket=s.ticket;}
+            if(ticket!=null && (item.verified() || item.error!=0 || item.cancelled))
+                ticket.completed(app,item);
             s.progress(item,3);
         }
     }
@@ -523,6 +561,7 @@ public class MainActivity extends Page {
     }
     String error(Item x){
         if(x.error==R.string.cancel) return getString(R.string.cancelled);
+        if("VERIFICATION_FAILED".equals(x.issue.category)) return getString(R.string.verify_failed);
         if("DECODE".equals(x.reason)) return getString(R.string.codec_help);
         if(x.error!=R.string.unsupported) return getString(x.issue.hint);
         if(x.issue.bound>0){
@@ -542,13 +581,15 @@ public class MainActivity extends Page {
             case "SPACE" -> getString(R.string.space_limit);
             case "ARCHIVE" -> getString(R.string.archive_pdf);
             case "ANIMATION" -> getString(R.string.animation);
-            case "PROTECTED","SIGNED" -> getString(R.string.protected_pdf);
+            case "SIGNED" -> getString(R.string.signed_help);
+            case "PROTECTED" -> getString(R.string.locked_help);
+            case "JPEG" -> getString(R.string.jpeg_help);
             case "PAGE_LIMIT","PDF_LIMIT" -> getString(R.string.pdf_limit);
             case "PDF_COMPLEX" -> getString(R.string.complex_pdf);
             case "HEIF" -> getString(R.string.heif_subset).replace("HEIF","AVIF".equals(x.probe==null?null:x.probe.format)?"AVIF":"HEIF");
             case "TIFF" -> getString(R.string.tiff_subset);
-            case "COLOR" -> "ICC / HDR";
-            case "ORIENTATION" -> "EXIF 0x0112";
+            case "COLOR" -> getString(R.string.color_help);
+            case "ORIENTATION" -> getString(R.string.rotate_help);
             case "LIMIT","PIXEL_LIMIT","FILE_SIZE_LIMIT" -> getString(R.string.limits);
             default -> getString(R.string.invalid_input);
         };
@@ -906,7 +947,7 @@ public class MainActivity extends Page {
         handleBack();
     }
     private void handleBack(){
-        if(state.busy) state.cancel=true;
+        if(state.busy){state.cancel=true;state.pause(false);}
         else if(state.detail!=null){state.detail=null;render();}
         else if(state.settings || !state.items.isEmpty()) home();
         else super.onBackPressed();
