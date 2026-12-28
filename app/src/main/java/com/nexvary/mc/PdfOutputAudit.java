@@ -19,7 +19,7 @@ final class PdfOutputAudit {
     private static final Pattern TRAILER=Pattern.compile(
             "trailer\n<< /Size ([0-9]{1,6}) /Root ([0-9]{1,6}) 0 R >>\nstartxref\n([0-9]{1,10})\n%%EOF\n\\z");
     private static final Set<String> BLOCKED=new HashSet<>(Arrays.asList(
-            "Info","Metadata","XML","Author","Subject","Keywords","Producer","Creator",
+            "Info","Metadata","Thumb","XML","Author","Subject","Keywords","Producer","Creator",
             "CreationDate","ModDate","Trapped","DocChecksum","ObjStm","XRefStm","XRef","Encrypt"));
     private final byte[] bytes;
     private final BooleanSupplier cancelled;

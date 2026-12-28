@@ -173,6 +173,24 @@ final class Raster {
 
     // Preserve bounded RGB matrix/TRC display profiles byte-for-byte. Reject unknown
     // tag families (including metadata dictionaries), truncated and trailing streams.
+    private static void color(boolean allowed) throws IOException {
+        if(!allowed) throw new MetadataCleaner.Unsupported("COLOR");
+    }
+
+    // A profile label, description, copyright or unused padding can identify its owner.
+    // Only single-language stock labels are retained. Never guess a replacement color space.
+    private static void stockLabel(java.nio.ByteBuffer b,int offset,int size,String name) throws IOException {
+        color(size>=28 && size<=256 && b.getInt(offset)==0x6d6c7563 &&
+                b.getInt(offset+8)==1 && b.getInt(offset+12)==12 &&
+                b.getInt(offset+16)==0x656e5553 && b.getInt(offset+20)==size-28 &&
+                b.getInt(offset+24)==28 && size%2==0);
+        String value=new String(b.array(),offset+28,size-28,StandardCharsets.UTF_16BE);
+        if(name.equals("desc"))
+            color(Arrays.asList("sRGB","sRGB built-in","Display P3","sRGB IEC61966-2.1").contains(value));
+        else color(value.equals("No copyright, use freely") || value.equals("Copyright Google")
+                || value.matches("Google Inc[.] 20[0-9]{2}"));
+    }
+
     private static void profile(RandomAccessFile in,int n,int type) throws IOException {
         if(n<4 || n>1048576 || (type!=2 && type!=3 && type!=6))
             throw new MetadataCleaner.Unsupported("COLOR");
@@ -184,6 +202,8 @@ final class Raster {
             check(ch>=32 && (ch<=126 || ch>=161) && i<=79);
         }
         check(i>0 && i+2<n && compressed[i+1]==0);
+        color(Arrays.asList("ICC Profile","icc","ICC","sRGB","Display P3","sRGB IEC61966-2.1")
+                .contains(new String(compressed,0,i,StandardCharsets.US_ASCII)));
         Inflater z=new Inflater();
         try {
             z.setInput(compressed,i+2,n-i-2);
@@ -200,10 +220,17 @@ final class Raster {
             check(b.getInt(0)==length && b.getInt(36)==0x61637370);
             if(b.getInt(12)!=0x6d6e7472 || b.getInt(16)!=0x52474220 || b.getInt(20)!=0x58595a20)
                 throw new MetadataCleaner.Unsupported("COLOR");
+            for(int pos:new int[]{4,80}) color(b.getInt(pos)==0 || b.getInt(pos)==0x6c636d73);
+            color(b.getInt(40)==0 || b.getInt(40)==0x4150504c);
+            for(int pos=44;pos<64;pos++) color(raw[pos]==0);
+            for(int pos=84;pos<128;pos++) color(raw[pos]==0);
+            color(b.getInt(64)>=0 && b.getInt(64)<=3);
             int count=b.getInt(128);
             check(count>=7 && count<=32 && 132+12*count<=length);
             Set<String> required=new HashSet<>(Arrays.asList("rXYZ","gXYZ","bXYZ","wtpt","rTRC","gTRC","bTRC"));
             Set<String> seen=new HashSet<>();
+            BitSet used=new BitSet(length);
+            Map<Integer,Integer> spans=new HashMap<>();
             for(int j=132;j<132+12*count;j+=12){
                 String name=new String(raw,j,4,StandardCharsets.US_ASCII);
                 check(seen.add(name));
@@ -212,9 +239,25 @@ final class Raster {
                 int offset=b.getInt(j+4),size=b.getInt(j+8);
                 check(offset>=132+12*count && offset%4==0 && size>=8 && offset<=length-size);
                 String kind=new String(raw,offset,4,StandardCharsets.US_ASCII);
-                if(name.endsWith("XYZ") || name.endsWith("pt")) check(kind.equals("XYZ ") && size>=20);
-                if(name.endsWith("TRC")) check((kind.equals("curv") || kind.equals("para")) && size>=12);
+                color(b.getInt(offset+4)==0);
+                int next=used.nextSetBit(offset);
+                color(next<0 || next>=offset+size || Objects.equals(spans.get(offset),size));
+                used.set(offset,offset+size);
+                spans.put(offset,size);
+                if(name.endsWith("XYZ") || name.endsWith("pt")) color(kind.equals("XYZ ") && size==20);
+                else if(name.endsWith("TRC")){
+                    color(size>=12);
+                    if(kind.equals("curv")) color(b.getInt(offset+8)>=0 && size==12+2L*b.getInt(offset+8));
+                    else{
+                        int f=b.getShort(offset+8);
+                        color(kind.equals("para") && f>=0 && f<=4 && b.getShort(offset+10)==0 &&
+                                size==12+4*new int[]{1,3,4,5,7}[f]);
+                    }
+                }else if(name.equals("chad")) color(kind.equals("sf32") && size==44);
+                else if(name.equals("chrm")) color(kind.equals("chrm") && size==36 && b.getShort(offset+8)==3);
+                else stockLabel(b,offset,size,name);
             }
+            for(int pos=132+12*count;pos<length;pos++) color(used.get(pos) || raw[pos]==0);
             check(required.isEmpty());
         }catch(DataFormatException e){throw new MetadataCleaner.CorruptImage();}
         finally{z.end();}

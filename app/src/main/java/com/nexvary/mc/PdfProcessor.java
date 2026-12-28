@@ -189,6 +189,7 @@ final class PdfProcessor {
         final Set<Integer> live = new TreeSet<>();
         final Set<String> fields = new LinkedHashSet<>();
         final Set<Integer> metadata = new HashSet<>();
+        final Set<Integer> previews = new HashSet<>();
         final String header;
         int pos, root, size, pages, tokens;
         final long heap=Runtime.getRuntime().maxMemory();
@@ -601,6 +602,8 @@ final class PdfProcessor {
             pages = countPages(catalog.get("Pages").ref, 0, new HashSet<>(), 0);
             require(pages > 0 && pages <= pageLimit);
             require(pageIds.containsAll(destinations) && linkedWidgets.equals(widgets));
+            // Never remove a preview which also supplies visible page content.
+            require(Collections.disjoint(live, previews));
             require(Collections.disjoint(live, propertyIds));
             guardResources();
         }
@@ -646,6 +649,14 @@ final class PdfProcessor {
         // This profile never guesses whether a shared object is disposable.
         private void checkRetained(Node n) throws IOException {
             if (n.dict != null) {
+                Node thumb = n.dict.remove("Thumb");
+                if (thumb != null) {
+                    require(n.is("Type","/Page") && thumb.ref > 0);
+                    Node image=objects.get(thumb.ref);
+                    require(image!=null && image.length>0 && image.is("Subtype","/Image"));
+                    previews.add(thumb.ref);
+                    fields.add("Thumbnail");
+                }
                 for (Map.Entry<String, Node> entry : n.dict.entrySet()) {
                     String key = entry.getKey();
                     if ("AcroForm".equals(key)) require(n==objects.get(root));
@@ -756,7 +767,8 @@ final class PdfProcessor {
         }
         // Preserve only normal appearances with no alternate state, comments or active behavior.
         private void checkLinks(Node page, Node annots) throws IOException {
-            require(annots.array != null);
+            if (annots.ref>0) annots=objects.get(annots.ref);
+            require(annots!=null && annots.array!=null && annots.length<0);
             if (annots.array.isEmpty()) return;
             require(page.is("Type", "/Page"));
             for (Node ref : annots.array) {
@@ -1262,7 +1274,6 @@ final class PdfProcessor {
                     require(key.startsWith("/"));
                     key = key.substring(1);
                     Node child = value(depth + 1);
-                    if ("Annots".equals(key)) require(child.array != null);
                     require(n.dict.put(key, child) == null);
                 }
                 Node xmp = n.dict.remove("Metadata");
