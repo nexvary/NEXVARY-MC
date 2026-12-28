@@ -1125,6 +1125,12 @@ public class MainActivity extends Page {
             values.put(MediaStore.MediaColumns.IS_PENDING,1);
             Uri collection="application/pdf".equals(type)?MediaStore.Downloads.EXTERNAL_CONTENT_URI:MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
             Uri target=Objects.requireNonNull(cr.insert(collection,values));
+            // A malformed insert response never authorizes writing or deleting an existing input.
+            if(!"content".equals(target.getScheme()) || !MediaStore.AUTHORITY.equals(target.getAuthority()) ||
+                    target.getPathSegments().size()!=collection.getPathSegments().size()+1 ||
+                    !target.getPathSegments().subList(1,collection.getPathSegments().size()).equals(collection.getPathSegments().subList(1,collection.getPathSegments().size())) ||
+                    !Objects.requireNonNull(target.getLastPathSegment()).matches("[0-9]+")) throw new IOException();
+            for(Item input:s.items) if(target.equals(input.uri)) throw new IOException();
             try{
                 try(InputStream src=new FileInputStream(f);
                     OutputStream out=Objects.requireNonNull(cr.openOutputStream(target))){

@@ -94,7 +94,8 @@ final class Diagnostic {
         else if(phase.equals("OPEN") || phase.equals("READ")) category="READ_FAILED";
         else if(phase.equals("ENCODE")) category="ENCODE_FAILED";
         code="MC-"+code;
-        if(hint==R.string.failed && phase.equals("SAVE")) hint=R.string.write_help;
+        if(hint==R.string.failed && (phase.equals("SAVE") || phase.equals("WRITE"))) hint=R.string.write_help;
+        else if(hint==R.string.failed && category.equals("PARSER_FAILURE")) hint=R.string.parser_help;
         else if(hint==R.string.failed && code.startsWith("MC-IO-00")) hint=R.string.access_again;
         else if(hint==R.string.failed && (phase.equals("ANALYZE") || phase.equals("DETECT"))) hint=category.equals("PARSER_FAILURE")?R.string.parser_help:R.string.invalid_input;
         String bucket=bytes<0?"?":bytes==0?"0":bytes<1048576?"<1 MiB":bytes<8388608?"1–8 MiB":"≥8 MiB";

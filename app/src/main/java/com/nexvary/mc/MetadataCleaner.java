@@ -369,12 +369,13 @@ final class MetadataCleaner {
                 case "AVIF": case "HEIF": Heif.clean(src,encoded,before); break;
                 default: throw new Unsupported();
             }
-            if(Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
+            if(before.cancelled.getAsBoolean() || Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
             before.issue.phase="VERIFY";
             String expected=before.convert && before.format.equals("HEIF")?"PNG":before.format;
             if(!expected.equals(FormatDetector.detect(encoded))) throw new IOException();
             if(before.stage && before.pages==0 && before.thumbnail!=null)
                 before.afterThumbnail=thumbnail(encoded,before);
+            if(before.cancelled.getAsBoolean() || Thread.currentThread().isInterrupted()) throw new InterruptedIOException();
             Files.delete(src.toPath());
             before.issue.phase="WRITE";
             copy=new File(dir,"MC-"+UUID.randomUUID()+suffix);
