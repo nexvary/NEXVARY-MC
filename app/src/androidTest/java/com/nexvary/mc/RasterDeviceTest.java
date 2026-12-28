@@ -12,6 +12,22 @@ import java.util.*;
 import org.junit.*;
 
 public class RasterDeviceTest {
+    @Test public void highDepthPngKeepsAllHdrSamplesAndColorSignalling() throws IOException {
+        for(String name:new String[]{"hdr-pq.png","hdr-hlg.png"}){
+            try(InputStream in=InstrumentationRegistry.getInstrumentation().getContext().getAssets().open(name)){
+                Files.copy(in,src.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            byte[] before=Files.readAllBytes(src.toPath());
+            MetadataCleaner.Report r=load(0,before);
+            assertTrue(r.retained.contains("cICP") && r.fields.contains("Author"));
+            Raster.clean(src,dst,r);
+            byte[] after=Files.readAllBytes(dst.toPath());
+            assertArrayEquals(Arrays.copyOf(before,49),Arrays.copyOf(after,49));
+            assertArrayEquals(Arrays.copyOfRange(before,75,before.length),Arrays.copyOfRange(after,49,after.length));
+            assertArrayEquals(before,Files.readAllBytes(src.toPath()));
+            assertFalse(new String(after,StandardCharsets.ISO_8859_1).contains("PRIVATE"));
+        }
+    }
     // Synthetic 9x7 Pillow images containing EXIF Artist=SecretEXIF and XML SecretXMP.
     // PNG also has tEXt, zTXt, iTXt, tIME and an unknown private chunk.
     private static final String[] IMAGES={
@@ -86,5 +102,19 @@ public class RasterDeviceTest {
             try { load(i,Arrays.copyOf(bytes,bytes.length+1)); fail("tail accepted"); }
             catch(IOException expected) {}
         }
+    }
+
+    @Test public void preserveRgbDisplayProfile() throws Exception {
+        try(InputStream in=InstrumentationRegistry.getInstrumentation().getContext()
+                .getAssets().open("synthetic-icc.png")){
+            Files.copy(in,src.toPath(),java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        }
+        MetadataCleaner.Report r=new MetadataCleaner.Report();
+        r.format="PNG";
+        Raster.inspect(src,r);
+        assertTrue(r.fields.isEmpty());
+        assertTrue(r.retained.contains("iCCP"));
+        Raster.clean(src,dst,r);
+        assertArrayEquals(Files.readAllBytes(src.toPath()),Files.readAllBytes(dst.toPath()));
     }
 }

@@ -23,9 +23,13 @@
                 <data android:mimeType="image/jpeg"/>
                 <data android:mimeType="image/jpg"/>
                 <data android:mimeType="image/png"/>
+                <data android:mimeType="image/apng"/>
+                <data android:mimeType="image/gif"/>
+                <data android:mimeType="image/tiff"/>
                 <data android:mimeType="image/webp"/>
                 <data android:mimeType="image/heic"/>
                 <data android:mimeType="image/heif"/>
+                <data android:mimeType="image/avif"/>
                 <data android:mimeType="application/pdf"/>
             </intent-filter>
             <intent-filter>
@@ -34,9 +38,13 @@
                 <data android:mimeType="image/jpeg"/>
                 <data android:mimeType="image/jpg"/>
                 <data android:mimeType="image/png"/>
+                <data android:mimeType="image/apng"/>
+                <data android:mimeType="image/gif"/>
+                <data android:mimeType="image/tiff"/>
                 <data android:mimeType="image/webp"/>
                 <data android:mimeType="image/heic"/>
                 <data android:mimeType="image/heif"/>
+                <data android:mimeType="image/avif"/>
                 <data android:mimeType="application/pdf"/>
             </intent-filter>
         </activity>

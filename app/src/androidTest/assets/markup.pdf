@@ -1,0 +1,76 @@
+%PDF-1.7
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Outlines 5 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << /Font << /F1 10 0 R >> >> /Contents 11 0 R /Annots [12 0 R 13 0 R 14 0 R 15 0 R 16 0 R] >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Resources << >> >>
+endobj
+5 0 obj
+<< /Type /Outlines /Count 2 /First 6 0 R /Last 6 0 R >>
+endobj
+6 0 obj
+<< /Title (Chapter) /Parent 5 0 R /Count 1 /First 7 0 R /Last 7 0 R /Dest [3 0 R /Fit] >>
+endobj
+7 0 obj
+<< /Title (Section) /Parent 6 0 R /Count -1 /First 8 0 R /Last 8 0 R /Dest [4 0 R /Fit] >>
+endobj
+8 0 obj
+<< /Title (Topic) /Parent 7 0 R /A << /S /GoTo /D [3 0 R /XYZ 20 20 1] >> >>
+endobj
+9 0 obj
+<< /Author (SyntheticPrivate) /Title (SyntheticPrivate) >>
+endobj
+10 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+11 0 obj
+<< /Length 52 >>
+stream
+BT /F1 16 Tf 22 171 Td (NEXVARY test document) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Annot /Subtype /Link /Rect [10 10 50 20] /Border [0 0 0] /Dest [4 0 R /Fit] >>
+endobj
+13 0 obj
+<< /Type /Annot /Subtype /Highlight /P 3 0 R /Rect [19 167 220 187] /QuadPoints [20 185 218 185 20 169 218 169] /C [1 .5 0] /F 4 >>
+endobj
+14 0 obj
+<< /Type /Annot /Subtype /Underline /P 3 0 R /Rect [19 130 220 150] /QuadPoints [20 148 218 148 20 132 218 132] /C [1 .5 0] /F 4 >>
+endobj
+15 0 obj
+<< /Type /Annot /Subtype /StrikeOut /P 3 0 R /Rect [19 93 220 113] /QuadPoints [20 111 218 111 20 95 218 95] /C [1 .5 0] /F 4 >>
+endobj
+16 0 obj
+<< /Type /Annot /Subtype /Squiggly /P 3 0 R /Rect [19 56 220 76] /QuadPoints [20 74 218 74 20 58 218 58] /C [1 .5 0] /F 4 >>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000009 00000 n 
+0000000074 00000 n 
+0000000137 00000 n 
+0000000310 00000 n 
+0000000398 00000 n 
+0000000469 00000 n 
+0000000574 00000 n 
+0000000680 00000 n 
+0000000772 00000 n 
+0000000846 00000 n 
+0000000917 00000 n 
+0000001020 00000 n 
+0000001125 00000 n 
+0000001273 00000 n 
+0000001421 00000 n 
+0000001566 00000 n 
+trailer
+<< /Size 17 /Root 1 0 R /Info 9 0 R >>
+startxref
+1707
+%%EOF

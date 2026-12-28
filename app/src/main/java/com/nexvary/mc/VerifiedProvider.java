@@ -12,7 +12,7 @@ public final class VerifiedProvider extends FileProvider {
         Context c=getContext();
         String name=uri.getLastPathSegment();
         if(c==null || !"r".equals(mode) || name==null ||
-                !name.matches("MC-[a-zA-Z0-9-]+[.](jpg|heic|webp|pdf|png)")) throw new FileNotFoundException();
+                !name.matches("MC-[a-zA-Z0-9-]+[.](jpg|heic|webp|pdf|png|gif|tiff|avif)")) throw new FileNotFoundException();
         File file=new File(new File(c.getCacheDir(),"verified"),name);
         if(!uri.equals(getUriForFile(c,"com.nexvary.mc.copies",file))) throw new FileNotFoundException();
         if(Binder.getCallingUid()==android.os.Process.myUid()) return super.openFile(uri,mode);

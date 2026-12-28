@@ -11,11 +11,22 @@ import java.util.Locale;
 
 abstract class Page extends Activity {
     LinearLayout body;
+    static final String THEME_KEY="appearance";
+    static final String[] THEMES={"system","light","dark"};
+    static int themeIndex(SharedPreferences prefs){
+        String saved=prefs.getString(THEME_KEY,THEMES[0]);
+        for(int i=1;i<THEMES.length;i++) if(THEMES[i].equals(saved)) return i;
+        return 0;
+    }
     @Override protected void attachBaseContext(Context base){
-        String tag=base.getSharedPreferences("ui",0).getString("locale","");
-        if(!tag.isEmpty()){
-            Configuration config=new Configuration(base.getResources().getConfiguration());
-            config.setLocale(Locale.forLanguageTag(tag));
+        SharedPreferences prefs=base.getSharedPreferences("ui",0);
+        String tag=prefs.getString("locale","");
+        int mode=themeIndex(prefs);
+        if(!tag.isEmpty() || mode!=0){
+            // Override only the chosen fields. Inherit font scale, rotation and device type.
+            Configuration config=new Configuration();
+            if(!tag.isEmpty()) config.setLocale(Locale.forLanguageTag(tag));
+            if(mode!=0) config.uiMode=mode==2?Configuration.UI_MODE_NIGHT_YES:Configuration.UI_MODE_NIGHT_NO;
             base=base.createConfigurationContext(config);
         }
         super.attachBaseContext(base);
@@ -35,7 +46,7 @@ abstract class Page extends Activity {
         body=new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         int inset=Math.max(dp(16),(getResources().getDisplayMetrics().widthPixels-dp(640))/2);
-        body.setPadding(inset,dp(16),inset,dp(28));
+        body.setPadding(inset,dp(16),inset,dp(64));
         scroll.addView(body);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(dark()?0xff0c1319:0xfff5faff);
